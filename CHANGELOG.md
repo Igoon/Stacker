@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.49.2]
+- **Menghapus tren skor 6 bulan**: blok "Tren skor 6 bulan" di Ringkasan dan perintah `skor tren`/`skor riwayat` dihilangkan. Skor kesehatan tetap tersedia per bulan lewat `skor [bulan]` dan judul Ringkasan.
+- **Tanpa perubahan skema data**.
+
 ## [2.49.1]
 - **Menarik kembali fitur proyeksi arus kas**: perintah `proyeksi`/`ramalan` dan blok proyeksi di Ringkasan dihapus. Kode sama dengan 2.48.1; nomor versi dinaikkan agar pengguna yang sempat memakai 2.49.0 tetap menerima pembaruan (auto-update hanya untuk versi lebih baru).
 - **Tanpa perubahan skema data**: backup dari 2.49.0 tetap dapat dipulihkan; tidak ada migrasi.

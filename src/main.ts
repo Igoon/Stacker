@@ -3194,33 +3194,6 @@ async function renderDash(): Promise<void> {
     dashBodyEl.appendChild(hNote);
   }
 
-  const hist = ((r.healthHistory ?? []) as { label?: string; score?: number }[]).filter(
-    (p) => typeof p.score === "number"
-  );
-  if (hist.length) {
-    const tTitle = document.createElement("div");
-    tTitle.className = "dash-title";
-    tTitle.textContent = "Tren skor 6 bulan";
-    const list = document.createElement("div");
-    list.className = "dash-list";
-    for (const p of hist) {
-      const row = document.createElement("div");
-      row.className = "dr";
-      const a = document.createElement("span");
-      a.textContent = String(p.label ?? "");
-      const b = document.createElement("span");
-      b.textContent = `${p.score}/100`;
-      row.append(a, b);
-      const bar = document.createElement("div");
-      bar.className = "bar";
-      const fill = document.createElement("span");
-      fill.style.width = Math.max(0, Math.min(100, Number(p.score))) + "%";
-      bar.appendChild(fill);
-      list.append(row, bar);
-    }
-    dashBodyEl.append(tTitle, list);
-  }
-
   const alloc = (r.alloc ?? {}) as {
     income?: number;
     needs?: number;

@@ -108,7 +108,6 @@ import {
   computeAlloc,
   computeHealth,
   dashboardData,
-  healthHistory,
   spentIn,
   type Alloc,
   type BudgetRow,
@@ -2169,15 +2168,6 @@ ${latest.join("\n")}`,
 
   if (low === "skor" || low === "kesehatan" || /^(skor|kesehatan)\s+/i.test(text)) {
     const arg = text.replace(/^(skor|kesehatan)\s*/i, "").trim();
-    if (/^(tren|riwayat)$/i.test(arg)) {
-      const pts = healthHistory();
-      return {
-        text:
-          "Tren skor kesehatan (6 bulan):\n" +
-          pts.map((p) => `  ${p.label}: ${p.score}/100 — ${p.tier}`).join("\n"),
-        pre: true,
-      };
-    }
     const h = computeHealth(arg);
     const lines = h.factors.map((f) => `  ${f.label}: ${f.score}/100 (${f.detail})`);
     return {

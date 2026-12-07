@@ -1165,16 +1165,6 @@ await check("skor kesehatan per periode & tanpa pemasukan", async () => {
   assert(r.text.includes("2020"), "perintah skor menerima periode");
 });
 
-await check("tren skor 6 bulan", async () => {
-  const d = dashboardData();
-  assert.equal(d.healthHistory.length, 6, "6 titik bulan");
-  assert(d.healthHistory.every((p) => p.score >= 0 && p.score <= 100), "skor tiap bulan valid");
-  assert(d.healthHistory.every((p) => /^\d{4}-\d{2}$/.test(p.ym)), "ym valid");
-  assert.equal(d.healthHistory[d.healthHistory.length - 1].score, d.health.score, "titik terakhir = skor bulan ini");
-  const r = await handleMessage("skor tren");
-  assert(r.text.includes("Tren skor kesehatan"), "perintah skor tren jalan");
-});
-
 await check("skor lampau memakai posisi akhir periode", async () => {
   const h = dashboardData("2020-01").health;
   const cons = h.factors.find((f) => f.key === "consistency")!;

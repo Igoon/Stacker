@@ -84,7 +84,7 @@ export const HELP =
   "  target Liburan 5jt [tempo 2027-06-01]   (target / sinking fund)\n" +
   "  target | target isi Liburan 500rb [@bsi] | target ambil Liburan 100rb | target hapus Liburan\n" +
   "  alokasi                     (panduan 50/30/20 bulan ini)\n" +
-  "  skor [bulan|tren]          (skor kesehatan finansial 0-100)\n" +
+  "  skor [bulan]                (skor kesehatan finansial 0-100)\n" +
   "  pin                         (status kunci; atur lewat ☰ → Keamanan)\n" +
   "  backup | backup kunci <sandi>   (JSON / terenkripsi)\n" +
   "  ai | ai reset               (pemakaian AI)\n" +
