@@ -353,8 +353,6 @@ reset transaksi                → hapus semua transaksi (saldo balik ke saldo a
 ```
 ai                            → statistik pemakaian AI
 ai reset                      → reset hitungan harian AI
-skor [bulan|tren]             → skor kesehatan finansial (0–100, per bulan atau tren 6 bln)
-proyeksi [30|60]              → proyeksi saldo dari berulang + biaya harian (alias: ramalan)
 pin                           → status kunci (atur/ubah/hapus lewat ℹ)
 backup                        → unduh backup JSON
 backup kunci <kata sandi>     → backup terenkripsi (min 8 karakter)

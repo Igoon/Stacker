@@ -3,12 +3,6 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
-## [2.49.0]
-- **Proyeksi arus kas 30/60 hari (`src/bot/analytics.ts`, `src/bot.ts`, `src/main.ts`)**: `cashflowForecast(days)` memproyeksikan saldo dari transaksi berulang terjadwal + rata-rata biaya variabel harian (pengeluaran hidup 30 hari terakhir, dikurangi porsi berulang), menghitung perkiraan saldo akhir, titik terendah, dan deteksi potensi minus.
-- **Perintah `proyeksi [30|60]`** (alias `ramalan`): ringkasan saldo, arus terjadwal, biaya variabel, perkiraan akhir, titik terendah, serta daftar jadwal terdekat; terdaftar di `commands.ts` dan `help`.
-- **Bagian Ringkasan**: blok "Proyeksi arus kas 30 hari" beserta peringatan bila saldo berpotensi minus.
-- **Smoke test** untuk validasi komponen proyeksi (konsisten terhadap saldo + komponen).
-
 ## [2.48.1]
 - **Skor kesehatan per periode (`src/bot/analytics.ts`, `src/bot.ts`, `src/main.ts`)**: `computeHealth(period)` mengikuti bulan yang dipilih; judul Ringkasan menampilkan periode (mis. "September 2026") dan perintah `skor [bulan]` menerima argumen (mis. `skor september`, `skor 2026-01`).
 - **Tanpa pemasukan tidak lagi default 50**: faktor rasio tabungan diberi bobot 0 dan skor dihitung ulang dari bobot tersisa, sehingga skor tidak melonjak turun di awal bulan.

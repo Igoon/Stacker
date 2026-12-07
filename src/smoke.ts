@@ -1183,19 +1183,6 @@ await check("skor lampau memakai posisi akhir periode", async () => {
   assert.equal(dbmod.saldoAsOf("2999-12-31"), dbmod.saldo(), "saldoAsOf(akhir) = saldo sekarang");
 });
 
-await check("proyeksi arus kas 30/60 hari", async () => {
-  const f = dashboardData().forecast;
-  assert.equal(f.days, 30, "default 30 hari");
-  assert.equal(f.daily.length, 30, "30 titik harian");
-  assert.equal(f.startBalance, dbmod.saldo(), "mulai dari saldo sekarang");
-  const diff = f.endBalance - (f.startBalance + f.scheduledIn - f.scheduledOut - f.variableOut);
-  assert(Math.abs(diff) <= 2, "akhir konsisten dengan komponen");
-  assert.equal(typeof f.negative, "boolean", "flag negatif ada");
-  const r = await handleMessage("proyeksi 60");
-  assert(r.text.includes("60 hari"), "perintah proyeksi 60 jalan");
-  assert(r.text.includes("Titik terendah"), "ringkasan titik terendah");
-});
-
 
 await check("peringatan duplikat transaksi dalam 2 menit", async () => {
   const r1 = await handleMessage("kopi duplikat 23rb bsi");

@@ -8,7 +8,6 @@ import {
   getSetting,
   listBudgets,
   listCategories,
-  listRecurring,
   ringkasRange,
   rupiah,
   saldo,
@@ -299,112 +298,6 @@ export function healthHistory(months = 6): HealthPoint[] {
   });
 }
 
-export interface ForecastEvent {
-  date: string;
-  label: string;
-  tipe: "masuk" | "keluar";
-  amount: number;
-}
-export interface ForecastDay {
-  date: string;
-  balance: number;
-}
-export interface Forecast {
-  days: number;
-  startBalance: number;
-  endBalance: number;
-  lowestDate: string;
-  lowestBalance: number;
-  scheduledIn: number;
-  scheduledOut: number;
-  variableOut: number;
-  negative: boolean;
-  events: ForecastEvent[];
-  daily: ForecastDay[];
-}
-
-// Proyeksi arus kas: saldo + transaksi berulang terjadwal + rata-rata biaya
-// variabel harian (pengeluaran hidup 30 hari terakhir, dikurangi porsi berulang).
-export function cashflowForecast(days = 30, today = isoLocal()): Forecast {
-  const span = Math.max(7, Math.min(90, Math.round(days) || 30));
-  const dayMs = 86_400_000;
-  const t0 = new Date(`${today}T00:00:00`);
-  const endIso = isoLocal(new Date(t0.getTime() + span * dayMs));
-  const startBalance = saldo();
-  const recs = listRecurring().filter((r) => r.aktif);
-
-  const monthDate = (y: number, m: number, hari: number): string => {
-    const day = Math.min(hari, new Date(y, m, 0).getDate());
-    return `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  };
-
-  const events: ForecastEvent[] = [];
-  for (const rec of recs) {
-    for (let k = 0; k <= 2; k++) {
-      const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1);
-      const date = monthDate(d.getFullYear(), d.getMonth() + 1, rec.hari);
-      if (date > today && date <= endIso) {
-        events.push({ date, label: rec.catatan, tipe: rec.tipe, amount: rec.jumlah });
-      }
-    }
-  }
-  events.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
-
-  const groupMap = buildGroupMap();
-  const histFrom = isoLocal(new Date(t0.getTime() - 29 * dayMs));
-  const living = ringkasRange(histFrom, today)
-    .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
-    .reduce((a, b) => a + b.total, 0);
-  let recHistOut = 0;
-  for (const rec of recs.filter((r) => r.tipe === "keluar")) {
-    for (let k = -1; k <= 0; k++) {
-      const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1);
-      const date = monthDate(d.getFullYear(), d.getMonth() + 1, rec.hari);
-      if (date >= histFrom && date <= today) recHistOut += rec.jumlah;
-    }
-  }
-  const variableTotal = Math.max(0, living - recHistOut);
-  const dailyVar = variableTotal / 30;
-
-  const deltaByDate = new Map<string, number>();
-  for (const ev of events) {
-    const sign = ev.tipe === "masuk" ? 1 : -1;
-    deltaByDate.set(ev.date, (deltaByDate.get(ev.date) ?? 0) + sign * ev.amount);
-  }
-
-  const daily: ForecastDay[] = [];
-  let balance = startBalance;
-  let lowestBalance = startBalance;
-  let lowestDate = today;
-  for (let i = 0; i < span; i++) {
-    const date = isoLocal(new Date(t0.getTime() + i * dayMs));
-    balance += deltaByDate.get(date) ?? 0;
-    balance -= dailyVar;
-    daily.push({ date, balance: Math.round(balance) });
-    if (balance < lowestBalance) {
-      lowestBalance = balance;
-      lowestDate = date;
-    }
-  }
-
-  const scheduledIn = events.filter((e) => e.tipe === "masuk").reduce((a, e) => a + e.amount, 0);
-  const scheduledOut = events.filter((e) => e.tipe === "keluar").reduce((a, e) => a + e.amount, 0);
-  const variableOut = Math.round(dailyVar * span);
-  return {
-    days: span,
-    startBalance,
-    endBalance: Math.round(balance),
-    lowestDate,
-    lowestBalance: Math.round(lowestBalance),
-    scheduledIn,
-    scheduledOut,
-    variableOut,
-    negative: lowestBalance < 0,
-    events,
-    daily,
-  };
-}
-
 export function dashboardData(periodArg = ""): {
   ym: string;
   label: string;
@@ -426,7 +319,6 @@ export function dashboardData(periodArg = ""): {
   alloc: Alloc;
   health: Health;
   healthHistory: HealthPoint[];
-  forecast: Forecast;
 } {
   const per = parsePeriod(periodArg) ?? parsePeriod("");
   const ym = per?.from.slice(0, 7) ?? isoLocal().slice(0, 7);
@@ -511,7 +403,6 @@ export function dashboardData(periodArg = ""): {
     alloc: computeAlloc(periodArg),
     health: computeHealth(periodArg),
     healthHistory: healthHistory(),
-    forecast: cashflowForecast(30),
   };
 }
 

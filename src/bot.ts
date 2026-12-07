@@ -105,7 +105,6 @@ import {
   budgetOverview,
   budgetWarn,
   budgetWindow,
-  cashflowForecast,
   computeAlloc,
   computeHealth,
   dashboardData,
@@ -119,7 +118,6 @@ import {
 export {
   annualReport,
   budgetOverview,
-  cashflowForecast,
   computeAlloc,
   computeHealth,
   dashboardData,
@@ -2189,30 +2187,6 @@ ${latest.join("\n")}`,
         `\n\nSaran: ${h.tip}`,
       pre: true,
     };
-  }
-
-  if (low === "proyeksi" || low === "ramalan" || /^(proyeksi|ramalan)\s+/i.test(text)) {
-    const arg = text.replace(/^(proyeksi|ramalan)\s*/i, "").trim();
-    const raw = Number((arg.match(/\d+/) ?? [])[0]);
-    const f = cashflowForecast(Number.isFinite(raw) && raw > 0 ? raw : 30);
-    const delta = f.endBalance - f.startBalance;
-    const lines = [
-      `Proyeksi arus kas ${f.days} hari`,
-      `  Saldo sekarang: ${rupiah(f.startBalance)}`,
-      `  Terjadwal: +${rupiah(f.scheduledIn)} / -${rupiah(f.scheduledOut)}`,
-      `  Biaya variabel: -${rupiah(f.variableOut)}`,
-      `  Perkiraan akhir: ${delta < 0 ? "-" : "+"}${rupiah(Math.abs(delta))} -> ${rupiah(f.endBalance)}`,
-      `  Titik terendah: ${rupiah(f.lowestBalance)} (${f.lowestDate})`,
-    ];
-    if (f.events.length) {
-      lines.push("", "Jadwal terdekat:");
-      for (const e of f.events.slice(0, 10)) {
-        const sign = e.tipe === "masuk" ? "+" : "-";
-        lines.push(`  ${e.date} ${sign}${rupiah(e.amount)} ${e.label}`);
-      }
-    }
-    if (f.negative) lines.push("", "Peringatan: saldo berpotensi minus.");
-    return { text: lines.join("\n"), pre: true };
   }
 
   if (low === "alokasi" || low === "50/30/20" || low === "503020") {
