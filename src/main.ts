@@ -3185,6 +3185,13 @@ async function renderDash(): Promise<void> {
       flist.append(row, bar);
     }
     dashBodyEl.appendChild(flist);
+    const hNote = document.createElement("div");
+    hNote.className = "hint";
+    hNote.textContent =
+      dashYm < currentYm()
+        ? "Dana darurat & konsistensi dihitung sampai akhir bulan terpilih."
+        : "Dana darurat & konsistensi memakai kondisi saat ini.";
+    dashBodyEl.appendChild(hNote);
   }
 
   const hist = ((r.healthHistory ?? []) as { label?: string; score?: number }[]).filter(

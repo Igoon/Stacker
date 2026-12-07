@@ -1,6 +1,7 @@
 // bot/analytics.ts — kalkulasi anggaran, alokasi 50/30/20, skor kesehatan, & data dashboard.
 import {
   accountBalances,
+  activeDaysBetween,
   activeDaysSince,
   debtTotals,
   getBudget,
@@ -10,6 +11,7 @@ import {
   ringkasRange,
   rupiah,
   saldo,
+  saldoAsOf,
   searchTx,
   type Budget,
   type Tx,
@@ -199,37 +201,62 @@ export function computeHealth(periodArg = ""): Health {
   const debtScore = clamp((1 - dti) * 100);
   const debtDetail = utang > 0 ? `utang ${rupiah(utang)}` : "tanpa utang";
 
-  // 4) Dana darurat (dalam bulan biaya: rata-rata hingga 3 bulan selesai terakhir).
-  const past3 = lastMonths(4).slice(0, 3);
-  const pastExp = past3
-    .map((p) =>
-      ringkasRange(p.from, p.to)
-        .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
-        .reduce((a, b) => a + b.total, 0)
-    )
-    .filter((x) => x > 0);
-  const baseExpense =
-    pastExp.length > 0
-      ? pastExp.reduce((a, b) => a + b, 0) / pastExp.length
-      : livingExpenses;
-  const saldoNow = saldo();
+  // 4) Dana darurat (bulan biaya). Bulan lampau memakai saldo akhir bulan itu.
+  const isCurrent = !!per && !!cur && per.from === cur.from && per.to === cur.to;
+  const livingIn = (p: Period): number =>
+    ringkasRange(p.from, p.to)
+      .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
+      .reduce((a, b) => a + b.total, 0);
+  let baseExpense: number;
+  let saldoRef: number;
+  if (isCurrent) {
+    const pastExp = lastMonths(4).slice(0, 3).map(livingIn).filter((x) => x > 0);
+    baseExpense =
+      pastExp.length > 0 ? pastExp.reduce((a, b) => a + b, 0) / pastExp.length : livingExpenses;
+    saldoRef = saldo();
+  } else if (per) {
+    let cursor = per;
+    const pastExp: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      cursor = previousMonthPeriod(cursor);
+      pastExp.push(livingIn(cursor));
+    }
+    const filled = pastExp.filter((x) => x > 0);
+    baseExpense =
+      filled.length > 0 ? filled.reduce((a, b) => a + b, 0) / filled.length : livingExpenses;
+    saldoRef = saldoAsOf(per.to);
+  } else {
+    baseExpense = livingExpenses;
+    saldoRef = saldo();
+  }
   const hasBase = baseExpense > 0;
-  const months = hasBase ? saldoNow / baseExpense : 0;
-  const bufferScore = hasBase ? clamp((months / 3) * 100) : saldoNow > 0 ? 50 : 0;
+  const months = hasBase ? saldoRef / baseExpense : 0;
+  const bufferScore = hasBase ? clamp((months / 3) * 100) : saldoRef > 0 ? 50 : 0;
   const bufferDetail = hasBase ? `${months.toFixed(1)}× biaya bulanan` : "belum ada data biaya";
 
-  // 5) Konsistensi mencatat (memperhitungkan tanggal pertama pakai untuk pengguna baru).
-  const firstUse = getSetting("first_use_at");
+  // 5) Konsistensi mencatat. Bulan lampau: hari aktif di bulan itu.
   let windowDays = 30;
-  if (firstUse) {
-    const t0 = new Date(firstUse).getTime();
-    if (Number.isFinite(t0)) {
-      const elapsed = Math.floor((Date.now() - t0) / 86_400_000) + 1;
-      if (elapsed > 0 && elapsed < 30) windowDays = elapsed;
+  let days: number;
+  if (isCurrent) {
+    const firstUse = getSetting("first_use_at");
+    if (firstUse) {
+      const t0 = new Date(firstUse).getTime();
+      if (Number.isFinite(t0)) {
+        const elapsed = Math.floor((Date.now() - t0) / 86_400_000) + 1;
+        if (elapsed > 0 && elapsed < 30) windowDays = elapsed;
+      }
     }
+    const from = isoLocal(new Date(Date.now() - (windowDays - 1) * 86_400_000));
+    days = activeDaysSince(from);
+  } else if (per) {
+    const [fy, fm, fd] = per.from.split("-").map(Number);
+    const [ty, tm, td] = per.to.split("-").map(Number);
+    windowDays =
+      Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000) + 1;
+    days = activeDaysBetween(per.from, per.to);
+  } else {
+    days = 0;
   }
-  const from = isoLocal(new Date(Date.now() - (windowDays - 1) * 86_400_000));
-  const days = activeDaysSince(from);
   const consistencyScore = clamp((days / windowDays) * 100);
   const consistencyDetail = `${days} hari aktif/${windowDays}`;
 

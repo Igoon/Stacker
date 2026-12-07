@@ -287,6 +287,14 @@ export function activeDaysSince(from: string): number {
   ).n;
 }
 
+export function activeDaysBetween(from: string, to: string): number {
+  return (
+    db
+      .prepare(`SELECT COUNT(DISTINCT tanggal) AS n FROM transactions WHERE tanggal BETWEEN ? AND ?`)
+      .get(from, to) as { n: number }
+  ).n;
+}
+
 export function totalChanges(): number {
   return db.totalChanges();
 }
@@ -760,6 +768,19 @@ export function saldo(accountId?: number): number {
        FROM transactions`
     )
     .get() as { s: number };
+  return row.s + flow.s;
+}
+
+export function saldoAsOf(isoDate: string): number {
+  const row = db.prepare(`SELECT COALESCE(SUM(saldo_awal), 0) AS s FROM accounts`).get() as {
+    s: number;
+  };
+  const flow = db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN tipe='masuk' THEN jumlah ELSE -jumlah END), 0) AS s
+       FROM transactions WHERE tanggal <= ?`
+    )
+    .get(isoDate) as { s: number };
   return row.s + flow.s;
 }
 

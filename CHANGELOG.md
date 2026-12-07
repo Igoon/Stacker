@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.48.1]
+- **Skor kesehatan per periode (`src/bot/analytics.ts`, `src/bot.ts`, `src/main.ts`)**: `computeHealth(period)` mengikuti bulan yang dipilih; judul Ringkasan menampilkan periode (mis. "September 2026") dan perintah `skor [bulan]` menerima argumen (mis. `skor september`, `skor 2026-01`).
+- **Tanpa pemasukan tidak lagi default 50**: faktor rasio tabungan diberi bobot 0 dan skor dihitung ulang dari bobot tersisa, sehingga skor tidak melonjak turun di awal bulan.
+- **Tren skor 6 bulan (`src/bot/analytics.ts`, `src/main.ts`, `src/bot.ts`)**: blok "Tren skor 6 bulan" di Ringkasan (label, skor, bar) dan perintah `skor tren` / `skor riwayat`.
+- **Akurasi bulan lampau (`src/db.ts`, `src/bot/analytics.ts`)**: dana darurat memakai saldo akhir bulan terpilih (`saldoAsOf`), konsistensi memakai hari aktif bulan itu (`activeDaysBetween`); UI memberi catatan "kondisi saat ini" vs "sampai akhir bulan terpilih".
+- **Anggaran bulanan historis**: `budgetOverview`/`budgetCarry` menerima periode opsional agar kepatuhan anggaran bulan lampau memakai jendela bulan tersebut (anggaran mingguan tetap untuk bulan berjalan).
+
 ## [2.48.0]
 - **Laporan Tahunan & Perbandingan Antartahun (`src/bot/analytics.ts`, `src/bot.ts`, `src/worker.ts`)**: perintah `laporan tahunan [tahun]` dan modal **Laporan Tahunan (Siap SPT)** di **Ringkasan** menampilkan total pemasukan, pengeluaran, selisih, kelompok Masa Depan, Net Worth, perbandingan persentase vs tahun sebelumnya, rekap 12 bulan, dan rincian per kategori.
 - **Cetak / Simpan PDF Siap SPT (`index.html`, `src/style.css`, `src/main.ts`)**: tombol **Cetak / Simpan PDF** berbasis `@media print` & `window.print()` menghasilkan dokumen bersih siap arsip/SPT di Android, iOS, maupun desktop tanpa menambah library eksternal.
