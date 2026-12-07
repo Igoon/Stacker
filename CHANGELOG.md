@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.49.1]
+- **Menarik kembali fitur proyeksi arus kas**: perintah `proyeksi`/`ramalan` dan blok proyeksi di Ringkasan dihapus. Kode sama dengan 2.48.1; nomor versi dinaikkan agar pengguna yang sempat memakai 2.49.0 tetap menerima pembaruan (auto-update hanya untuk versi lebih baru).
+- **Tanpa perubahan skema data**: backup dari 2.49.0 tetap dapat dipulihkan; tidak ada migrasi.
+
 ## [2.48.1]
 - **Skor kesehatan per periode (`src/bot/analytics.ts`, `src/bot.ts`, `src/main.ts`)**: `computeHealth(period)` mengikuti bulan yang dipilih; judul Ringkasan menampilkan periode (mis. "September 2026") dan perintah `skor [bulan]` menerima argumen (mis. `skor september`, `skor 2026-01`).
 - **Tanpa pemasukan tidak lagi default 50**: faktor rasio tabungan diberi bobot 0 dan skor dihitung ulang dari bobot tersisa, sehingga skor tidak melonjak turun di awal bulan.
