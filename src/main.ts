@@ -3221,6 +3221,58 @@ async function renderDash(): Promise<void> {
     dashBodyEl.append(tTitle, list);
   }
 
+  const fc = r.forecast as {
+    days?: number;
+    startBalance?: number;
+    endBalance?: number;
+    lowestDate?: string;
+    lowestBalance?: number;
+    scheduledIn?: number;
+    scheduledOut?: number;
+    variableOut?: number;
+    negative?: boolean;
+  };
+  if (typeof fc?.endBalance === "number") {
+    const fTitle = document.createElement("div");
+    fTitle.className = "dash-title";
+    fTitle.textContent = `Proyeksi arus kas ${fc.days ?? 30} hari`;
+    const flist = document.createElement("div");
+    flist.className = "dash-list";
+    const frow = (label: string, value: string): void => {
+      const d = document.createElement("div");
+      d.className = "dr";
+      const a = document.createElement("span");
+      a.textContent = label;
+      const b = document.createElement("span");
+      b.textContent = value;
+      d.append(a, b);
+      flist.appendChild(d);
+    };
+    frow("Saldo sekarang", fmtRp(Number(fc.startBalance ?? 0)));
+    frow(
+      "Terjadwal",
+      `+${fmtRp(Number(fc.scheduledIn ?? 0))} / -${fmtRp(Number(fc.scheduledOut ?? 0))}`
+    );
+    frow("Biaya variabel", "-" + fmtRp(Number(fc.variableOut ?? 0)));
+    frow(
+      `Perkiraan ${fc.days ?? 30} hari`,
+      signed(Number(fc.endBalance) - Number(fc.startBalance ?? 0)) +
+        " → " +
+        fmtRp(Number(fc.endBalance))
+    );
+    frow(
+      "Titik terendah",
+      `${fmtRp(Number(fc.lowestBalance ?? 0))} (${fc.lowestDate ?? "-"})`
+    );
+    dashBodyEl.append(fTitle, flist);
+    if (fc.negative) {
+      const warn = document.createElement("div");
+      warn.className = "hint";
+      warn.textContent = `Peringatan: saldo berpotensi minus pada ${fc.lowestDate ?? "periode ini"}.`;
+      dashBodyEl.appendChild(warn);
+    }
+  }
+
   const alloc = (r.alloc ?? {}) as {
     income?: number;
     needs?: number;
