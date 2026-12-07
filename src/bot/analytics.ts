@@ -256,6 +256,21 @@ export function computeHealth(periodArg = ""): Health {
   return { score, tier, period: per?.label ?? "bulan ini", factors, tip: tipFor[worst.key] ?? "" };
 }
 
+export interface HealthPoint {
+  ym: string;
+  label: string;
+  score: number;
+  tier: string;
+}
+
+export function healthHistory(months = 6): HealthPoint[] {
+  return lastMonths(months).map((p) => {
+    const ym = p.from.slice(0, 7);
+    const h = computeHealth(ym);
+    return { ym, label: p.label, score: h.score, tier: h.tier };
+  });
+}
+
 export function dashboardData(periodArg = ""): {
   ym: string;
   label: string;
@@ -276,6 +291,7 @@ export function dashboardData(periodArg = ""): {
   trendSvg: string;
   alloc: Alloc;
   health: Health;
+  healthHistory: HealthPoint[];
 } {
   const per = parsePeriod(periodArg) ?? parsePeriod("");
   const ym = per?.from.slice(0, 7) ?? isoLocal().slice(0, 7);
@@ -359,6 +375,7 @@ export function dashboardData(periodArg = ""): {
     trendSvg,
     alloc: computeAlloc(periodArg),
     health: computeHealth(periodArg),
+    healthHistory: healthHistory(),
   };
 }
 
