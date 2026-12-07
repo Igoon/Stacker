@@ -29,9 +29,9 @@ export function spentIn(kategori: string, per: Period): number {
 }
 
 // Carry = sisa periode lalu (bisa negatif). Hanya dipakai bila rollover aktif.
-export function budgetCarry(b: Budget): number {
+export function budgetCarry(b: Budget, per?: Period | null): number {
   if (!b.rollover) return 0;
-  const cur = budgetWindow(b);
+  const cur = per && b.periode !== "mingguan" ? per : budgetWindow(b);
   if (!cur) return 0;
   const prev = b.periode === "mingguan" ? previousPeriod(cur) : previousMonthPeriod(cur);
   return b.jumlah - spentIn(b.kategori, prev);
@@ -53,12 +53,12 @@ export interface BudgetRow {
 }
 
 // Data anggaran terstruktur untuk UI (dipakai worker).
-export function budgetOverview(): BudgetRow[] {
+export function budgetOverview(per?: Period | null): BudgetRow[] {
   return listBudgets()
     .map((b) => {
-      const w = budgetWindow(b);
+      const w = per && b.periode !== "mingguan" ? per : budgetWindow(b);
       const spent = w ? spentIn(b.kategori, w) : 0;
-      const carry = budgetCarry(b);
+      const carry = budgetCarry(b, per);
       const effective = Math.max(0, b.jumlah + carry);
       const pct = effective > 0 ? Math.round((spent / effective) * 100) : 0;
       return {
@@ -159,13 +159,14 @@ export interface HealthFactor {
 export interface Health {
   score: number;
   tier: string;
+  period: string;
   factors: HealthFactor[];
   tip: string;
 }
 
 // Skor kesehatan finansial 0-100 (rule-based, lokal, tanpa AI).
-export function computeHealth(): Health {
-  const per = parsePeriod("");
+export function computeHealth(periodArg = ""): Health {
+  const per = parsePeriod(periodArg) ?? parsePeriod("");
   const rows = per ? ringkasRange(per.from, per.to) : [];
   const groupMap = buildGroupMap();
   const income = rows.filter((r) => r.tipe === "masuk").reduce((a, b) => a + b.total, 0);
@@ -175,13 +176,19 @@ export function computeHealth(): Health {
     .reduce((a, b) => a + b.total, 0);
   const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
-  // 1) Rasio tabungan (target >= 30%).
-  const rate = income > 0 ? (income - livingExpenses) / income : 0;
-  const savingsScore = income > 0 ? clamp((rate / 0.3) * 100) : 50;
-  const savingsDetail = income > 0 ? `${Math.round(rate * 100)}% dari pemasukan` : "belum ada pemasukan";
+  // 1) Rasio tabungan (target >= 30%). Tanpa pemasukan, faktor ini tidak dinilai.
+  const hasIncome = income > 0;
+  const rate = hasIncome ? (income - livingExpenses) / income : 0;
+  const savingsScore = hasIncome ? clamp((rate / 0.3) * 100) : 0;
+  const savingsDetail = hasIncome ? `${Math.round(rate * 100)}% dari pemasukan` : "belum ada pemasukan";
 
-  // 2) Kepatuhan anggaran.
-  const budgets = budgetOverview();
+  // 2) Kepatuhan anggaran. Untuk bulan lampau, hanya anggaran bulanan yang relevan.
+  const cur = parsePeriod("");
+  const allBudgets = budgetOverview(per);
+  const budgets =
+    per && cur && per.from !== cur.from
+      ? allBudgets.filter((b) => b.periode !== "mingguan")
+      : allBudgets;
   const inBudget = budgets.filter((b) => b.pct <= 100).length;
   const budgetScore = budgets.length ? clamp((inBudget / budgets.length) * 100) : 60;
   const budgetDetail = budgets.length ? `${inBudget}/${budgets.length} kategori dalam batas` : "belum ada anggaran";
@@ -227,13 +234,14 @@ export function computeHealth(): Health {
   const consistencyDetail = `${days} hari aktif/${windowDays}`;
 
   const factors: HealthFactor[] = [
-    { key: "savings", label: "Rasio tabungan", score: savingsScore, weight: 30, detail: savingsDetail },
+    { key: "savings", label: "Rasio tabungan", score: savingsScore, weight: hasIncome ? 30 : 0, detail: savingsDetail },
     { key: "budget", label: "Kepatuhan anggaran", score: budgetScore, weight: 20, detail: budgetDetail },
     { key: "debt", label: "Beban utang", score: debtScore, weight: 20, detail: debtDetail },
     { key: "buffer", label: "Dana darurat", score: bufferScore, weight: 15, detail: bufferDetail },
     { key: "consistency", label: "Konsistensi mencatat", score: consistencyScore, weight: 15, detail: consistencyDetail },
   ];
-  const score = Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / 100);
+  const totalWeight = factors.reduce((a, f) => a + f.weight, 0) || 1;
+  const score = Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / totalWeight);
   const tier = score >= 80 ? "Sehat" : score >= 60 ? "Baik" : score >= 40 ? "Cukup" : "Perlu perhatian";
   const tipFor: Record<string, string> = {
     savings: "Tingkatkan rasio tabungan (target ≥30% dari pemasukan).",
@@ -245,7 +253,7 @@ export function computeHealth(): Health {
   const worst = [...factors].sort(
     (a, b) => b.weight * (100 - b.score) - a.weight * (100 - a.score)
   )[0];
-  return { score, tier, factors, tip: tipFor[worst.key] ?? "" };
+  return { score, tier, period: per?.label ?? "bulan ini", factors, tip: tipFor[worst.key] ?? "" };
 }
 
 export function dashboardData(periodArg = ""): {
@@ -350,7 +358,7 @@ export function dashboardData(periodArg = ""): {
     svg,
     trendSvg,
     alloc: computeAlloc(periodArg),
-    health: computeHealth(),
+    health: computeHealth(periodArg),
   };
 }
 

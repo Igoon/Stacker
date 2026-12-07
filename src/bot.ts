@@ -2166,12 +2166,13 @@ ${latest.join("\n")}`,
     };
   }
 
-  if (low === "skor" || low === "kesehatan") {
-    const h = computeHealth();
+  if (low === "skor" || low === "kesehatan" || /^(skor|kesehatan)\s+/i.test(text)) {
+    const arg = text.replace(/^(skor|kesehatan)\s*/i, "").trim();
+    const h = computeHealth(arg);
     const lines = h.factors.map((f) => `  ${f.label}: ${f.score}/100 (${f.detail})`);
     return {
       text:
-        `Skor kesehatan finansial: ${h.score}/100 — ${h.tier}\n` +
+        `Skor kesehatan finansial · ${h.period}: ${h.score}/100 — ${h.tier}\n` +
         lines.join("\n") +
         `\n\nSaran: ${h.tip}`,
       pre: true,

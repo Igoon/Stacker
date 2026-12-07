@@ -3130,13 +3130,14 @@ async function renderDash(): Promise<void> {
   const health = (r.health ?? {}) as {
     score?: number;
     tier?: string;
+    period?: string;
     tip?: string;
     factors?: { label: string; score: number; detail: string }[];
   };
   if (typeof health.score === "number" && Array.isArray(health.factors)) {
     const hTitle = document.createElement("div");
     hTitle.className = "dash-title";
-    hTitle.textContent = "Skor kesehatan finansial";
+    hTitle.textContent = "Skor kesehatan finansial" + (health.period ? " · " + health.period : "");
     const box = document.createElement("div");
     box.className = "health";
     const score = Number(health.score);

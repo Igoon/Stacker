@@ -1150,8 +1150,19 @@ await check("skor kesehatan 0-100 & faktor", async () => {
   assert(h.score >= 0 && h.score <= 100, "skor dalam 0-100");
   assert.equal(h.factors.length, 5, "5 faktor");
   assert(h.tier.length > 0, "tier terisi");
+  assert(h.period.length > 0, "label periode terisi");
   const r = await handleMessage("skor");
   assert(r.text.includes("/100"), "perintah skor jalan");
+});
+
+await check("skor kesehatan per periode & tanpa pemasukan", async () => {
+  const h = dashboardData("2020-01").health;
+  assert(h.period.toLowerCase().includes("2020"), "label periode mengikuti argumen");
+  const savings = h.factors.find((f) => f.key === "savings")!;
+  assert.equal(savings.weight, 0, "rasio tabungan tak dinilai tanpa pemasukan");
+  assert(savings.score === 0, "skor tabungan nol tanpa pemasukan");
+  const r = await handleMessage("skor 2020-01");
+  assert(r.text.includes("2020"), "perintah skor menerima periode");
 });
 
 
