@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.50.0]
+- **Header saldo lebih jelas (`index.html`, `src/main.ts`, `src/style.css`)**: ikon mata (buka/tutup) menggantikan teks samaran, `aria-pressed` untuk pembaca layar, dan baris kedua kini menampilkan **perubahan bersih bulan ini** (mis. "↑ 5jt bulan ini") dengan arah panah naik/turun.
+- **Pengingat backup bisa langsung ditindak (`src/main.ts`, `src/style.css`)**: bubble pengingat backup kini punya tombol **Backup sekarang** dan **Nanti**; "Backup sekarang" langsung mengunduh JSON, menandai backup, lalu menyegarkan status. Tombol hilang setelah dipakai.
+- **Test diperbarui**: E2E pengingat backup memeriksa keberadaan kedua tombol.
+
 ## [2.49.2]
 - **Menghapus tren skor 6 bulan**: blok "Tren skor 6 bulan" di Ringkasan dan perintah `skor tren`/`skor riwayat` dihilangkan. Skor kesehatan tetap tersedia per bulan lewat `skor [bulan]` dan judul Ringkasan.
 - **Tanpa perubahan skema data**.

@@ -375,6 +375,7 @@ const input = document.getElementById("input") as HTMLInputElement;
 const saldoEl = document.getElementById("saldo")!;
 const saldoTotEl = document.getElementById("saldoTot")!;
 const saldoIoEl = document.getElementById("saldoIo")!;
+const saldoEyeEl = document.getElementById("saldoEye")!;
 const subEl = document.getElementById("sub")!;
 const busyEl = document.getElementById("busy")!;
 const chipsEl = document.getElementById("chips")!;
@@ -715,9 +716,26 @@ function toggleSaldo(): void {
 }
 function renderSaldo(): void {
   const hidden = hideSaldo && !saldoRevealed;
+  const delta = lastMasuk - lastKeluar;
   saldoTotEl.textContent = "Saldo " + (hidden ? "••••" : fmtShortRp(lastSaldoNum));
-  saldoIoEl.textContent = hidden ? "••••" : `+${shortRp(lastMasuk)} · −${shortRp(lastKeluar)}`;
-  saldoEl.title = hideSaldo ? (saldoRevealed ? "Ketuk untuk samarkan" : "Ketuk untuk lihat saldo") : "";
+  saldoIoEl.classList.remove("up", "down", "saldo-delta");
+  if (hidden) {
+    saldoIoEl.textContent = "••••";
+  } else {
+    const sign = delta < 0 ? "↓" : "↑";
+    saldoIoEl.textContent = `${sign} ${shortRp(Math.abs(delta))} bulan ini`;
+    saldoIoEl.classList.add("saldo-delta", delta < 0 ? "down" : "up");
+  }
+  saldoEyeEl.classList.toggle("masked", hidden);
+  saldoEyeEl.innerHTML = hidden
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.7 10.7 0 0112 19.5C5.5 19.5 2 12 2 12a19 19 0 015.1-6M9.9 4.2A10.7 10.7 0 0112 4.5C18.5 4.5 22 12 22 12a19 19 0 01-3.2 4.2M3 3l18 18"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+  saldoEl.setAttribute("aria-pressed", hideSaldo && saldoRevealed ? "true" : "false");
+  saldoEl.title = hideSaldo
+    ? saldoRevealed
+      ? "Ketuk untuk samarkan"
+      : "Ketuk untuk lihat saldo"
+    : `Masuk ${shortRp(lastMasuk)} · keluar ${shortRp(lastKeluar)} bulan ini`;
   saldoEl.setAttribute(
     "aria-label",
     !hideSaldo
@@ -955,6 +973,46 @@ function addBubble(
   chat.scrollTop = chat.scrollHeight;
 }
 
+// Bubble pengingat dengan aksi cepat (mis. backup sekarang / nanti).
+function addActionBubble(
+  text: string,
+  actions: { label: string; primary?: boolean; onClick: () => void }[]
+): void {
+  const row = document.createElement("div");
+  row.className = "row bot";
+  const b = document.createElement("div");
+  b.className = "bubble";
+  const p = document.createElement("div");
+  p.textContent = text;
+  b.appendChild(p);
+  const bar = document.createElement("div");
+  bar.className = "bubble-actions";
+  for (const a of actions) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bubble-action" + (a.primary ? " primary" : "");
+    btn.textContent = a.label;
+    btn.onclick = () => {
+      a.onClick();
+      bar.remove();
+    };
+    bar.appendChild(btn);
+  }
+  b.appendChild(bar);
+  row.appendChild(b);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function backupNow(): Promise<void> {
+  const r = await call({ type: "export" });
+  saveFile(`stacker-backup-${todayStr()}.json`, r.json as string);
+  lastBackupAt = todayStr();
+  void call({ type: "markbackup", tanggal: lastBackupAt });
+  showToast("Backup JSON siap disimpan.");
+  void refresh();
+}
+
 // Chat ephemeral: jangan render riwayat, cukup hint sekali di awal.
 let hintShown = false;
 let chatGeneration = 0;
@@ -1035,7 +1093,21 @@ async function refresh(): Promise<Record<string, unknown>> {
   // Jangan tambahkan bila layar sudah dibersihkan saat request masih berjalan.
   const notes = Array.isArray(r.notices) ? (r.notices as string[]) : [];
   if (gen === chatGeneration) {
-    for (const n of notes) addBubble(n, "bot");
+    const isBackup = (s: string): boolean =>
+      /belum pernah backup|pengingat backup|backup terakhir sudah/i.test(s);
+    for (const n of notes) {
+      if (isBackup(n)) {
+        addActionBubble(
+          n.replace(/\s*Segera cadangkan[^.]*\.?|\s*Buka .*?supaya data aman\.?/i, " Cadangkan sekarang?"),
+          [
+            { label: "Backup sekarang", primary: true, onClick: () => void backupNow() },
+            { label: "Nanti", onClick: () => undefined },
+          ]
+        );
+      } else {
+        addBubble(n, "bot");
+      }
+    }
     if (notes.length > 0) playTing();
   }
   return r;

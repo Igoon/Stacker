@@ -136,13 +136,54 @@ header .saldo {
   user-select: none;
   -webkit-user-select: none;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
   transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+header .saldo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+header .saldo-eye {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  opacity: 0.9;
+}
+
+header .saldo-eye svg {
+  width: 16px;
+  height: 16px;
+}
+
+header .saldo-eye.masked svg {
+  opacity: 0.55;
+}
+
+header .saldo-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+header .saldo-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--bubble-out-text);
+  opacity: 0.95;
 }
 
 header .saldo:hover {
@@ -263,6 +304,51 @@ header .saldo-io {
   color: var(--text);
   border-top-left-radius: 4px;
   border: 1px solid var(--border);
+}
+
+/* ---------- Aksi cepat di bubble ---------- */
+.bubble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bubble-action {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.bubble-action:hover {
+  background: var(--surface-4);
+}
+
+.bubble-action:active {
+  transform: scale(0.97);
+}
+
+.bubble-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bubble-action.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+.bubble-action.primary:hover {
+  filter: brightness(1.07);
 }
 
 /* ---------- Kartu Transaksi di Bubble ---------- */

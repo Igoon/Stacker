@@ -93,7 +93,9 @@ test("pengingat backup tidak diulang tiap kirim", async ({ page }) => {
   await chat(page, "teh 5rb");
   const notice = page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" });
   await expect(notice).toHaveCount(1);
-  await expect(notice).toContainText("Backup & penyimpanan");
+  // Pengingat kini punya aksi cepat; tombol harus ada dan bisa memicu unduhan.
+  await expect(notice.getByRole("button", { name: "Backup sekarang" })).toBeVisible();
+  await expect(notice.getByRole("button", { name: "Nanti" })).toBeVisible();
 });
 
 test("grafik SVG & laporan banding tampil di chat", async ({ page }) => {
