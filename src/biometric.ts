@@ -26,8 +26,26 @@ function random(n: number): ArrayBuffer {
 
 export async function bioAvailable(): Promise<boolean> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
+  // iOS/iPadOS mode terpasang (standalone): WebAuthn bisa "melompat" ke konteks
+  // Safari yang punya penyimpanan berbeda (data tampak kosong). Nonaktifkan di
+  // sana; PIN tetap jadi jalur utama.
+  if (isIosStandalone()) return false;
   try {
     return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch {
+    return false;
+  }
+}
+
+function isIosStandalone(): boolean {
+  try {
+    const ua = navigator.userAgent || "";
+    const ios = /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1);
+    const standalone =
+      (navigator as unknown as { standalone?: boolean }).standalone === true ||
+      window.matchMedia?.("(display-mode: standalone)").matches === true;
+    return ios && standalone;
   } catch {
     return false;
   }
@@ -42,6 +60,12 @@ export function bioEnabled(): boolean {
 }
 
 export async function bioEnroll(): Promise<{ ok: boolean; error?: string }> {
+  if (isIosStandalone()) {
+    return {
+      ok: false,
+      error: "Di iPhone/iPad mode terpasang, sidik jari membuka konteks Safari yang datanya terpisah. Gunakan PIN.",
+    };
+  }
   if (!(await bioAvailable())) {
     return { ok: false, error: "Perangkat/browser ini tidak mendukung sidik jari." };
   }
@@ -64,11 +88,11 @@ export async function bioEnroll(): Promise<{ ok: boolean; error?: string }> {
         authenticatorSelection: {
           authenticatorAttachment: "platform",
           userVerification: "required",
-          // "discouraged": jangan buat kredensial discoverable. Tanpa ini, OS
-          // bisa menawarkan kredensial di konteks/browser lain (data berbeda),
-          // sehingga verifikasi bisa membuka konteks yang salah.
-          residentKey: "discouraged",
-          requireResidentKey: false,
+          // "preferred": izinkan kredensial discoverable (resident key). Pada
+          // Android/iOS, kredensial non-resident ("discouraged") bisa dirutekan
+          // ke konteks browser lain sehingga data terlihat kosong. "preferred"
+          // menjaga kredensial tetap di authenticator platform aplikasi.
+          residentKey: "preferred",
         },
       },
     })) as PublicKeyCredential | null;

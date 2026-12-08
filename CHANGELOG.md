@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.51.3]
+- **Perbaikan regresi biometrik**: kembalikan `residentKey` ke `preferred` (kredensial discoverable). Setelan `discouraged` membuat kredensial non-resident yang pada sebagian perangkat dirutekan ke konteks browser lain sehingga data tampak kosong.
+- **iOS mode terpasang (standalone)**: biometrik otomatis dinonaktifkan dan pesan jelas ditampilkan, karena WebAuthn di iOS standalone dapat membuka konteks Safari (penyimpanan berbeda). PIN tetap jalur utama.
+- **Tanpa perubahan data.**
+
 ## [2.51.2]
 - **Gembok header diperkecil (src/style.css)**: ukuran visual 36px (ikon 17px) dengan area sentuh tetap 44px agar tidak mendominasi baris header.
 - **Menu Kunci sekarang (index.html, src/main.ts)**: baris `Kunci sekarang` di menu ☰ (muncul hanya saat PIN aktif) sebagai jalur yang mudah ditemukan; ikon monokrom konsisten dengan chevron.
