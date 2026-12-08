@@ -2488,7 +2488,7 @@ const pinDeleteBtn = document.getElementById("pinDeleteBtn") as HTMLButtonElemen
 const wipeDataBtn = document.getElementById("wipeData") as HTMLButtonElement;
 const idleRow = document.getElementById("idleRow")!;
 const idleSel = document.getElementById("idleSel") as HTMLSelectElement;
-const lockBtn = document.getElementById("lockBtn") as HTMLButtonElement;
+const lockBtn = document.getElementById("quickLock") as HTMLButtonElement;
 const menuLock = document.getElementById("menuLock") as HTMLButtonElement;
 
 lockBtn.onclick = () => lockNow();

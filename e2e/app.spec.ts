@@ -975,14 +975,14 @@ test("PIN: set via keypad, ubah, unlock, hapus", async ({ page }) => {
 test("kunci manual: tombol gembok & Shift+L mengunci, PIN membuka", async ({ page }) => {
   await boot(page);
   // Sebelum PIN aktif, gembok tidak tampil.
-  await expect(page.locator("#lockBtn")).toBeHidden();
+  await expect(page.locator("#quickLock")).toBeHidden();
   await setPinUi(page, "1234");
   await unlockUi(page, "1234");
   await expect(page.locator("#lock")).toBeHidden();
 
   // Tombol gembok langsung tampil setelah PIN aktif (tanpa buka menu).
-  await expect(page.locator("#lockBtn")).toBeVisible();
-  await page.locator("#lockBtn").click();
+  await expect(page.locator("#quickLock")).toBeVisible();
+  await page.locator("#quickLock").click();
   await expect(page.locator("#lock")).toBeVisible();
   await unlockUi(page, "1234");
   await expect(page.locator("#lock")).toBeHidden();

@@ -1572,22 +1572,25 @@ header .top-right {
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
-/* Gembok: visual lebih kecil agar tak mendominasi, area sentuh tetap 44px. */
-#lockBtn {
-  position: relative;
-  width: 36px;
-  height: 36px;
+/* Gembok di baris pintasan: ikon + label, menonjol sebagai aksi keamanan. */
+.quick button.quick-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
 }
 
-#lockBtn::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
+.quick button.quick-lock svg {
+  width: 16px;
+  height: 16px;
 }
 
-#lockBtn svg {
-  width: 17px;
-  height: 17px;
+.quick button.quick-lock:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .chev-lock {

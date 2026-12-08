@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.2]
+- **Gembok dipindah ke baris pintasan (index.html, src/main.ts, src/style.css)**: tombol **Kunci** kini berada di awal baris cepat (sebelum Dashboard) saat PIN aktif, ditandai warna aksen. Header kembali ringkas (hanya saldo & menu). Menu **Kunci sekarang** dan **Shift+L** tetap ada.
+- **E2E**: selector gembok disesuaikan ke #quickLock. 
+- **Tanpa perubahan data.**
+
 ## [2.52.1]
 - **Perbaikan visibilitas gembok (src/main.ts)**: tombol gembok kini langsung muncul/hilang mengikuti status PIN setiap kali data disegarkan, tanpa harus membuka menu Keamanan lebih dulu. Baris **Kunci sekarang** di menu juga ikut.
 - **E2E**: memastikan gembok tersembunyi sebelum PIN aktif dan tampil tepat setelah PIN diaktifkan.
