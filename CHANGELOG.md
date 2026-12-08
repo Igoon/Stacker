@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.50.2]
+- **Target sentuh mobile 44px (`src/style.css`)**: pil saldo, tombol menu, chip cepat, tombol Undo/Redo, kolom input, tombol aksi bubble, dan tombol modal dinaikkan ke tinggi minimal 44px sesuai panduan aksesibilitas sentuh.
+- **Tombol edit/hapus kartu transaksi**: tetap ringkas 34px secara visual, tetapi area sentuhnya diperluas efektif ke 44px lewat lapisan `::before` (klik di tepi tetap kena).
+- **Tanpa perubahan data/fungsi** — hanya penyempurnaan ukuran & kenyamanan sentuh.
+
 ## [2.50.1]
 - **Ikon mata di Ringkasan (`src/main.ts`, `src/style.css`)**: kartu **Saldo total** dan **Net worth** kini menampilkan ikon mata sejajar label, bisa diketuk/Enter untuk lihat-samar (satu status dengan header). Kartu yang bisa diketuk diberi fokus & `aria-label`.
 - **Header saldo dirapikan**: saat tersamar, baris kedua menjadi `•••• bulan ini`; ikon mata dicoret tampil penuh (tidak lagi pudar).
