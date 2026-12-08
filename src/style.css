@@ -164,7 +164,7 @@ header .saldo-eye svg {
 }
 
 header .saldo-eye.masked svg {
-  opacity: 0.55;
+  opacity: 1;
 }
 
 header .saldo-body {
@@ -1229,6 +1229,9 @@ footer button.ghost {
 }
 
 .dash-card .k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -1238,6 +1241,34 @@ footer button.ghost {
   font-weight: 700;
   margin-top: 3px;
   font-variant-numeric: tabular-nums;
+}
+
+.dash-card.dash-card-toggle {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dash-card.dash-card-toggle:hover {
+  background: var(--surface-3);
+}
+
+.dash-card.dash-card-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dash-eye {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.dash-eye svg {
+  width: 15px;
+  height: 15px;
 }
 
 .dash-card.wide {

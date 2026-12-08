@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.50.1]
+- **Ikon mata di Ringkasan (`src/main.ts`, `src/style.css`)**: kartu **Saldo total** dan **Net worth** kini menampilkan ikon mata sejajar label, bisa diketuk/Enter untuk lihat-samar (satu status dengan header). Kartu yang bisa diketuk diberi fokus & `aria-label`.
+- **Header saldo dirapikan**: saat tersamar, baris kedua menjadi `•••• bulan ini`; ikon mata dicoret tampil penuh (tidak lagi pudar).
+
 ## [2.50.0]
 - **Header saldo lebih jelas (`index.html`, `src/main.ts`, `src/style.css`)**: ikon mata (buka/tutup) menggantikan teks samaran, `aria-pressed` untuk pembaca layar, dan baris kedua kini menampilkan **perubahan bersih bulan ini** (mis. "↑ 5jt bulan ini") dengan arah panah naik/turun.
 - **Pengingat backup bisa langsung ditindak (`src/main.ts`, `src/style.css`)**: bubble pengingat backup kini punya tombol **Backup sekarang** dan **Nanti**; "Backup sekarang" langsung mengunduh JSON, menandai backup, lalu menyegarkan status. Tombol hilang setelah dipakai.

@@ -720,7 +720,7 @@ function renderSaldo(): void {
   saldoTotEl.textContent = "Saldo " + (hidden ? "••••" : fmtShortRp(lastSaldoNum));
   saldoIoEl.classList.remove("up", "down", "saldo-delta");
   if (hidden) {
-    saldoIoEl.textContent = "••••";
+    saldoIoEl.textContent = "•••• bulan ini";
   } else {
     const sign = delta < 0 ? "↓" : "↑";
     saldoIoEl.textContent = `${sign} ${shortRp(Math.abs(delta))} bulan ini`;
@@ -3147,19 +3147,47 @@ async function renderDash(): Promise<void> {
   const net = Number(r.net ?? 0);
   const cards = document.createElement("div");
   cards.className = "dash-cards";
+  const makeMaskToggle = (el: HTMLElement, label: string): void => {
+    el.classList.add("dash-card-toggle");
+    el.setAttribute("role", "button");
+    el.tabIndex = 0;
+    const eye = document.createElement("span");
+    eye.className = "dash-eye";
+    eye.setAttribute("aria-hidden", "true");
+    eye.innerHTML =
+      hideSaldo && !saldoRevealed
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.7 10.7 0 0112 19.5C5.5 19.5 2 12 2 12a19 19 0 015.1-6M9.9 4.2A10.7 10.7 0 0112 4.5C18.5 4.5 22 12 22 12a19 19 0 01-3.2 4.2M3 3l18 18"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    const keyEl = el.querySelector(".k");
+    if (keyEl) keyEl.appendChild(eye);
+    else el.appendChild(eye);
+    const toggle = (): void => {
+      saldoRevealed = !saldoRevealed;
+      renderSaldo();
+      void renderDash();
+    };
+    el.onclick = toggle;
+    el.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    el.title = saldoRevealed ? "Ketuk untuk samarkan" : `Ketuk untuk lihat ${label}`;
+    el.setAttribute(
+      "aria-label",
+      saldoRevealed
+        ? `${label} terlihat, aktifkan untuk samarkan`
+        : `${label} tersamar, aktifkan untuk lihat`
+    );
+  };
+
   const saldoCard = card(
     "Saldo total",
     hideSaldo && !saldoRevealed ? "••••" : fmtRp(Number(r.totalSaldo ?? 0)),
     true
   );
-  if (hideSaldo) {
-    saldoCard.style.cursor = "pointer";
-    saldoCard.onclick = () => {
-      saldoRevealed = !saldoRevealed;
-      renderSaldo();
-      void renderDash();
-    };
-  }
+  if (hideSaldo) makeMaskToggle(saldoCard, "Saldo total");
   const today = (r.today ?? {}) as { keluar?: number; masuk?: number; count?: number };
   const todayCount = Number(today.count ?? 0);
   const todayKeluar = Number(today.keluar ?? 0);
@@ -3173,14 +3201,7 @@ async function renderDash(): Promise<void> {
   const projNet = Number(r.projNet ?? 0);
   const avg3Net = Number(r.avg3Net ?? 0);
   const netWorthCard = card("Net worth", mask(signed(netWorth)), true);
-  if (hideSaldo) {
-    netWorthCard.style.cursor = "pointer";
-    netWorthCard.onclick = () => {
-      saldoRevealed = !saldoRevealed;
-      renderSaldo();
-      void renderDash();
-    };
-  }
+  if (hideSaldo) makeMaskToggle(netWorthCard, "Net worth");
   cards.append(
     saldoCard,
     netWorthCard,
