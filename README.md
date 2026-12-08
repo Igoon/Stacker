@@ -152,7 +152,7 @@ Repo ini sudah dikonfigurasi deploy otomatis ke GitHub Pages. Setiap push ke
 - `base: "./"` di `vite.config.ts` → semua aset relatif, jalan di subpath
   `/Stacker/` tanpa ubah konfigurasi.
 - Deploy manual: tab **Actions** → **Deploy to GitHub Pages** → **Run workflow**.
-- **Presentasi panduan** (24 slide, offline, bisa dicetak): <https://igoon.github.io/Stacker/presentasi.html> — sumbernya `public/presentasi.html`.
+- **Presentasi panduan** (20 slide, offline, bisa dicetak): <https://igoon.github.io/Stacker/presentasi.html> — sumbernya `public/presentasi.html`.
 
 Tidak perlu header COOP/COEP karena memakai `opfs-sahpool`.
 
