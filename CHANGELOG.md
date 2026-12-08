@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.51.0]
+- **Kunci cepat manual (`index.html`, `src/main.ts`, `src/style.css`)**: tombol gembok di header (hanya saat PIN aktif) dan pintasan **Shift+L** langsung mengunci tanpa menunggu kunci otomatis. Tidak memicu sidik jari otomatis—layar tetap terkunci sampai pengguna memilih buka.
+- **Buka cepat dengan sidik jari/Face ID (`src/biometric.ts`, `index.html`, `src/main.ts`, `src/style.css`)**: WebAuthn platform authenticator sebagai jalur cepat membuka layar kunci. Aktifkan di **Keamanan & PIN** (hanya jika perangkat mendukung). PIN tetap wajib sebagai cadangan; gagal/batal jatuh ke keypad.
+- **Keamanan tetap jujur**: biometrik hanya gerbang UI (data tetap plaintext di OPFS), dijelaskan di catatan; credential id disimpan lokal dan tidak ikut backup.
+- **E2E**: tes kunci manual (tombol & Shift+L) dan baris biometrik tersembunyi tanpa authenticator.
+
 ## [2.50.2]
 - **Target sentuh mobile 44px (`src/style.css`)**: pil saldo, tombol menu, chip cepat, tombol Undo/Redo, kolom input, tombol aksi bubble, dan tombol modal dinaikkan ke tinggi minimal 44px sesuai panduan aksesibilitas sentuh.
 - **Tombol edit/hapus kartu transaksi**: tetap ringkas 34px secara visual, tetapi area sentuhnya diperluas efektif ke 44px lewat lapisan `::before` (klik di tepi tetap kena).

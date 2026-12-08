@@ -26,6 +26,7 @@ import {
   unlockAudio,
 } from "./ui/sound";
 import { createDialogController } from "./ui/dialogs";
+import { bioAvailable, bioEnabled, bioEnroll, bioVerify, bioDisable } from "./biometric";
 import {
   addHistoryEntry,
   HISTORY_LIMIT,
@@ -1808,6 +1809,7 @@ const lockEl = document.getElementById("lock")!;
 const lockDots = document.getElementById("lockDots")!;
 const lockPad = document.getElementById("lockPad")!;
 const lockMsg = document.getElementById("lockMsg")!;
+const lockBioBtn = document.getElementById("lockBio") as HTMLButtonElement;
 const pinModal = document.getElementById("pinModal")!;
 const pinTitle = document.getElementById("pinTitle")!;
 const pinHint = document.getElementById("pinHint")!;
@@ -2053,7 +2055,7 @@ async function submitPinModal(): Promise<void> {
   lockNow();
 }
 
-function lockNow(): void {
+function lockNow(auto = true): void {
   if (!pinSet) return;
   if (idleTimer) window.clearTimeout(idleTimer);
   // Jangan biarkan modal (AI/import/PIN) tetap terbuka di belakang lock.
@@ -2069,6 +2071,28 @@ function lockNow(): void {
   renderDots(lockDots, "");
   lockEl.hidden = false;
   lockMsg.textContent = "";
+  if (auto) void offerBiometric();
+  else lockBioBtn.hidden = !bioEnabled();
+}
+
+// Tawarkan buka cepat via sidik jari/Face ID saat layar kunci tampil.
+let biometricPrompting = false;
+async function offerBiometric(): Promise<void> {
+  const on = bioEnabled();
+  lockBioBtn.hidden = !on;
+  if (!on || biometricPrompting) return;
+  biometricPrompting = true;
+  try {
+    const ok = await bioVerify();
+    if (ok && !lockEl.hidden) {
+      lockFails = 0;
+      lockCooldownUntil = 0;
+      saveLockState();
+      unlockUi();
+    }
+  } finally {
+    biometricPrompting = false;
+  }
 }
 
 function unlockUi(): void {
@@ -2129,6 +2153,26 @@ renderDots(lockDots, "");
 renderDots(pinDots, "");
 
 document.getElementById("pinCancel")!.onclick = () => closePinModal(true);
+
+lockBioBtn.onclick = () => {
+  void (async () => {
+    if (!bioEnabled()) return;
+    lockBioBtn.disabled = true;
+    try {
+      const ok = await bioVerify();
+      if (ok && !lockEl.hidden) {
+        lockFails = 0;
+        lockCooldownUntil = 0;
+        saveLockState();
+        unlockUi();
+      } else {
+        lockMsg.textContent = "Sidik jari gagal. Masukkan PIN.";
+      }
+    } finally {
+      lockBioBtn.disabled = false;
+    }
+  })();
+};
 
 window.addEventListener("keydown", (e) => {
   const modalOpen = !pinModal.hidden;
@@ -2447,6 +2491,13 @@ for (const m of document.querySelectorAll<HTMLElement>(".modal")) {
   });
 }
 window.addEventListener("keydown", (e) => {
+  // Kunci cepat: Shift+L (abaikan saat mengetik di input/textarea).
+  const tag = (e.target && (e.target as HTMLElement).tagName) || "";
+  if (e.shiftKey && e.key.toLowerCase() === "l" && tag !== "INPUT" && tag !== "TEXTAREA") {
+    e.preventDefault();
+    lockNow(false);
+    return;
+  }
   if (e.key !== "Escape") return;
   const open = Array.from(document.querySelectorAll<HTMLElement>(".modal")).filter((m) => !m.hidden);
   const top = open[open.length - 1];
@@ -2465,12 +2516,45 @@ const pinDeleteBtn = document.getElementById("pinDeleteBtn") as HTMLButtonElemen
 const wipeDataBtn = document.getElementById("wipeData") as HTMLButtonElement;
 const idleRow = document.getElementById("idleRow")!;
 const idleSel = document.getElementById("idleSel") as HTMLSelectElement;
+const bioRow = document.getElementById("bioRow")!;
+const bioToggle = document.getElementById("bioToggle") as HTMLButtonElement;
+const lockBtn = document.getElementById("lockBtn") as HTMLButtonElement;
+
+lockBtn.onclick = () => lockNow(false);
+
+async function refreshBioRow(): Promise<void> {
+  const avail = await bioAvailable();
+  bioRow.hidden = !pinSet || !avail;
+  const on = bioEnabled();
+  bioToggle.setAttribute("aria-pressed", on ? "true" : "false");
+  bioToggle.textContent = on ? "Nonaktifkan" : "Aktifkan";
+  bioToggle.setAttribute("aria-label", on ? "Nonaktifkan buka dengan sidik jari" : "Aktifkan buka dengan sidik jari");
+}
+
+bioToggle.onclick = () => {
+  void (async () => {
+    if (bioEnabled()) {
+      bioDisable();
+      await refreshBioRow();
+      showToast("Buka dengan sidik jari dimatikan.");
+      return;
+    }
+    const r = await bioEnroll();
+    if (!r.ok) {
+      showToast(r.error ?? "Gagal mengaktifkan sidik jari.");
+      return;
+    }
+    await refreshBioRow();
+    showToast("Buka dengan sidik jari aktif.");
+  })();
+};
 
 function renderPinButtons(): void {
   pinSetBtn.hidden = pinSet;
   pinChangeBtn.hidden = !pinSet;
   pinDeleteBtn.hidden = !pinSet;
   idleRow.hidden = !pinSet;
+  lockBtn.hidden = !pinSet;
   idleSel.value = String(idleMs);
 }
 pinSetBtn.onclick = () => openPinModal("set");
@@ -2761,7 +2845,10 @@ document.getElementById("info")!.onclick = async () => {
 document.getElementById("infoClose")!.onclick = () => {
   infoModal.hidden = true;
 };
-document.getElementById("openSecurity")!.onclick = () => showInfoPane(secModal);
+document.getElementById("openSecurity")!.onclick = () => {
+  showInfoPane(secModal);
+  void refreshBioRow();
+};
 document.getElementById("openStorage")!.onclick = () => showInfoPane(storeModal);
 document.getElementById("openAbout")!.onclick = () => showInfoPane(aboutModal);
 document.getElementById("openReset")!.onclick = () => {

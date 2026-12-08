@@ -972,6 +972,36 @@ test("PIN: set via keypad, ubah, unlock, hapus", async ({ page }) => {
   await expect(page.locator("#lock")).toBeHidden();
 });
 
+test("kunci manual: tombol gembok & Shift+L mengunci, PIN membuka", async ({ page }) => {
+  await boot(page);
+  await setPinUi(page, "1234");
+  await unlockUi(page, "1234");
+  await expect(page.locator("#lock")).toBeHidden();
+
+  // Tombol gembok hanya tampil saat PIN aktif.
+  await expect(page.locator("#lockBtn")).toBeVisible();
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lock")).toBeVisible();
+  await unlockUi(page, "1234");
+  await expect(page.locator("#lock")).toBeHidden();
+
+  // Pintasan Shift+L.
+  await page.keyboard.press("Shift+L");
+  await expect(page.locator("#lock")).toBeVisible();
+  await unlockUi(page, "1234");
+  await expect(page.locator("#lock")).toBeHidden();
+});
+
+test("biometrik: baris tersembunyi tanpa authenticator (headless)", async ({ page }) => {
+  await boot(page);
+  await setPinUi(page, "1234");
+  await unlockUi(page, "1234");
+  await page.locator("#info").click();
+  await page.locator("#openSecurity").click();
+  // Headless tanpa virtual authenticator -> tidak didukung, baris disembunyikan.
+  await expect(page.locator("#bioRow")).toBeHidden();
+});
+
 test("hapus semua data membersihkan storage dan mereset app", async ({ page }) => {
   await boot(page);
   await chat(page, "kopi 15rb");
