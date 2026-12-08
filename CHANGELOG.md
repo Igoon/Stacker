@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.51.2]
+- **Gembok header diperkecil (src/style.css)**: ukuran visual 36px (ikon 17px) dengan area sentuh tetap 44px agar tidak mendominasi baris header.
+- **Menu Kunci sekarang (index.html, src/main.ts)**: baris `Kunci sekarang` di menu ☰ (muncul hanya saat PIN aktif) sebagai jalur yang mudah ditemukan; ikon monokrom konsisten dengan chevron.
+- **Tanpa perubahan data.**
+
 ## [2.51.1]
 - **Kredensial biometrik tidak "discoverable" (`src/biometric.ts`)**: `residentKey: "discouraged"` + `requireResidentKey: false` agar OS tidak menawarkan kredensial Stacker di konteks/browser lain (yang memiliki penyimpanan berbeda). Verifikasi tetap via `allowCredentials` di origin sendiri.
 - **Peringatan konteks (`index.html`, `src/style.css`)**: di Keamanan dijelaskan agar mendaftar dari aplikasi yang sama dengan data; bila sistem membuka browser lain, datanya berbeda.

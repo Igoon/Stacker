@@ -1655,6 +1655,31 @@ header .top-right {
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
+/* Gembok: visual lebih kecil agar tak mendominasi, area sentuh tetap 44px. */
+#lockBtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+#lockBtn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+#lockBtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.chev-lock {
+  width: 17px;
+  height: 17px;
+  display: block;
+  color: var(--muted);
+}
+
 .menu-btn:hover {
   background: var(--surface-4);
 }

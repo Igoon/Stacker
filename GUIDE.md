@@ -432,8 +432,8 @@ pin                     → status kunci
 - **Kunci otomatis** bisa diatur di **ℹ → Keamanan**: 30 dtk / 1 mnt / 2 mnt
   (default) / 5 mnt / 15 mnt / Nonaktif. Berlaku saat app dibiarkan tanpa
   aktivitas atau ditinggalkan. PIN tetap diminta saat app dibuka ulang.
-- **Kunci sekarang**: tekan tombol gembok 🔒 di header (saat PIN aktif) atau
-  **Shift+L** untuk langsung mengunci tanpa menunggu.
+- **Kunci sekarang**: tekan tombol gembok di header, pilih **Kunci sekarang**
+  di menu ℹ, atau tekan **Shift+L** (saat PIN aktif) untuk langsung mengunci.
 - **Buka cepat dengan sidik jari / Face ID** (opsional): aktifkan di
   **ℹ → Keamanan & PIN → Buka dengan sidik jari**. Saat layar kunci muncul,
   sidik jari ditawarkan lebih dulu; gagal/batal jatuh ke keypad PIN. Ini hanya

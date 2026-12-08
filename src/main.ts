@@ -2519,8 +2519,13 @@ const idleSel = document.getElementById("idleSel") as HTMLSelectElement;
 const bioRow = document.getElementById("bioRow")!;
 const bioToggle = document.getElementById("bioToggle") as HTMLButtonElement;
 const lockBtn = document.getElementById("lockBtn") as HTMLButtonElement;
+const menuLock = document.getElementById("menuLock") as HTMLButtonElement;
 
 lockBtn.onclick = () => lockNow(false);
+menuLock.onclick = () => {
+  infoModal.hidden = true;
+  lockNow(false);
+};
 
 async function refreshBioRow(): Promise<void> {
   const avail = await bioAvailable();
@@ -2555,6 +2560,7 @@ function renderPinButtons(): void {
   pinDeleteBtn.hidden = !pinSet;
   idleRow.hidden = !pinSet;
   lockBtn.hidden = !pinSet;
+  menuLock.hidden = !pinSet;
   idleSel.value = String(idleMs);
 }
 pinSetBtn.onclick = () => openPinModal("set");
