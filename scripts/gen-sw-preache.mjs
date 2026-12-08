@@ -22,7 +22,7 @@ async function walk(dir) {
 
 const files = (await walk(dist))
   .map((f) => relative(dist, f).split(sep).join("/"))
-  .filter((f) => f !== "sw.js" && !f.endsWith(".map"))
+  .filter((f) => f !== "sw.js" && f !== "presentasi.html" && !f.endsWith(".map"))
   .sort();
 
 const urls = files.map((f) => (f === "index.html" ? "./" : "./" + f));

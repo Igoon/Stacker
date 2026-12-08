@@ -98,7 +98,13 @@ self.addEventListener("fetch", (e) => {
 
   // Navigasi (dokumen) → CACHE-FIRST dari cache SW aktif. Versi baru hanya
   // dipakai setelah SW baru diaktifkan lewat tombol "Muat ulang".
+  // Hanya shell aplikasi (root / index.html) yang dilayani dari cache; halaman
+  // statis lain di subpath yang sama (mis. presentasi.html) dibiarkan ke jaringan
+  // agar tidak tertukar dengan shell.
   if (req.mode === "navigate" || req.destination === "document") {
+    const scope = new URL(self.registration.scope).pathname;
+    const isAppShell = url.pathname === scope || url.pathname === scope + "index.html";
+    if (!isAppShell) return;
     e.respondWith(
       caches.open(CACHE).then(async (c) => {
         const hit = await c.match("./", { ignoreVary: true, ignoreSearch: true });
