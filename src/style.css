@@ -874,6 +874,11 @@ footer button.ghost {
   line-height: 1.35;
 }
 
+.bio-sub.bio-warn {
+  margin-top: 4px;
+  color: var(--warning);
+}
+
 .bio-toggle {
   flex: 0 0 auto;
   appearance: none;

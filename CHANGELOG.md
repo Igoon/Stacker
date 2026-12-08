@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.51.1]
+- **Kredensial biometrik tidak "discoverable" (`src/biometric.ts`)**: `residentKey: "discouraged"` + `requireResidentKey: false` agar OS tidak menawarkan kredensial Stacker di konteks/browser lain (yang memiliki penyimpanan berbeda). Verifikasi tetap via `allowCredentials` di origin sendiri.
+- **Peringatan konteks (`index.html`, `src/style.css`)**: di Keamanan dijelaskan agar mendaftar dari aplikasi yang sama dengan data; bila sistem membuka browser lain, datanya berbeda.
+- **Tanpa perubahan skema**.
+
 ## [2.51.0]
 - **Kunci cepat manual (`index.html`, `src/main.ts`, `src/style.css`)**: tombol gembok di header (hanya saat PIN aktif) dan pintasan **Shift+L** langsung mengunci tanpa menunggu kunci otomatis. Tidak memicu sidik jari otomatis—layar tetap terkunci sampai pengguna memilih buka.
 - **Buka cepat dengan sidik jari/Face ID (`src/biometric.ts`, `index.html`, `src/main.ts`, `src/style.css`)**: WebAuthn platform authenticator sebagai jalur cepat membuka layar kunci. Aktifkan di **Keamanan & PIN** (hanya jika perangkat mendukung). PIN tetap wajib sebagai cadangan; gagal/batal jatuh ke keypad.

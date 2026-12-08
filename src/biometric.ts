@@ -64,7 +64,11 @@ export async function bioEnroll(): Promise<{ ok: boolean; error?: string }> {
         authenticatorSelection: {
           authenticatorAttachment: "platform",
           userVerification: "required",
-          residentKey: "preferred",
+          // "discouraged": jangan buat kredensial discoverable. Tanpa ini, OS
+          // bisa menawarkan kredensial di konteks/browser lain (data berbeda),
+          // sehingga verifikasi bisa membuka konteks yang salah.
+          residentKey: "discouraged",
+          requireResidentKey: false,
         },
       },
     })) as PublicKeyCredential | null;
