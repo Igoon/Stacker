@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.1]
+- **Perbaikan visibilitas gembok (src/main.ts)**: tombol gembok kini langsung muncul/hilang mengikuti status PIN setiap kali data disegarkan, tanpa harus membuka menu Keamanan lebih dulu. Baris **Kunci sekarang** di menu juga ikut.
+- **E2E**: memastikan gembok tersembunyi sebelum PIN aktif dan tampil tepat setelah PIN diaktifkan.
+- **Tanpa perubahan data.**
+
 ## [2.52.0]
 - **Menghapus buka dengan sidik jari/Face ID (src/biometric.ts dihapus, index.html, src/main.ts, src/style.css)**: WebAuthn tidak andal untuk PWA berpenyimpanan lokal — di Android/iOS, dialog sidik jari dapat membuka konteks browser lain dengan penyimpanan terpisah sehingga data tampak kosong. Fitur dihentikan total.
 - **Kunci manual dipertahankan**: tombol gembok di header, baris **Kunci sekarang** di menu, pintasan **Shift+L**, dan kunci otomatis. PIN tetap menjadi satu-satunya kunci.

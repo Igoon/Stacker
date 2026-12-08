@@ -1046,6 +1046,10 @@ async function refresh(): Promise<Record<string, unknown>> {
   lastKeluar = Number(r.monthKeluar ?? 0);
   renderSaldo();
   pinSet = !!r.pinSet;
+  // Gembok harus langsung muncul/hilang mengikuti status PIN tanpa perlu
+  // membuka menu Keamanan lebih dulu.
+  lockBtn.hidden = !pinSet;
+  menuLock.hidden = !pinSet;
   txCount = Number(r.txCount ?? 0);
   if (Array.isArray(r.accounts)) {
     cachedAccountNames = (r.accounts as { nama?: string }[])
