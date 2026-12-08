@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.0]
+- **Menghapus buka dengan sidik jari/Face ID (src/biometric.ts dihapus, index.html, src/main.ts, src/style.css)**: WebAuthn tidak andal untuk PWA berpenyimpanan lokal — di Android/iOS, dialog sidik jari dapat membuka konteks browser lain dengan penyimpanan terpisah sehingga data tampak kosong. Fitur dihentikan total.
+- **Kunci manual dipertahankan**: tombol gembok di header, baris **Kunci sekarang** di menu, pintasan **Shift+L**, dan kunci otomatis. PIN tetap menjadi satu-satunya kunci.
+- **Pembersihan**: kredensial biometrik lama (stacker-bio-cred, stacker-bio-on) dihapus otomatis saat app dibuka.
+- **Tanpa perubahan data.**
+
 ## [2.51.3]
 - **Perbaikan regresi biometrik**: kembalikan `residentKey` ke `preferred` (kredensial discoverable). Setelan `discouraged` membuat kredensial non-resident yang pada sebagian perangkat dirutekan ke konteks browser lain sehingga data tampak kosong.
 - **iOS mode terpasang (standalone)**: biometrik otomatis dinonaktifkan dan pesan jelas ditampilkan, karena WebAuthn di iOS standalone dapat membuka konteks Safari (penyimpanan berbeda). PIN tetap jalur utama.

@@ -434,13 +434,6 @@ pin                     → status kunci
   aktivitas atau ditinggalkan. PIN tetap diminta saat app dibuka ulang.
 - **Kunci sekarang**: tekan tombol gembok di header, pilih **Kunci sekarang**
   di menu ℹ, atau tekan **Shift+L** (saat PIN aktif) untuk langsung mengunci.
-- **Buka cepat dengan sidik jari / Face ID** (opsional): aktifkan di
-  **ℹ → Keamanan & PIN → Buka dengan sidik jari**. Saat layar kunci muncul,
-  sidik jari ditawarkan lebih dulu; gagal/batal jatuh ke keypad PIN. Ini hanya
-  gerbang tampilan (bukan enkripsi) — PIN tetap cadangan utama.
-- **iPhone/iPad mode terpasang**: sidik jari nonaktif otomatis karena WebAuthn
-  di iOS standalone dapat membuka konteks Safari yang penyimpanannya berbeda
-  (data tampak kosong). Gunakan PIN di perangkat iOS.
 - Salah PIN 5× → tunggu 30 detik sebelum bisa coba lagi.
 - PIN **hanya mengunci tampilan**, bukan mengenkripsi database. Hash PIN
   (PBKDF2-SHA256, 120.000 iterasi + salt) disimpan lokal dan **tidak ikut
