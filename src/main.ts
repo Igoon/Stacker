@@ -944,6 +944,19 @@ function clearTxRows(): void {
   });
 }
 
+// Undo yang menghapus aturan berulang juga menghapus bubble konfirmasinya
+// ("Berulang #id ...") dari layar dan riwayat.
+function removeRecurringBubbles(ids: number[]): void {
+  const set = new Set(ids.filter((n) => Number.isInteger(n)));
+  if (!set.size) return;
+  for (const b of Array.from(chat.querySelectorAll<HTMLElement>(".bubble"))) {
+    const m = (b.dataset.text ?? "").match(/^Berulang #(\d+)\b/);
+    if (!m || !set.has(Number(m[1]))) continue;
+    removeChatEntry(b.dataset.msgId);
+    b.closest(".row")?.remove();
+  }
+}
+
 function addBubble(
   text: string,
   side: "me" | "bot",
@@ -1429,6 +1442,9 @@ async function send(): Promise<void> {
       clearTxRows();
     } else if (Array.isArray(r.removedIds)) {
       removeTxRows(r.removedIds as number[]);
+    }
+    if (Array.isArray(r.removedRecurringIds)) {
+      removeRecurringBubbles(r.removedRecurringIds as number[]);
     }
     if (r.lock) {
       pinSet = true;

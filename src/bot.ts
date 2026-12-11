@@ -130,6 +130,7 @@ export interface Reply {
   text: string;
   txs?: Tx[];
   removedIds?: number[];
+  removedRecurringIds?: number[];
   file?: { name: string; content: string };
   pre?: boolean;
   lock?: boolean;
@@ -546,6 +547,7 @@ export async function handleMessage(input: string): Promise<Reply> {
     const entry = undoStack.pop();
     if (!entry) return { text: "Tidak ada perubahan untuk dibatalkan." };
     const beforeIds = new Set(listAll().map((t) => t.id));
+    const beforeRec = new Set(listRecurring().map((r) => r.id));
     const current = exportJson();
     try {
       restoreSnapshot(entry.snap);
@@ -554,19 +556,23 @@ export async function handleMessage(input: string): Promise<Reply> {
       return { text: "Gagal membatalkan: " + (e as Error).message };
     }
     const afterIds = new Set(listAll().map((t) => t.id));
+    const afterRec = new Set(listRecurring().map((r) => r.id));
     const removedIds = [...beforeIds].filter((id) => !afterIds.has(id));
+    const removedRecurringIds = [...beforeRec].filter((id) => !afterRec.has(id));
     pushRedo(current, entry.label);
     return {
       text: `Dibatalkan. Data kembali ke kondisi sebelum perintah terakhir.${
         undoStack.length ? ` Sisa ${undoStack.length} langkah undo.` : ""
       }`,
       removedIds,
+      removedRecurringIds,
     };
   }
 
   if (/^(redo|ulangi)$/i.test(text)) {
     const entry = redoStack.pop();
     if (!entry) return { text: "Tidak ada aksi untuk diulang." };
+    const beforeIds = new Set(listAll().map((t) => t.id));
     const current = exportJson();
     try {
       restoreSnapshot(entry.snap);
@@ -574,11 +580,15 @@ export async function handleMessage(input: string): Promise<Reply> {
       redoStack.push(entry);
       return { text: "Gagal mengulang: " + (e as Error).message };
     }
+    // Kartu transaksi yang dipulihkan redo ikut ditampilkan lagi.
+    const added = listAll().filter((t) => !beforeIds.has(t.id));
     pushUndoKeepRedo(current, entry.label);
     return {
       text: `Dijalankan ulang. Data kembali ke kondisi setelah aksi yang dibatalkan.${
         redoStack.length ? ` Sisa ${redoStack.length} langkah redo.` : ""
       }`,
+      txs: added.length ? added.map(withRupiah) : undefined,
+      removedRecurringIds: [],
     };
   }
 

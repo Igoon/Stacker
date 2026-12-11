@@ -841,6 +841,37 @@ test("bubble transfer hilang permanen setelah undo", async ({ page }) => {
   await expect(tr).toHaveCount(0);
 });
 
+test("redo menampilkan lagi kartu transaksi", async ({ page }) => {
+  await boot(page);
+  await chat(page, "kopi 10rb");
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+
+  await page.locator("#undo").click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
+  await expect(page.locator("#chat .tx")).toHaveCount(0);
+
+  await page.locator("#redo").click();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dijalankan ulang" })
+  ).toBeVisible();
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+});
+
+test("undo berulang menghapus bubble konfirmasinya", async ({ page }) => {
+  await boot(page);
+  await chat(page, "berulang parkir langganan 5rb tiap 12");
+  const conf = page.locator("#chat .bubble").filter({ hasText: /^Berulang #\d+/ });
+  await expect(conf).toHaveCount(1);
+
+  await page.locator("#undo").click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
+  await expect(conf).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(conf).toHaveCount(0);
+});
+
 test("notis jatuh tempo tidak menumpuk di riwayat", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("stacker-backup-snooze", "2099-01-01");
