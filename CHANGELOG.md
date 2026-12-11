@@ -3,6 +3,14 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.6]
+- **Tunda backup tahan reload (src/main.ts)**: "Nanti" menyimpan tunda 3 hari di localStorage secara sinkron, jadi pengingat tetap diam walau setting DB belum tersimpan atau terhapus undo.
+- **UI bawah (src/style.css, src/main.ts)**: bar Undo tidak lagi menutupi chat; baris pintasan membungkus sehingga Target/Berulang terlihat; toast diposisikan di atas nav.
+- **Wording (src/bot.ts)**: "(bisa undo 1× lagi)" diganti "Sisa 1 langkah undo." (redo serupa).
+- **version.json (scripts/gen-sw-preache.mjs)**: catatan dipotong di batas kalimat/kata (limit 200), tidak putus di tengah kalimat.
+- **Tes**: e2e tunda lokal lintas undo+reload, serta layout nav/undo/toast.
+- **Tanpa perubahan data.**
+
 ## [2.52.5]
 - **Navigasi network-first (public/sw.js)**: saat online app shell diambil dari jaringan lalu cache diperbarui, sehingga versi terbaru langsung tampil tanpa sempat merender versi lama. Offline tetap memakai cache; aset tetap stale-while-revalidate.
 - **Tanpa perubahan data.**

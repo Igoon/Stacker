@@ -517,15 +517,9 @@ header .saldo-io {
 
 .quick {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 8px 12px 4px;
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none;
-}
-
-.quick::-webkit-scrollbar {
-  display: none;
 }
 
 .quick button {
@@ -1627,9 +1621,9 @@ header .top-right {
 }
 
 .undo-float {
-  position: absolute;
-  top: 10px;
-  right: 12px;
+  position: static;
+  align-self: flex-end;
+  margin: 8px 12px 0;
   z-index: 4;
   display: flex;
   align-items: center;
@@ -1642,6 +1636,8 @@ header .top-right {
   border: 1px solid var(--border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   animation: popIn 0.16s ease both;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
 }
 
 .undo-float button {
@@ -1655,6 +1651,8 @@ header .top-right {
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.12s ease;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .undo-float button:hover:not(:disabled) {

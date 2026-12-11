@@ -493,11 +493,44 @@ const toastEl = document.getElementById("toast")!;
 let toastTimer: number | undefined;
 function showToast(msg: string): void {
   toastEl.textContent = msg;
+  // Tempatkan di atas baris pintasan + footer (tinggi bisa 1-2 baris).
+  const quick = document.getElementById("quick");
+  const foot = document.querySelector("footer");
+  const navH =
+    (quick?.getBoundingClientRect().height ?? 0) +
+    (foot?.getBoundingClientRect().height ?? 0);
+  if (navH > 0) toastEl.style.bottom = `calc(${Math.ceil(navH) + 14}px + env(safe-area-inset-bottom))`;
   toastEl.hidden = false;
   if (toastTimer) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastEl.hidden = true;
   }, 3600);
+}
+
+// Tunda pengingat backup juga dicerminkan ke localStorage (tulis sinkron) agar
+// tahan reload walau pesan snooze ke worker belum sempat menulis ke DB.
+const BACKUP_SNOOZE_KEY = "stacker-backup-snooze";
+function isoAfterDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
+function backupSnoozed(): boolean {
+  try {
+    const until = localStorage.getItem(BACKUP_SNOOZE_KEY) ?? "";
+    return !!until && until >= todayStr();
+  } catch {
+    return false;
+  }
+}
+function setBackupSnooze(days: number): void {
+  try {
+    localStorage.setItem(BACKUP_SNOOZE_KEY, isoAfterDays(days));
+  } catch {
+    // localStorage bisa diblokir; worker tetap menyimpan setting DB.
+  }
 }
 
 let cachedAccountNames: string[] = [];
@@ -1203,6 +1236,9 @@ async function refresh(): Promise<Record<string, unknown>> {
       /belum pernah backup|pengingat backup|backup terakhir sudah/i.test(s);
     for (const n of notes) {
       if (isBackup(n)) {
+        // Tunda lokal tetap berlaku walau penulisan setting ke DB terputus
+        // oleh reload (mis. user langsung hard reload setelah "Nanti").
+        if (backupSnoozed()) continue;
         addActionBubble(
           n.replace(/\s*Segera cadangkan[^.]*\.?|\s*Buka .*?supaya data aman\.?/i, " Cadangkan sekarang?"),
           [
@@ -1210,6 +1246,7 @@ async function refresh(): Promise<Record<string, unknown>> {
             {
               label: "Nanti",
               onClick: () => {
+                setBackupSnooze(3);
                 void call({ type: "snoozebackup", days: 3 });
                 showToast("Pengingat backup ditunda 3 hari.");
               },
@@ -2676,6 +2713,7 @@ async function wipeAllData(): Promise<void> {
       "stacker-first-use",
       "stacker-cmd-history",
       "stacker-chat-v1",
+      "stacker-backup-snooze",
       "stacker-panic",
       "stacker-panic-idle",
       "stacker-bio-cred",

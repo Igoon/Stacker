@@ -10,11 +10,16 @@ const dist = join(root, "dist");
 const swSrc = join(root, "public", "sw.js");
 const swOut = join(dist, "sw.js");
 
-// Potong catatan di batas kata supaya version.json tidak menampilkan potongan
-// seperti "…tanpa akun o…".
-function clipNote(s, limit = 160) {
+// Potong catatan di batas kalimat (utamakan) atau kata supaya version.json
+// tidak menampilkan potongan di tengah kalimat seperti "…tanpa sempat…".
+function clipNote(s, limit = 200) {
   if (s.length <= limit) return s;
   const hard = s.slice(0, limit - 1);
+  const ends = [". ", "! ", "? "]
+    .map((p) => hard.lastIndexOf(p))
+    .filter((i) => i > 40);
+  const sentence = ends.length ? Math.max(...ends) : -1;
+  if (sentence > 40) return s.slice(0, sentence + 1);
   const at = hard.lastIndexOf(" ");
   const cut = at > 40 ? hard.slice(0, at) : hard;
   return cut.replace(/[\s,;:.\-–—]+$/u, "") + "…";

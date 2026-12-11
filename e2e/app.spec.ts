@@ -104,6 +104,13 @@ test("pengingat backup 'Nanti' tidak kembali setelah reload", async ({ page }) =
   const notice = page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" });
   await expect(notice).toHaveCount(1);
   await notice.getByRole("button", { name: "Nanti" }).click();
+  const until = await page.evaluate(() => localStorage.getItem("stacker-backup-snooze"));
+  expect(until).toBeTruthy();
+
+  // Undo menghapus setting DB yang tidak ikut snapshot (prefix backup_),
+  // tetapi tunda lokal harus tetap menahan pengingat setelah reload.
+  await chat(page, "teh 5rb");
+  await chat(page, "undo");
   await page.reload();
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
   await expect(
@@ -807,6 +814,24 @@ test("riwayat chat bertahan setelah reload, cls menghapus permanen", async ({ pa
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Transaksi terakhir" })
   ).toBeVisible();
+});
+
+test("navigasi bawah, undo, dan toast tidak terpotong", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await boot(page);
+  await expect(page.locator('#quick button[data-cmd="target"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#quick button[data-cmd="berulang"]')).toBeInViewport({ ratio: 1 });
+
+  await chat(page, "makan 10rb");
+  const ub = await page.locator("#undoBar").boundingBox();
+  const cb = await page.locator("#chat").boundingBox();
+  expect((ub?.y ?? 0) + (ub?.height ?? 0)).toBeLessThanOrEqual((cb?.y ?? 0) + 1);
+
+  await chat(page, "cls");
+  await expect(page.locator("#toast")).toBeVisible();
+  const tb = await page.locator("#toast").boundingBox();
+  const qb = await page.locator("#quick").boundingBox();
+  expect((tb?.y ?? 0) + (tb?.height ?? 0)).toBeLessThanOrEqual((qb?.y ?? 0) + 1);
 });
 
 test("chip cepat mengisi input saat belum ada transaksi", async ({ page }) => {

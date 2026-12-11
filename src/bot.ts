@@ -554,7 +554,9 @@ export async function handleMessage(input: string): Promise<Reply> {
     }
     pushRedo(current, entry.label);
     return {
-      text: `Dibatalkan. Data kembali ke kondisi sebelum perintah terakhir.${undoStack.length ? ` (bisa undo ${undoStack.length}× lagi)` : ""}`,
+      text: `Dibatalkan. Data kembali ke kondisi sebelum perintah terakhir.${
+        undoStack.length ? ` Sisa ${undoStack.length} langkah undo.` : ""
+      }`,
     };
   }
 
@@ -570,7 +572,9 @@ export async function handleMessage(input: string): Promise<Reply> {
     }
     pushUndoKeepRedo(current, entry.label);
     return {
-      text: `Dijalankan ulang. Data kembali ke kondisi setelah aksi yang dibatalkan.${redoStack.length ? ` (bisa redo ${redoStack.length}x lagi)` : ""}`,
+      text: `Dijalankan ulang. Data kembali ke kondisi setelah aksi yang dibatalkan.${
+        redoStack.length ? ` Sisa ${redoStack.length} langkah redo.` : ""
+      }`,
     };
   }
 
