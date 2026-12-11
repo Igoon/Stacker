@@ -863,6 +863,12 @@ test("auto-scroll kartu tinggi saat undo bar muncul", async ({ page }) => {
       { timeout: 3000 }
     )
     .toBeLessThanOrEqual(4);
+  const clip = await page.evaluate(() => {
+    const last = document.querySelector("#chat .row:last-child")!.getBoundingClientRect();
+    const quick = document.getElementById("quick")!.getBoundingClientRect();
+    return { lastBottom: last.bottom, quickTop: quick.top };
+  });
+  expect(clip.lastBottom).toBeLessThanOrEqual(clip.quickTop + 1);
   await expect(page.locator("#chat .row").last()).toBeInViewport({ ratio: 1 });
 });
 

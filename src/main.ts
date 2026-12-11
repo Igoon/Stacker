@@ -488,7 +488,15 @@ for (const c of ["makan siang 50rb", "gaji 5jt", "kopi 18rb", "ringkasan"]) {
   chipsEl.appendChild(b);
 }
 
-// Toast: feedback untuk aksi di menu (tampil di atas modal, tidak tertutup).
+// Scroll instan ke dasar: hindari animasi smooth yang bisa belum selesai saat
+// layout berubah (mis. bar Undo muncul), sehingga posisi akhir tetap pas.
+function jumpChatToBottom(): void {
+  const prev = chat.style.scrollBehavior;
+  chat.style.scrollBehavior = "auto";
+  chat.scrollTop = chat.scrollHeight;
+  chat.style.scrollBehavior = prev;
+}
+
 function scrollChatToBottom(): void {
   const prev = chat.style.scrollBehavior;
   chat.style.scrollBehavior = "auto";
@@ -1046,7 +1054,7 @@ function addBubble(
   }
   row.appendChild(b);
   chat.appendChild(row);
-  chat.scrollTop = chat.scrollHeight;
+  jumpChatToBottom();
   if (persist && !file) {
     if (!suppressChatSave) chatDirty = true;
     recordChat({ side, text, pre: !!pre, svg });
@@ -1081,7 +1089,7 @@ function addActionBubble(
   b.appendChild(bar);
   row.appendChild(b);
   chat.appendChild(row);
-  chat.scrollTop = chat.scrollHeight;
+  jumpChatToBottom();
 }
 
 async function backupNow(): Promise<void> {

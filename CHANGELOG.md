@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.9]
+- **Auto-scroll deterministik (src/main.ts, src/style.css)**: bubble baru jump instan ke dasar dan `overflow-anchor` dimatikan, jadi bar Undo tidak lagi menyisakan kartu terpotong.
+- **Layout anti-overlap (src/style.css)**: header, baris pintasan, dan footer tidak menyusut; area chat di-clip sendiri agar tidak menimpa nav.
+- **Tes**: e2e memastikan dasar bubble tidak melewati tepi atas baris pintasan.
+- **Tanpa perubahan data.**
+
 ## [2.52.8]
 - **Auto-scroll lebih andal (src/main.ts)**: chat kembali ke dasar setelah layout berubah (bar Undo muncul) atau viewport berubah (keyboard), selama user memang sedang di dasar.
 - **Tes**: e2e kartu tinggi + bar Undo muncul dan reload di pesan terakhir.
