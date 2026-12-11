@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.8]
+- **Auto-scroll lebih andal (src/main.ts)**: chat kembali ke dasar setelah layout berubah (bar Undo muncul) atau viewport berubah (keyboard), selama user memang sedang di dasar.
+- **Tes**: e2e kartu tinggi + bar Undo muncul dan reload di pesan terakhir.
+- **Tanpa perubahan data.**
+
 ## [2.52.7]
 - **Toast tidak menumpuk bubble (src/main.ts)**: saat toast tampil, dasar chat diberi ruang setinggi toast dan scroll ke bawah bila perlu; ruang dilepas saat toast hilang.
 - **Reload selalu di pesan terakhir (src/main.ts)**: pemulihan riwayat memakai scroll instan + koreksi ulang setelah layout, menimpa pemulihan posisi scroll bawaan browser.

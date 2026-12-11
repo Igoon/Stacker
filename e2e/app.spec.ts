@@ -842,6 +842,30 @@ test("reload membuka chat di pesan terakhir", async ({ page }) => {
   await expect(page.locator("#chat .row").last()).toBeInViewport();
 });
 
+test("auto-scroll kartu tinggi saat undo bar muncul", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 520 });
+  // Tanpa notis backup: tidak ada bubble notice yang kebetulan men-scroll ulang.
+  await page.addInitScript(() => {
+    localStorage.setItem("stacker-backup-snooze", "2099-01-01");
+  });
+  await boot(page);
+  await expect(page.locator("#undoBar")).toBeHidden();
+
+  await chat(page, "makan siang lengkap dengan kopi dan camilan 50rb bsi");
+  await expect(page.locator("#undoBar")).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const c = document.getElementById("chat")!;
+          return c.scrollHeight - c.scrollTop - c.clientHeight;
+        }),
+      { timeout: 3000 }
+    )
+    .toBeLessThanOrEqual(4);
+  await expect(page.locator("#chat .row").last()).toBeInViewport({ ratio: 1 });
+});
+
 test("navigasi bawah, undo, dan toast tidak terpotong", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 });
   await boot(page);

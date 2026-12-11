@@ -509,6 +509,21 @@ function scrollChatToBottom(): void {
   }, 60);
 }
 
+let chatAtBottom = true;
+function updateChatAtBottom(): void {
+  chatAtBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight <= 48;
+}
+chat.addEventListener("scroll", updateChatAtBottom, { passive: true });
+let chatResizeTimer: number | undefined;
+function handleChatResize(): void {
+  if (chatResizeTimer) window.clearTimeout(chatResizeTimer);
+  chatResizeTimer = window.setTimeout(() => {
+    if (chatAtBottom) scrollChatToBottom();
+  }, 80);
+}
+window.addEventListener("resize", handleChatResize);
+window.visualViewport?.addEventListener("resize", handleChatResize);
+
 const toastEl = document.getElementById("toast")!;
 let toastTimer: number | undefined;
 function showToast(msg: string): void {
@@ -1206,6 +1221,9 @@ function showStartupHint(s: Record<string, unknown>): void {
 async function refresh(): Promise<Record<string, unknown>> {
   const gen = chatGeneration;
   const r = await call({ type: "state" });
+  // Catat dulu: perubahan tinggi layout setelah ini (mis. bar Undo muncul)
+  // tidak boleh menyisakan bubble terakhir terpotong.
+  const wasNearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight <= 48;
   lastSaldoNum = Number(r.saldo ?? NaN);
   lastMasuk = Number(r.monthMasuk ?? 0);
   lastKeluar = Number(r.monthKeluar ?? 0);
@@ -1289,6 +1307,7 @@ async function refresh(): Promise<Record<string, unknown>> {
     }
     if (notes.length > 0) playTing();
   }
+  if (gen === chatGeneration && wasNearBottom) scrollChatToBottom();
   return r;
 }
 
