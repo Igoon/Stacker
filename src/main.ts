@@ -489,10 +489,31 @@ for (const c of ["makan siang 50rb", "gaji 5jt", "kopi 18rb", "ringkasan"]) {
 }
 
 // Toast: feedback untuk aksi di menu (tampil di atas modal, tidak tertutup).
+function scrollChatToBottom(): void {
+  const prev = chat.style.scrollBehavior;
+  chat.style.scrollBehavior = "auto";
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => {
+    chat.scrollTop = chat.scrollHeight;
+    requestAnimationFrame(() => {
+      chat.scrollTop = chat.scrollHeight;
+      chat.style.scrollBehavior = prev;
+    });
+  });
+  // Menimpa pemulihan posisi scroll bawaan browser setelah reload.
+  window.setTimeout(() => {
+    const p = chat.style.scrollBehavior;
+    chat.style.scrollBehavior = "auto";
+    chat.scrollTop = chat.scrollHeight;
+    chat.style.scrollBehavior = p;
+  }, 60);
+}
+
 const toastEl = document.getElementById("toast")!;
 let toastTimer: number | undefined;
 function showToast(msg: string): void {
   toastEl.textContent = msg;
+  toastEl.hidden = false;
   // Tempatkan di atas baris pintasan + footer (tinggi bisa 1-2 baris).
   const quick = document.getElementById("quick");
   const foot = document.querySelector("footer");
@@ -500,10 +521,15 @@ function showToast(msg: string): void {
     (quick?.getBoundingClientRect().height ?? 0) +
     (foot?.getBoundingClientRect().height ?? 0);
   if (navH > 0) toastEl.style.bottom = `calc(${Math.ceil(navH) + 14}px + env(safe-area-inset-bottom))`;
-  toastEl.hidden = false;
+  // Beri ruang di dasar chat supaya toast tidak menumpuk bubble terakhir.
+  const tH = toastEl.offsetHeight;
+  const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight <= 40;
+  chat.style.paddingBottom = `${16 + tH + 18}px`;
+  if (nearBottom) scrollChatToBottom();
   if (toastTimer) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastEl.hidden = true;
+    chat.style.paddingBottom = "";
   }, 3600);
 }
 
@@ -1126,8 +1152,12 @@ function restoreChatHistory(): boolean {
   loadChatHistory();
   if (!chatHistory.length) return false;
   suppressChatSave = true;
+  const prevBehavior = chat.style.scrollBehavior;
+  chat.style.scrollBehavior = "auto";
   for (const e of chatHistory) addBubble(e.text, e.side, undefined, undefined, e.svg, e.pre);
+  chat.style.scrollBehavior = prevBehavior;
   suppressChatSave = false;
+  scrollChatToBottom();
   hintShown = true;
   return true;
 }

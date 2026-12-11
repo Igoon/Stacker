@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.7]
+- **Toast tidak menumpuk bubble (src/main.ts)**: saat toast tampil, dasar chat diberi ruang setinggi toast dan scroll ke bawah bila perlu; ruang dilepas saat toast hilang.
+- **Reload selalu di pesan terakhir (src/main.ts)**: pemulihan riwayat memakai scroll instan + koreksi ulang setelah layout, menimpa pemulihan posisi scroll bawaan browser.
+- **Tes**: e2e toast vs bubble terakhir dan reload 8 pesan membuka di dasar.
+- **Tanpa perubahan data.**
+
 ## [2.52.6]
 - **Tunda backup tahan reload (src/main.ts)**: "Nanti" menyimpan tunda 3 hari di localStorage secara sinkron, jadi pengingat tetap diam walau setting DB belum tersimpan atau terhapus undo.
 - **UI bawah (src/style.css, src/main.ts)**: bar Undo tidak lagi menutupi chat; baris pintasan membungkus sehingga Target/Berulang terlihat; toast diposisikan di atas nav.

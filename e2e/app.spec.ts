@@ -107,6 +107,11 @@ test("pengingat backup 'Nanti' tidak kembali setelah reload", async ({ page }) =
   const until = await page.evaluate(() => localStorage.getItem("stacker-backup-snooze"));
   expect(until).toBeTruthy();
 
+  // Toast tidak boleh menumpuk baris terakhir bubble pengingat.
+  const tb = await page.locator("#toast").boundingBox();
+  const lb = await page.locator("#chat .row").last().boundingBox();
+  expect((lb?.y ?? 0) + (lb?.height ?? 0)).toBeLessThanOrEqual((tb?.y ?? 0) + 1);
+
   // Undo menghapus setting DB yang tidak ikut snapshot (prefix backup_),
   // tetapi tunda lokal harus tetap menahan pengingat setelah reload.
   await chat(page, "teh 5rb");
@@ -814,6 +819,27 @@ test("riwayat chat bertahan setelah reload, cls menghapus permanen", async ({ pa
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Transaksi terakhir" })
   ).toBeVisible();
+});
+
+test("reload membuka chat di pesan terakhir", async ({ page }) => {
+  await boot(page);
+  for (let i = 1; i <= 8; i++) {
+    await chat(page, `kopi ${i}rb`);
+    await expect(page.locator("#chat .tx")).toHaveCount(i);
+  }
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const c = document.getElementById("chat")!;
+          return c.scrollHeight - c.scrollTop - c.clientHeight;
+        }),
+      { timeout: 5000 }
+    )
+    .toBeLessThanOrEqual(4);
+  await expect(page.locator("#chat .row").last()).toBeInViewport();
 });
 
 test("navigasi bawah, undo, dan toast tidak terpotong", async ({ page }) => {
