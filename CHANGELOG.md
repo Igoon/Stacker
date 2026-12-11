@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.11]
+- **Undo selektif (src/bot.ts, src/main.ts)**: undo mengembalikan id transaksi yang benar-benar hilang; UI hanya menghapus bubble itu, tidak semua kartu.
+- **Sinkron riwayat (src/main.ts)**: bubble punya `msgId`; entri riwayat ikut dihapus saat bubble transaksi dihapus, jadi tidak muncul lagi setelah reload.
+- **Tes**: e2e kopi tetap ada saat transfer di-undo dan bubble transfer hilang permanen setelah reload.
+- **Tanpa perubahan data.**
+
 ## [2.52.10]
 - **Notis tidak lagi menumpuk (src/main.ts)**: notis otomatis tidak disimpan ke riwayat chat, salinan lama dibersihkan saat load, dan notis ganda dalam satu sesi dilewati.
 - **Tes**: e2e salinan notis lama dibuang dan notis jatuh tempo tetap satu setelah dua reload.

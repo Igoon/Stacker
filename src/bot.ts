@@ -545,6 +545,7 @@ export async function handleMessage(input: string): Promise<Reply> {
   if (/^(undo|batalkan|batal)$/i.test(text)) {
     const entry = undoStack.pop();
     if (!entry) return { text: "Tidak ada perubahan untuk dibatalkan." };
+    const beforeIds = new Set(listAll().map((t) => t.id));
     const current = exportJson();
     try {
       restoreSnapshot(entry.snap);
@@ -552,11 +553,14 @@ export async function handleMessage(input: string): Promise<Reply> {
       undoStack.push(entry);
       return { text: "Gagal membatalkan: " + (e as Error).message };
     }
+    const afterIds = new Set(listAll().map((t) => t.id));
+    const removedIds = [...beforeIds].filter((id) => !afterIds.has(id));
     pushRedo(current, entry.label);
     return {
       text: `Dibatalkan. Data kembali ke kondisi sebelum perintah terakhir.${
         undoStack.length ? ` Sisa ${undoStack.length} langkah undo.` : ""
       }`,
+      removedIds,
     };
   }
 

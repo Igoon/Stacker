@@ -349,7 +349,7 @@ test("restore minta konfirmasi dan bisa di-undo", async ({ page }) => {
   await chat(page, "undo");
   await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
   await chat(page, "riwayat 10");
-  await expect(page.locator("#chat .bubble").filter({ hasText: "teh" })).toBeVisible();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "teh" }).last()).toBeVisible();
 });
 
 test("backup kunci menghasilkan file terenkripsi", async ({ page }) => {
@@ -819,6 +819,26 @@ test("riwayat chat bertahan setelah reload, cls menghapus permanen", async ({ pa
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Transaksi terakhir" })
   ).toBeVisible();
+});
+
+test("bubble transfer hilang permanen setelah undo", async ({ page }) => {
+  await boot(page);
+  await chat(page, "kopi 10rb");
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+  await chat(page, "transfer 50rb bsi ke gopay");
+  const tr = page.locator("#chat .bubble").filter({ hasText: "Transfer Rp50.000" });
+  await expect(tr).toHaveCount(1);
+  await expect(page.locator("#chat .tx")).toHaveCount(2);
+
+  await page.locator("#undo").click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
+  await expect(tr).toHaveCount(0);
+  // Kartu transaksi lain (kopi) tidak ikut terhapus.
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(tr).toHaveCount(0);
 });
 
 test("notis jatuh tempo tidak menumpuk di riwayat", async ({ page }) => {

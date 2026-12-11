@@ -923,18 +923,24 @@ function setSub(text: string): void {
 function removeTxRows(ids: number[]): void {
   for (const id of ids) {
     chat.querySelectorAll(`.tx[data-tx-id="${id}"]`).forEach((el) => {
-      const host = el.closest(".bubble");
+      const host = el.closest(".bubble") as HTMLElement | null;
       el.remove();
-      if (host && !host.querySelector(".tx")) host.remove();
+      if (host && !host.querySelector(".tx")) {
+        removeChatEntry(host.dataset.msgId);
+        host.remove();
+      }
     });
   }
 }
 
 function clearTxRows(): void {
   chat.querySelectorAll(".tx").forEach((el) => {
-    const host = el.closest(".bubble");
+    const host = el.closest(".bubble") as HTMLElement | null;
     el.remove();
-    if (host && !host.querySelector(".tx")) host.remove();
+    if (host && !host.querySelector(".tx")) {
+      removeChatEntry(host.dataset.msgId);
+      host.remove();
+    }
   });
 }
 
@@ -945,12 +951,15 @@ function addBubble(
   file?: { name: string; content: string },
   svg?: string,
   pre?: boolean,
-  persist = true
+  persist = true,
+  msgId?: string
 ) {
   const row = document.createElement("div");
   row.className = "row " + side;
   const b = document.createElement("div");
   b.className = "bubble" + (pre ? " pre" : "") + (svg ? " has-chart" : "");
+  const mid = msgId ?? crypto.randomUUID();
+  b.dataset.msgId = mid;
   b.textContent = hideChat ? maskRp(text) : text;
   b.dataset.text = text;
   if (svg) {
@@ -1057,7 +1066,7 @@ function addBubble(
   jumpChatToBottom();
   if (persist && !file) {
     if (!suppressChatSave) chatDirty = true;
-    recordChat({ side, text, pre: !!pre, svg });
+    recordChat({ id: mid, side, text, pre: !!pre, svg });
   }
 }
 
@@ -1111,6 +1120,7 @@ interface ChatEntry {
   text: string;
   pre?: boolean;
   svg?: string;
+  id?: string;
 }
 let chatHistory: ChatEntry[] = [];
 let chatRestored = false;
@@ -1149,6 +1159,7 @@ function loadChatHistory(): void {
     chatHistory = kept
       .slice(-CHAT_MAX)
       .map((e) => ({
+        id: typeof e.id === "string" && e.id ? e.id : crypto.randomUUID(),
         side: e.side,
         text: e.text.slice(0, 4000),
         pre: !!e.pre,
@@ -1179,6 +1190,19 @@ function recordChat(entry: ChatEntry): void {
   saveChatHistory();
 }
 
+// Hapus entri riwayat berdasarkan id bubble. Dipakai saat bubble transaksi
+// dihapus dari layar (hapus kartu/undo/reset) supaya tidak muncul lagi setelah
+// reload.
+function removeChatEntry(msgId: string | undefined): void {
+  if (!msgId) return;
+  loadChatHistory();
+  const idx = chatHistory.findIndex((e) => e.id === msgId);
+  if (idx >= 0) {
+    chatHistory.splice(idx, 1);
+    saveChatHistory();
+  }
+}
+
 function restoreChatHistory(): boolean {
   if (chatRestored) return chat.childElementCount > 0;
   chatRestored = true;
@@ -1194,7 +1218,8 @@ function restoreChatHistory(): boolean {
   suppressChatSave = true;
   const prevBehavior = chat.style.scrollBehavior;
   chat.style.scrollBehavior = "auto";
-  for (const e of chatHistory) addBubble(e.text, e.side, undefined, undefined, e.svg, e.pre);
+  for (const e of chatHistory)
+    addBubble(e.text, e.side, undefined, undefined, e.svg, e.pre, true, e.id);
   chat.style.scrollBehavior = prevBehavior;
   suppressChatSave = false;
   scrollChatToBottom();
@@ -1400,7 +1425,7 @@ async function send(): Promise<void> {
       const f = r.file as { name: string; content: string };
       saveFile(f.name, f.content);
     }
-    if (/^reset\s+(transaksi|laporan|semua|akun)$/i.test(text) || /^Dibatalkan\b/.test(r.text ?? "")) {
+    if (/^reset\s+(transaksi|laporan|semua|akun)$/i.test(text)) {
       clearTxRows();
     } else if (Array.isArray(r.removedIds)) {
       removeTxRows(r.removedIds as number[]);
