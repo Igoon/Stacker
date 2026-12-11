@@ -855,6 +855,12 @@ test("redo menampilkan lagi kartu transaksi", async ({ page }) => {
     page.locator("#chat .bubble").filter({ hasText: "Dijalankan ulang" })
   ).toBeVisible();
   await expect(page.locator("#chat .tx")).toHaveCount(1);
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dipulihkan:" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  // Ringkasan teks tetap ada setelah reload, walau kartu tidak disimpan.
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dipulihkan:" })).toBeVisible();
 });
 
 test("undo berulang menghapus bubble konfirmasinya", async ({ page }) => {
@@ -870,6 +876,34 @@ test("undo berulang menghapus bubble konfirmasinya", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
   await expect(conf).toHaveCount(0);
+});
+
+test("redo berulang menampilkan bubble konfirmasi", async ({ page }) => {
+  await boot(page);
+  await chat(page, "berulang parkir langganan 5rb tiap 12");
+  const conf = page.locator("#chat .bubble").filter({ hasText: /^Berulang #\d+/ });
+  await expect(conf).toHaveCount(1);
+
+  await page.locator("#undo").click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
+  await expect(conf).toHaveCount(0);
+
+  await page.locator("#redo").click();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dijalankan ulang" })
+  ).toBeVisible();
+  await expect(conf).toHaveCount(1);
+
+  // Undo lagi menghapus bubble hasil redo dari layar.
+  await page.locator("#undo").click();
+  await expect(conf).toHaveCount(0);
+
+  // Redo ulang, lalu pastikan bubble-nya juga bertahan setelah reload.
+  await page.locator("#redo").click();
+  await expect(conf).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(conf).toHaveCount(1);
 });
 
 test("notis jatuh tempo tidak menumpuk di riwayat", async ({ page }) => {

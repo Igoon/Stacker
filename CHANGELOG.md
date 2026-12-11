@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.13]
+- **Ringkasan redo tersimpan (src/bot.ts)**: bubble redo menyertakan "Dipulihkan: ..." sehingga detail transaksi tetap terbaca setelah reload.
+- **Redo berulang menampilkan bubble (src/bot.ts, src/main.ts)**: redo aturan berulang memunculkan bubble "Berulang #id ..." yang tersimpan; undo berikutnya menghapusnya.
+- **Tes**: e2e redo + reload dan redo berulang + undo.
+- **Tanpa perubahan data.**
+
 ## [2.52.12]
 - **Redo menampilkan kartu (src/bot.ts, src/main.ts)**: transaksi yang dipulihkan redo ikut dirender sebagai bubble + kartu konfirmasi.
 - **Undo berulang sinkron (src/bot.ts, src/main.ts)**: undo mengembalikan id aturan berulang yang terhapus; UI menghapus bubble "Berulang #id ..." dari layar dan riwayat.

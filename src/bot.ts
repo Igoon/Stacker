@@ -131,6 +131,7 @@ export interface Reply {
   txs?: Tx[];
   removedIds?: number[];
   removedRecurringIds?: number[];
+  recurringTexts?: string[];
   file?: { name: string; content: string };
   pre?: boolean;
   lock?: boolean;
@@ -573,6 +574,7 @@ export async function handleMessage(input: string): Promise<Reply> {
     const entry = redoStack.pop();
     if (!entry) return { text: "Tidak ada aksi untuk diulang." };
     const beforeIds = new Set(listAll().map((t) => t.id));
+    const beforeRec = new Set(listRecurring().map((r) => r.id));
     const current = exportJson();
     try {
       restoreSnapshot(entry.snap);
@@ -580,15 +582,59 @@ export async function handleMessage(input: string): Promise<Reply> {
       redoStack.push(entry);
       return { text: "Gagal mengulang: " + (e as Error).message };
     }
+    const afterRows = listAll();
+    const afterIds = new Set(afterRows.map((t) => t.id));
+    const afterRec = listRecurring();
+    const afterRecIds = new Set(afterRec.map((r) => r.id));
     // Kartu transaksi yang dipulihkan redo ikut ditampilkan lagi.
-    const added = listAll().filter((t) => !beforeIds.has(t.id));
+    const added = afterRows.filter((t) => !beforeIds.has(t.id));
+    const removedIds = [...beforeIds].filter((id) => !afterIds.has(id));
+    const addedRec = afterRec.filter((r) => !beforeRec.has(r.id));
+    const removedRecurringIds = [...beforeRec].filter((id) => !afterRecIds.has(id));
+
+    // Ringkasan teks ikut persist supaya detail tetap terbaca setelah reload
+    // (kartu transaksi memang tidak disimpan di riwayat chat).
+    const seen = new Set<string>();
+    const parts: string[] = [];
+    for (const t of added) {
+      if (t.transfer_id) {
+        if (seen.has(t.transfer_id)) continue;
+        seen.add(t.transfer_id);
+        const partner = added.find((x) => x.transfer_id === t.transfer_id && x.id !== t.id);
+        const from = t.tipe === "keluar" ? t.akun : partner?.akun;
+        const to = t.tipe === "keluar" ? partner?.akun : t.akun;
+        parts.push(
+          `Transfer ${rupiah(t.jumlah)}${from || to ? ` (${from ?? "?"} → ${to ?? "?"})` : ""}`
+        );
+      } else {
+        parts.push(`${(t.catatan || t.kategori).trim()} ${rupiah(t.jumlah)}`);
+      }
+      if (parts.length >= 3) break;
+    }
+    const restCount = added.length - parts.length;
+    const summary = parts.length
+      ? `\nDipulihkan: ${parts.join(", ")}${restCount > 0 ? ` +${restCount} lagi` : ""}.`
+      : "";
+    const recurringTexts = addedRec.map((r) => {
+      const acc =
+        r.account_id != null
+          ? listAccounts().find((a) => a.id === r.account_id)?.nama
+          : undefined;
+      return `Berulang #${r.id}: ${r.catatan} ${rupiah(r.jumlah)} tiap tgl ${r.hari}${
+        acc ? ` · ${acc}` : ""
+      } → ${r.kategori}.`;
+    });
+
     pushUndoKeepRedo(current, entry.label);
     return {
-      text: `Dijalankan ulang. Data kembali ke kondisi setelah aksi yang dibatalkan.${
-        redoStack.length ? ` Sisa ${redoStack.length} langkah redo.` : ""
-      }`,
+      text:
+        `Dijalankan ulang. Data kembali ke kondisi setelah aksi yang dibatalkan.${
+          redoStack.length ? ` Sisa ${redoStack.length} langkah redo.` : ""
+        }` + summary,
       txs: added.length ? added.map(withRupiah) : undefined,
-      removedRecurringIds: [],
+      removedIds,
+      removedRecurringIds,
+      recurringTexts,
     };
   }
 

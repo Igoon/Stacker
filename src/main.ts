@@ -1429,6 +1429,9 @@ async function send(): Promise<void> {
     } else {
       addBubble(r.text ?? "", "bot", r.txs, r.file, r.svg, r.pre);
     }
+    if (Array.isArray(r.recurringTexts)) {
+      for (const t of r.recurringTexts) addBubble(String(t), "bot");
+    }
     if (Array.isArray(r.txs) && r.txs.length > 0) {
       haptic(14);
       rememberTagsFrom(text);
