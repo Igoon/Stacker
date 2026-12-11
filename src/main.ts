@@ -63,6 +63,7 @@ interface Reply {
   file?: { name: string; content: string };
   pre?: boolean;
   svg?: string;
+  help?: boolean;
   error?: string;
 }
 
@@ -1105,7 +1106,13 @@ async function refresh(): Promise<Record<string, unknown>> {
           n.replace(/\s*Segera cadangkan[^.]*\.?|\s*Buka .*?supaya data aman\.?/i, " Cadangkan sekarang?"),
           [
             { label: "Backup sekarang", primary: true, onClick: () => void backupNow() },
-            { label: "Nanti", onClick: () => undefined },
+            {
+              label: "Nanti",
+              onClick: () => {
+                void call({ type: "snoozebackup", days: 3 });
+                showToast("Pengingat backup ditunda 3 hari.");
+              },
+            },
           ]
         );
       } else {
@@ -1163,7 +1170,14 @@ async function send(): Promise<void> {
     return;
   }
   if (r.ok) {
-    addBubble(r.text ?? "", "bot", r.txs, r.file, r.svg, r.pre);
+    if (r.help && typeof r.text === "string") {
+      // Bantuan dipecah per seksi agar tidak menumpuk dalam satu bubble.
+      for (const section of r.text.split("\n\n").map((s) => s.trim()).filter(Boolean)) {
+        addBubble(section, "bot");
+      }
+    } else {
+      addBubble(r.text ?? "", "bot", r.txs, r.file, r.svg, r.pre);
+    }
     if (Array.isArray(r.txs) && r.txs.length > 0) {
       haptic(14);
       rememberTagsFrom(text);
@@ -3793,9 +3807,10 @@ async function refreshRecList(): Promise<void> {
 
   const prevAcc = recAccEl.value;
   recAccEl.replaceChildren();
+  const defaultAcc = accs.find((x) => x.nama.toLowerCase() === "cash") ?? accs[0];
   const none = document.createElement("option");
   none.value = "";
-  none.textContent = "(tanpa akun)";
+  none.textContent = defaultAcc ? `(Default: ${defaultAcc.nama})` : "(tanpa akun)";
   recAccEl.appendChild(none);
   for (const x of accs) {
     const o = document.createElement("option");

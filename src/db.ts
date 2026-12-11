@@ -169,6 +169,17 @@ CREATE INDEX IF NOT EXISTS idx_rec_account ON recurring(account_id);
     }
     setSetting("_migr_null_account", "1");
   }
+  // Jaga invarian: total saldo = jumlah saldo akun. Baris yatim bisa muncul
+  // dari data lama, transaksi berulang tanpa akun, atau backup lama.
+  {
+    const orphans = db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM transactions WHERE account_id IS NULL) +
+                (SELECT COUNT(*) FROM recurring WHERE account_id IS NULL) AS n`
+      )
+      .get() as { n: number };
+    if (orphans.n > 0) repairOrphanAccounts();
+  }
 
   {
     const count = (db.prepare(`SELECT COUNT(*) AS n FROM categories`).get() as { n: number }).n;
@@ -757,6 +768,23 @@ export function accountBalances(): Account[] {
   });
 }
 
+// Ikat transaksi & transaksi berulang tanpa akun ke dompet default supaya
+// total saldo selalu sama dengan jumlah saldo akun. Mengembalikan jumlah baris
+// yang diperbaiki (0 bila tak ada akun atau tak ada baris yatim).
+export function repairOrphanAccounts(): number {
+  const fallback = getAccountByName("Cash") ?? listAccounts()[0];
+  if (!fallback) return 0;
+  return db.transaction(() => {
+    const tx = db
+      .prepare(`UPDATE transactions SET account_id = ? WHERE account_id IS NULL`)
+      .run(fallback.id).changes;
+    const rec = db
+      .prepare(`UPDATE recurring SET account_id = ? WHERE account_id IS NULL`)
+      .run(fallback.id).changes;
+    return tx + rec;
+  });
+}
+
 export function saldo(accountId?: number): number {
   if (accountId != null) return accountBalance(accountId);
   const row = db.prepare(`SELECT COALESCE(SUM(saldo_awal), 0) AS s FROM accounts`).get() as {
@@ -1014,6 +1042,9 @@ export function runRecurring(today = isoLocal()): { created: number; entries: st
   const tm = t[1];
   let created = 0;
   const entries: string[] = [];
+  // Berulang tanpa akun tetap harus masuk ke salah satu dompet supaya total
+  // saldo bisa direkonsiliasi dengan rincian per akun.
+  const fallback = getAccountByName("Cash") ?? listAccounts()[0];
 
   for (const rec of listRecurring().filter((r) => r.aktif)) {
     const anchor = rec.terakhir ?? rec.mulai;
@@ -1040,7 +1071,7 @@ export function runRecurring(today = isoLocal()): { created: number; entries: st
         kategori: rec.kategori,
         catatan: rec.catatan,
         tanggal,
-        account_id: rec.account_id,
+        account_id: rec.account_id ?? fallback?.id ?? null,
       });
       db.prepare(`UPDATE recurring SET terakhir = ? WHERE id = ?`).run(tanggal, rec.id);
       created++;
@@ -1490,6 +1521,9 @@ export function importAll(json: string): void {
       insSetting.run("pin_iter", localPin.iter ?? "120000");
     }
   });
+  // Backup lama mungkin memuat baris tanpa akun; langsung rapikan agar saldo
+  // total dan rincian per dompet konsisten tanpa perlu reload.
+  repairOrphanAccounts();
 }
 
 export interface DuplicateGroup {

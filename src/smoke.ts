@@ -620,6 +620,9 @@ await check("berulang: catat otomatis, idempotent, hapus", async () => {
   const recs = dbmod.listRecurring();
   const rec = recs[recs.length - 1];
   assert(rec && rec.catatan.includes("listrik"), "recurring tersimpan");
+  assert.equal(rec.account_id, dbmod.getAccountByName("Cash")!.id, "berulang tanpa akun default ke Cash");
+  const sumAcc = dbmod.accountBalances().reduce((a, b) => a + (b.saldo ?? 0), 0);
+  assert.equal(sumAcc, dbmod.saldo(), "total saldo harus = jumlah saldo akun setelah berulang");
 
   const again = dbmod.runRecurring();
   assert.equal(again.created, 0, "tak boleh dobel di bulan yang sama");
@@ -637,6 +640,27 @@ await check("berulang: catat otomatis, idempotent, hapus", async () => {
 
   await handleMessage(`berulang hapus ${rec.id}`);
   assert(!dbmod.listRecurring().some((x) => x.id === rec.id), "harus terhapus");
+});
+
+await check("berulang data lama tanpa akun tetap masuk Cash", async () => {
+  const cash = dbmod.getAccountByName("Cash")!;
+  const rec = dbmod.addRecurring({
+    catatan: "legacy tanpa akun",
+    jumlah: 1_234,
+    tipe: "keluar",
+    kategori: "Lainnya",
+    account_id: null,
+    hari: 1,
+  });
+  const run = dbmod.runRecurring();
+  assert(run.created >= 1, "jatuh tempo dicatat");
+  const tx = dbmod.listTx().find((t) => t.catatan === "legacy tanpa akun");
+  assert(tx, "transaksi legacy tercatat");
+  assert.equal(tx!.account_id, cash.id, "akun null jatuh ke Cash");
+  dbmod.deleteTx(tx!.id);
+  dbmod.deleteRecurring(rec.id);
+  const sumAcc = dbmod.accountBalances().reduce((a, b) => a + (b.saldo ?? 0), 0);
+  assert.equal(sumAcc, dbmod.saldo(), "total saldo tetap = jumlah saldo akun");
 });
 
 await check("utang/piutang: catat, bayar sebagian, lunas", async () => {

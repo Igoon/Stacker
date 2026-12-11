@@ -98,6 +98,29 @@ test("pengingat backup tidak diulang tiap kirim", async ({ page }) => {
   await expect(notice.getByRole("button", { name: "Nanti" })).toBeVisible();
 });
 
+test("pengingat backup 'Nanti' tidak kembali setelah reload", async ({ page }) => {
+  await boot(page);
+  await chat(page, "kopi 15rb");
+  const notice = page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" });
+  await expect(notice).toHaveCount(1);
+  await notice.getByRole("button", { name: "Nanti" }).click();
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" })
+  ).toHaveCount(0);
+});
+
+test("bantuan dipecah per seksi agar mudah dibaca", async ({ page }) => {
+  await boot(page);
+  await chat(page, "help");
+  // Seksi muncul sebagai bubble terpisah, bukan satu blok rapat.
+  await expect(page.locator("#chat .bubble").filter({ hasText: /^Catat transaksi:/ })).toBeVisible();
+  await expect(page.locator("#chat .bubble").filter({ hasText: /^Transfer:/ })).toBeVisible();
+  const sections = page.locator("#chat .bubble").filter({ hasText: /^(Catat transaksi|Transfer|Saldo|Akun):/ });
+  expect(await sections.count()).toBeGreaterThan(2);
+});
+
 test("grafik SVG & laporan banding tampil di chat", async ({ page }) => {
   await boot(page);
   await chat(page, "makan 50rb");
@@ -548,6 +571,17 @@ test("menu Akun: tambah multi-kata, sesuaikan, hapus", async ({ page }) => {
   await page.locator("#accSave").click();
   await expect(page.locator("#accList")).toContainText("Rumah Tangga");
 
+  const renameLines = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll<HTMLButtonElement>("#accList button")].find(
+      (b) => b.textContent?.trim() === "Ubah nama"
+    );
+    if (!btn) return 0;
+    const range = document.createRange();
+    range.selectNodeContents(btn);
+    return range.getClientRects().length;
+  });
+  expect(renameLines).toBe(1);
+
   await page
     .locator("#accList .cat-item")
     .filter({ hasText: "Rumah Tangga" })
@@ -577,6 +611,7 @@ test("menu Berulang: tambah, nonaktif/aktif, ubah, hapus", async ({ page }) => {
   await page.locator("#recSave").click();
   const item = page.locator("#recList .cat-item").filter({ hasText: "listrik" });
   await expect(item).toContainText("tiap tgl 5");
+  await expect(item).toContainText("Cash");
   await expect(item.locator(".cat-badge")).toHaveText("aktif");
 
   await item.getByText("Nonaktifkan").click();

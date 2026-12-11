@@ -134,6 +134,7 @@ export interface Reply {
   pre?: boolean;
   lock?: boolean;
   svg?: string;
+  help?: boolean;
 }
 
 const TIPE_AKUN = ["bank", "ewallet", "cash"];
@@ -603,7 +604,10 @@ async function handleMessageInner(input: string): Promise<Reply> {
     const rows = Object.keys(map)
       .sort()
       .map((a) => `  ${a} → ${map[a]}`);
-    return { text: HELP + (rows.length ? `\n\nAlias aktif:\n${rows.join("\n")}` : "") };
+    return {
+      text: HELP + (rows.length ? `\n\nAlias aktif:\n${rows.join("\n")}` : ""),
+      help: true,
+    };
   }
 
   if (["versi", "version", "v"].includes(low)) return { text: `Stacker v${APP_VERSION}` };
@@ -1912,6 +1916,7 @@ ${latest.join("\n")}`,
     }
     if (hari < 1 || hari > 28) return { text: "Tanggal harus 1-28 (biar aman di semua bulan)." };
     const { account, query } = parseFilter(rest);
+    const acc = account ?? resolveAccount(rest);
     const parsed = parseLocal(query || rest);
     if (!parsed || parsed.result.jumlah <= 0) {
       return { text: "Format: `berulang listrik 350rb tiap 5` (opsional: `bsi listrik 350rb tiap 5`)." };
@@ -1921,7 +1926,7 @@ ${latest.join("\n")}`,
       jumlah: parsed.result.jumlah,
       tipe: parsed.result.tipe,
       kategori: parsed.result.kategori,
-      account_id: account?.id ?? null,
+      account_id: acc?.id ?? null,
       hari,
     });
     const ran = runRecurring();
@@ -1929,7 +1934,7 @@ ${latest.join("\n")}`,
     return {
       text:
         `Berulang #${rec.id}: ${rec.catatan} ${rupiah(rec.jumlah)} tiap tgl ${hari}` +
-        `${account ? ` · ${account.nama}` : ""} → ${rec.kategori}.${tail}`,
+        `${acc ? ` · ${acc.nama}` : ""} → ${rec.kategori}.${tail}`,
     };
   }
 

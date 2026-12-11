@@ -1170,6 +1170,7 @@ footer button.ghost {
 .cat-item .cat-actions {
   margin-top: 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -1183,6 +1184,9 @@ footer button.ghost {
   background: var(--surface-3);
   color: var(--text);
   transition: background 0.15s ease;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: max-content;
 }
 
 .cat-item .cat-actions button:hover {

@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.3]
+- **Saldo akun konsisten (src/db.ts, src/bot.ts)**: transaksi berulang selalu terikat ke dompet (default Cash bila akun tidak disebut), dan baris lama tanpa akun otomatis diikat ke Cash saat app dibuka atau setelah restore backup. Rincian **Saldo akun** kini selalu sama dengan total saldo.
+- **UI (src/style.css, src/main.ts)**: tombol **Ubah nama** tidak lagi terlipat dua baris; pilihan akun pada form berulang diberi label **"(Default: Cash)"**.
+- **Bantuan (src/bot/help.ts, src/main.ts)**: `help` dipecah per seksi jadi beberapa bubble agar tidak rapat.
+- **Pengingat backup (src/main.ts, src/worker.ts)**: tombol **Nanti** menunda pengingat 3 hari (tersimpan lokal, tidak ikut backup), jadi tidak muncul lagi tiap reload.
+
 ## [2.52.2]
 - **Gembok dipindah ke baris pintasan (index.html, src/main.ts, src/style.css)**: tombol **Kunci** kini berada di awal baris cepat (sebelum Dashboard) saat PIN aktif, ditandai warna aksen. Header kembali ringkas (hanya saldo & menu). Menu **Kunci sekarang** dan **Shift+L** tetap ada.
 - **E2E**: selector gembok disesuaikan ke #quickLock. 

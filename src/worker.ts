@@ -214,6 +214,11 @@ interface MarkBackupMsg {
   id: number;
   tanggal?: string;
 }
+interface SnoozeBackupMsg {
+  type: "snoozebackup";
+  id: number;
+  days?: number;
+}
 interface GetAiMsg {
   type: "getai";
   id: number;
@@ -258,7 +263,8 @@ type InMsg =
   | AnnualMsg
   | ExportCsvMsg
   | ImportCsvMsg
-  | MarkBackupMsg;
+  | MarkBackupMsg
+  | SnoozeBackupMsg;
 
 let mini: MiniDb;
 // Referensi untuk wipe bersih: tutup koneksi lalu kosongkan file OPFS.
@@ -292,6 +298,12 @@ function reply(id: number, payload: unknown): void {
 let backupNoticeShown = false;
 let budgetNoticeShown = false;
 let upcomingNoticeShown = false;
+
+function snoozeBackup(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return isoLocal(d);
+}
 
 function state() {
   // Catat transaksi berulang hanya bila ada yang jatuh tempo.
@@ -367,7 +379,9 @@ function state() {
   const n = countTx();
   const lastBackup = getSetting("last_backup_at");
   const txSinceBackup = lastBackup ? countTxSince(lastBackup) : n;
-  if (n > 0 && !backupNoticeShown) {
+  const snoozeUntil = getSetting("backup_snooze_until");
+  const snoozed = !!snoozeUntil && snoozeUntil >= isoLocal();
+  if (n > 0 && !backupNoticeShown && !snoozed) {
     if (!lastBackup) {
       notices.push(
         `Belum pernah backup (${n} transaksi belum dicadangkan). Buka ☰ → Backup & penyimpanan (atau ketik \`backup\`) supaya data aman.`
@@ -557,6 +571,14 @@ async function onMessage(msg: InMsg): Promise<void> {
       }
       setSetting("last_backup_at", tgl);
       reply(msg.id, { ok: true });
+      break;
+    }
+    case "snoozebackup": {
+      const raw = Number(msg.days);
+      const days = Number.isFinite(raw) ? Math.min(30, Math.max(1, Math.round(raw))) : 3;
+      const until = snoozeBackup(days);
+      setSetting("backup_snooze_until", until);
+      reply(msg.id, { ok: true, until });
       break;
     }
     case "listcat":

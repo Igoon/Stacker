@@ -73,7 +73,7 @@ export const HELP =
   "  kategori gabung A ke B | akun gabung A ke B | duplikat\n" +
   "  undo                        (batalkan aksi terakhir)\n" +
   "  redo | ulangi               (ulangi aksi yang dibatalkan)\n" +
-  "  berulang listrik 350rb tiap 5   (auto tiap bulan)\n" +
+  "  berulang listrik 350rb tiap 5   (auto tiap bulan; tanpa akun = Cash)\n" +
   "  berulang | berulang hapus 1 | berulang nonaktif 1 | berulang aktif 1\n" +
   "  berulang ubah 1 400rb tiap 10\n" +
   "  utang 100rb ke budi         (ledger utang/piutang)\n" +
