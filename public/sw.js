@@ -96,27 +96,31 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Navigasi (dokumen) → CACHE-FIRST dari cache SW aktif. Versi baru hanya
-  // dipakai setelah SW baru diaktifkan lewat tombol "Muat ulang".
-  // Hanya shell aplikasi (root / index.html) yang dilayani dari cache; halaman
-  // statis lain di subpath yang sama (mis. presentasi.html) dibiarkan ke jaringan
-  // agar tidak tertukar dengan shell.
+  // Navigasi (dokumen) → NETWORK-FIRST untuk shell aplikasi: saat online versi
+  // terbaru langsung tampil (tidak sempat render versi lama dari cache), saat
+  // offline jatuh ke cache. Cache shell ikut diperbarui setelah fetch sukses.
+  // Hanya shell aplikasi (root / index.html) yang ditangani; halaman statis
+  // lain di subpath yang sama (mis. presentasi.html) dibiarkan ke jaringan agar
+  // tidak tertukar dengan shell.
   if (req.mode === "navigate" || req.destination === "document") {
     const scope = new URL(self.registration.scope).pathname;
     const isAppShell = url.pathname === scope || url.pathname === scope + "index.html";
     if (!isAppShell) return;
     e.respondWith(
-      caches.open(CACHE).then(async (c) => {
-        const hit = await c.match("./", { ignoreVary: true, ignoreSearch: true });
-        if (hit) return hit;
+      (async () => {
+        const c = await caches.open(CACHE);
         try {
-          return await fetch(req);
+          const res = await fetch(req);
+          if (res.ok) void c.put("./", res.clone()).catch(() => undefined);
+          return res;
         } catch {
           return (
-            (await caches.match("./", { ignoreVary: true, ignoreSearch: true })) || Response.error()
+            (await c.match("./", { ignoreVary: true, ignoreSearch: true })) ||
+            (await caches.match("./", { ignoreVary: true, ignoreSearch: true })) ||
+            Response.error()
           );
         }
-      })
+      })()
     );
   }
   // Request same-origin lain (non-aset, non-navigasi) dibiarkan lewat jaringan.

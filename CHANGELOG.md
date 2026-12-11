@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.5]
+- **Navigasi network-first (public/sw.js)**: saat online app shell diambil dari jaringan lalu cache diperbarui, sehingga versi terbaru langsung tampil tanpa sempat merender versi lama. Offline tetap memakai cache; aset tetap stale-while-revalidate.
+- **Tanpa perubahan data.**
+
 ## [2.52.4]
 - **Undo/restore diperbaiki (src/db.ts)**: snapshot import kini menghapus `transactions` & `recurring` sebelum `accounts`. Sebelumnya undo gagal `SQLITE_CONSTRAINT_FOREIGNKEY` bila ada transaksi berulang yang terikat akun (regresi 2.52.3).
 - **Riwayat chat bertahan setelah reload (src/main.ts)**: bubble teks & grafik disimpan lokal (maks 60 entri), dipulihkan setelah app siap/PIN dibuka. Kartu transaksi & tombol file tidak disimpan. `cls` dan hapus semua data ikut membersihkan riwayat.
