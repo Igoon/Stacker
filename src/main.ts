@@ -1119,6 +1119,20 @@ let suppressChatSave = false;
 let hintShown = false;
 let chatGeneration = 0;
 
+// Notis otomatis (jatuh tempo/target/anggaran/berulang) bersifat sementara:
+// jangan disimpan ke riwayat chat supaya tidak menumpuk tiap buka app/unlock.
+function isTransientNotice(text: string): boolean {
+  return /(Transaksi berulang otomatis dicatat|Anggaran (?:tembus|hampir):|Tagihan segera jatuh tempo:|Target mendekati tempo:)/.test(
+    text
+  );
+}
+
+function hasChatText(text: string): boolean {
+  return Array.from(chat.querySelectorAll<HTMLElement>(".bubble")).some(
+    (b) => b.dataset.text === text
+  );
+}
+
 function loadChatHistory(): void {
   if (chatHistory.length) return;
   try {
@@ -1126,11 +1140,13 @@ function loadChatHistory(): void {
     if (!raw) return;
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return;
-    chatHistory = arr
-      .filter(
-        (e): e is ChatEntry =>
-          !!e && (e.side === "me" || e.side === "bot") && typeof e.text === "string"
-      )
+    const valid = arr.filter(
+      (e): e is ChatEntry =>
+        !!e && (e.side === "me" || e.side === "bot") && typeof e.text === "string"
+    );
+    // Buang salinan notis lama (bug 2.52.9) sekaligus dari storage.
+    const kept = valid.filter((e) => !(e.side === "bot" && isTransientNotice(e.text)));
+    chatHistory = kept
       .slice(-CHAT_MAX)
       .map((e) => ({
         side: e.side,
@@ -1138,6 +1154,7 @@ function loadChatHistory(): void {
         pre: !!e.pre,
         svg: typeof e.svg === "string" && e.svg.length < 80_000 ? e.svg : undefined,
       }));
+    if (kept.length !== valid.length) saveChatHistory();
   } catch {
     // localStorage bisa diblokir/rusak; mulai kosong.
   }
@@ -1310,7 +1327,7 @@ async function refresh(): Promise<Record<string, unknown>> {
           ]
         );
       } else {
-        addBubble(n, "bot");
+        if (!hasChatText(n)) addBubble(n, "bot", undefined, undefined, undefined, false, false);
       }
     }
     if (notes.length > 0) playTing();

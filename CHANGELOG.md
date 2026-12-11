@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.10]
+- **Notis tidak lagi menumpuk (src/main.ts)**: notis otomatis tidak disimpan ke riwayat chat, salinan lama dibersihkan saat load, dan notis ganda dalam satu sesi dilewati.
+- **Tes**: e2e salinan notis lama dibuang dan notis jatuh tempo tetap satu setelah dua reload.
+- **Tanpa perubahan data.**
+
 ## [2.52.9]
 - **Auto-scroll deterministik (src/main.ts, src/style.css)**: bubble baru jump instan ke dasar dan `overflow-anchor` dimatikan, jadi bar Undo tidak lagi menyisakan kartu terpotong.
 - **Layout anti-overlap (src/style.css)**: header, baris pintasan, dan footer tidak menyusut; area chat di-clip sendiri agar tidak menimpa nav.

@@ -821,6 +821,41 @@ test("riwayat chat bertahan setelah reload, cls menghapus permanen", async ({ pa
   ).toBeVisible();
 });
 
+test("notis jatuh tempo tidak menumpuk di riwayat", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stacker-backup-snooze", "2099-01-01");
+    localStorage.setItem(
+      "stacker-chat-v1",
+      JSON.stringify([
+        { side: "bot", text: "📅 Tagihan segera jatuh tempo: salinan lama." },
+        { side: "bot", text: "📅 Tagihan segera jatuh tempo: salinan lama." },
+        { side: "me", text: "catatan lama" },
+      ])
+    );
+  });
+  await boot(page);
+  await expect(page.locator("#chat .bubble").filter({ hasText: "catatan lama" })).toBeVisible();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "salinan lama" })
+  ).toHaveCount(0);
+
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+  await chat(page, `target Liburan 5jt tempo ${iso}`);
+  const notice = page.locator("#chat .bubble").filter({ hasText: "Target mendekati tempo" });
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(notice).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(notice).toHaveCount(1);
+});
+
 test("reload membuka chat di pesan terakhir", async ({ page }) => {
   await boot(page);
   for (let i = 1; i <= 8; i++) {
