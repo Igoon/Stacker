@@ -10,6 +10,16 @@ const dist = join(root, "dist");
 const swSrc = join(root, "public", "sw.js");
 const swOut = join(dist, "sw.js");
 
+// Potong catatan di batas kata supaya version.json tidak menampilkan potongan
+// seperti "…tanpa akun o…".
+function clipNote(s, limit = 160) {
+  if (s.length <= limit) return s;
+  const hard = s.slice(0, limit - 1);
+  const at = hard.lastIndexOf(" ");
+  const cut = at > 40 ? hard.slice(0, at) : hard;
+  return cut.replace(/[\s,;:.\-–—]+$/u, "") + "…";
+}
+
 async function walk(dir) {
   const out = [];
   for (const ent of await readdir(dir, { withFileTypes: true })) {
@@ -81,7 +91,7 @@ try {
     notes = bullets
       .filter(Boolean)
       .map((s) => s.replace(/\*\*/g, "").replace(/`/g, "").replace(/\s+/g, " ").trim())
-      .map((s) => (s.length > 160 ? s.slice(0, 157) + "…" : s))
+      .map((s) => clipNote(s))
       .slice(0, 5);
   } catch {
     // Tanpa changelog tetap jalan.

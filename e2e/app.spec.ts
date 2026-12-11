@@ -183,7 +183,7 @@ test("share target dengan alias/sesuaikan tidak auto-jalan", async ({ page }) =>
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
   await expect(page.locator("#input")).toHaveValue("sesuaikan bsi 100jt");
   await expect(
-    page.locator("#chat .bubble").filter({ hasText: "berisi perintah" })
+    page.locator("#chat .bubble").filter({ hasText: "berisi perintah" }).last()
   ).toBeVisible();
 });
 
@@ -193,6 +193,16 @@ test("tombol undo membatalkan aksi terakhir", async ({ page }) => {
   await page.locator("#undo").click();
   await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
   await expect(page.locator("#saldoTot")).toHaveText(/Rp0/);
+});
+
+test("undo tetap jalan setelah ada transaksi berulang berakun", async ({ page }) => {
+  await boot(page);
+  await chat(page, "berulang listrik 350rb tiap 5");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Berulang #" })).toBeVisible();
+  await chat(page, "teh 5rb");
+  await page.locator("#undo").click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Dibatalkan" })).toBeVisible();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "FOREIGN KEY" })).toHaveCount(0);
 });
 
 test("tombol backup terenkripsi", async ({ page }) => {
@@ -769,12 +779,34 @@ test("sapaan hanya untuk pengguna baru", async ({ page }) => {
   await chat(page, "kopi 15rb");
   await page.reload();
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  // Riwayat chat dipulihkan; sapaan hanya untuk pengguna baru.
   await expect(
-    page.locator("#chat .bubble").filter({ hasText: "transaksi tersimpan" })
+    page.locator("#chat .bubble").filter({ hasText: "kopi 15rb" })
   ).toBeVisible();
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Halo! Catat transaksi" })
   ).toHaveCount(0);
+});
+
+test("riwayat chat bertahan setelah reload, cls menghapus permanen", async ({ page }) => {
+  await boot(page);
+  await chat(page, "kopi 12rb");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Tercatat" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await expect(page.locator("#chat .bubble").filter({ hasText: "kopi 12rb" })).toBeVisible();
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Tercatat" })).toBeVisible();
+
+  await chat(page, "cls");
+  await expect(page.locator("#chat .bubble")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  // Riwayat lama hilang; yang tampil hanya ringkasan transaksi dari DB.
+  await expect(page.locator("#chat .row.me .bubble")).toHaveCount(0);
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Transaksi terakhir" })
+  ).toBeVisible();
 });
 
 test("chip cepat mengisi input saat belum ada transaksi", async ({ page }) => {

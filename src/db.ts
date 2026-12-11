@@ -1398,7 +1398,14 @@ export function importAll(json: string): void {
   };
 
   db.transaction(() => {
-    db.exec(`DELETE FROM transactions; DELETE FROM accounts; DELETE FROM categories; DELETE FROM budgets; DELETE FROM recurring; DELETE FROM debts; DELETE FROM goals; DELETE FROM settings;`);
+    // Hapus anak sebelum induk: transactions & recurring sama-sama punya FK ke
+    // accounts. Dengan foreign_keys=ON, menghapus accounts lebih dulu gagal
+    // SQLITE_CONSTRAINT_FOREIGNKEY (undo/restore mati).
+    db.exec(
+      `DELETE FROM transactions; DELETE FROM recurring; DELETE FROM accounts;
+       DELETE FROM categories; DELETE FROM budgets; DELETE FROM debts;
+       DELETE FROM goals; DELETE FROM settings;`
+    );
 
     const insAcc = db.prepare(
       `INSERT INTO accounts (id, nama, tipe, saldo_awal, created_at) VALUES (?, ?, ?, ?, ?)`

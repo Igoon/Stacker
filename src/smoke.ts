@@ -555,6 +555,25 @@ await check("undo mengembalikan aksi terakhir", async () => {
   assert.equal(count(), before, "jumlah tx kembali");
 });
 
+await check("undo tetap jalan saat ada transaksi berulang berakun", async () => {
+  const cash = dbmod.getAccountByName("Cash")!;
+  const rec = dbmod.addRecurring({
+    catatan: "listrik undo",
+    jumlah: 350_000,
+    tipe: "keluar",
+    kategori: "Lainnya",
+    account_id: cash.id,
+    hari: 5,
+  });
+  const before = count();
+  await handleMessage("teh undo-fk 5rb");
+  assert.equal(count(), before + 1, "transaksi masuk");
+  const r = await handleMessage("undo");
+  assert(r.text.includes("Dibatalkan"), "undo gagal: " + r.text);
+  assert.equal(count(), before, "jumlah tx kembali");
+  dbmod.deleteRecurring(rec.id);
+});
+
 await check("redo mengulang aksi setelah undo", async () => {
   const before = count();
   await handleMessage("kopi redo 7rb");

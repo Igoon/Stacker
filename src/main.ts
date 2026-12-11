@@ -862,7 +862,8 @@ function addBubble(
   txs?: Tx[],
   file?: { name: string; content: string },
   svg?: string,
-  pre?: boolean
+  pre?: boolean,
+  persist = true
 ) {
   const row = document.createElement("div");
   row.className = "row " + side;
@@ -972,6 +973,10 @@ function addBubble(
   row.appendChild(b);
   chat.appendChild(row);
   chat.scrollTop = chat.scrollHeight;
+  if (persist && !file) {
+    if (!suppressChatSave) chatDirty = true;
+    recordChat({ side, text, pre: !!pre, svg });
+  }
 }
 
 // Bubble pengingat dengan aksi cepat (mis. backup sekarang / nanti).
@@ -1014,9 +1019,96 @@ async function backupNow(): Promise<void> {
   void refresh();
 }
 
-// Chat ephemeral: jangan render riwayat, cukup hint sekali di awal.
+// Chat disimpan lokal (tanpa kartu transaksi/file) supaya tidak hilang saat
+// reload. Dipulihkan hanya setelah app siap / PIN dibuka.
+const CHAT_KEY = "stacker-chat-v1";
+const CHAT_MAX = 60;
+const CHAT_MAX_CHARS = 240_000;
+interface ChatEntry {
+  side: "me" | "bot";
+  text: string;
+  pre?: boolean;
+  svg?: string;
+}
+let chatHistory: ChatEntry[] = [];
+let chatRestored = false;
+let chatDirty = false;
+let suppressChatSave = false;
 let hintShown = false;
 let chatGeneration = 0;
+
+function loadChatHistory(): void {
+  if (chatHistory.length) return;
+  try {
+    const raw = localStorage.getItem(CHAT_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return;
+    chatHistory = arr
+      .filter(
+        (e): e is ChatEntry =>
+          !!e && (e.side === "me" || e.side === "bot") && typeof e.text === "string"
+      )
+      .slice(-CHAT_MAX)
+      .map((e) => ({
+        side: e.side,
+        text: e.text.slice(0, 4000),
+        pre: !!e.pre,
+        svg: typeof e.svg === "string" && e.svg.length < 80_000 ? e.svg : undefined,
+      }));
+  } catch {
+    // localStorage bisa diblokir/rusak; mulai kosong.
+  }
+}
+
+function saveChatHistory(): void {
+  try {
+    while (chatHistory.length > CHAT_MAX) chatHistory.shift();
+    while (chatHistory.length > 1 && JSON.stringify(chatHistory).length > CHAT_MAX_CHARS) {
+      chatHistory.shift();
+    }
+    localStorage.setItem(CHAT_KEY, JSON.stringify(chatHistory));
+  } catch {
+    // Abaikan quota/privasi mode.
+  }
+}
+
+function recordChat(entry: ChatEntry): void {
+  if (suppressChatSave) return;
+  loadChatHistory();
+  chatHistory.push(entry);
+  saveChatHistory();
+}
+
+function restoreChatHistory(): boolean {
+  if (chatRestored) return chat.childElementCount > 0;
+  chatRestored = true;
+  // Sudah ada bubble dari sesi berjalan (mis. PIN baru diatur lalu app dikunci
+  // dan dibuka lagi): jangan render ulang supaya tidak dobel. Notis non-chat
+  // (mis. pengingat backup) tidak dihitung.
+  if (chatDirty) {
+    hintShown = true;
+    return true;
+  }
+  loadChatHistory();
+  if (!chatHistory.length) return false;
+  suppressChatSave = true;
+  for (const e of chatHistory) addBubble(e.text, e.side, undefined, undefined, e.svg, e.pre);
+  suppressChatSave = false;
+  hintShown = true;
+  return true;
+}
+
+function clearChatHistory(): void {
+  chatHistory = [];
+  chatDirty = false;
+  try {
+    localStorage.removeItem(CHAT_KEY);
+  } catch {
+    // abaikan
+  }
+}
+
 function showStartupHint(s: Record<string, unknown>): void {
   if (hintShown) return;
   hintShown = true;
@@ -1025,17 +1117,26 @@ function showStartupHint(s: Record<string, unknown>): void {
     const recent = Array.isArray(s.recentTxs) ? (s.recentTxs as Tx[]) : [];
     addBubble(
       recent.length
-        ? `${n} transaksi tersimpan · ${recent.length} terakhir:`
-        : `${n} transaksi tersimpan di perangkat ini.\nKetik \`riwayat\` untuk melihat, \`help\` untuk daftar perintah.`,
+        ? `Transaksi terakhir (${recent.length}):`
+        : "Transaksi tersimpan di perangkat ini.\nKetik `riwayat` untuk melihat, `help` untuk daftar perintah.",
       "bot",
-      recent.length ? recent : undefined
+      recent.length ? recent : undefined,
+      undefined,
+      undefined,
+      false,
+      false
     );
     return;
   }
   // Pengguna baru / belum ada transaksi: tampilkan sapaan & contoh.
   addBubble(
     "Halo! Catat transaksi tinggal ketik.\nContoh: `makan siang 50rb` / `gaji 5jt`\nKetik `help` buat perintah.",
-    "bot"
+    "bot",
+    undefined,
+    undefined,
+    undefined,
+    false,
+    false
   );
 }
 
@@ -1134,6 +1235,7 @@ async function send(): Promise<void> {
     suggestEl.hidden = true;
     chatGeneration++;
     chat.replaceChildren();
+    clearChatHistory();
     showToast("Layar dibersihkan.");
     return;
   }
@@ -2106,8 +2208,9 @@ function unlockUi(): void {
   renderDots(lockDots, "");
   lockMsg.textContent = "";
   touchIdle();
+  const hadHistory = restoreChatHistory();
   void refresh().then((s) => {
-    showStartupHint(s);
+    if (!hadHistory) showStartupHint(s);
     handleSharedText();
     runLaunchAction();
     void autoBackup();
@@ -2572,6 +2675,7 @@ async function wipeAllData(): Promise<void> {
       "stacker-haptic",
       "stacker-first-use",
       "stacker-cmd-history",
+      "stacker-chat-v1",
       "stacker-panic",
       "stacker-panic-idle",
       "stacker-bio-cred",
@@ -2629,7 +2733,7 @@ async function nowReady(): Promise<void> {
   if (s.pinSet) {
     lockNow();
   } else {
-    showStartupHint(s);
+    if (!restoreChatHistory()) showStartupHint(s);
     handleSharedText();
     runLaunchAction();
   }

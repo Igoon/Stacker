@@ -3,6 +3,14 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.4]
+- **Undo/restore diperbaiki (src/db.ts)**: snapshot import kini menghapus `transactions` & `recurring` sebelum `accounts`. Sebelumnya undo gagal `SQLITE_CONSTRAINT_FOREIGNKEY` bila ada transaksi berulang yang terikat akun (regresi 2.52.3).
+- **Riwayat chat bertahan setelah reload (src/main.ts)**: bubble teks & grafik disimpan lokal (maks 60 entri), dipulihkan setelah app siap/PIN dibuka. Kartu transaksi & tombol file tidak disimpan. `cls` dan hapus semua data ikut membersihkan riwayat.
+- **Ringkasan awal tanpa hitungan basi (src/main.ts)**: kartu ringkasan tidak lagi menampilkan jumlah transaksi statis yang tak ikut berubah sampai reload.
+- **version.json (scripts/gen-sw-preache.mjs)**: catatan rilis dipotong di batas kata, tidak lagi terputus di tengah kata.
+- **Tes**: smoke + e2e undo dengan transaksi berulang berakun, persist chat, dan `cls`.
+- **Tanpa perubahan data.**
+
 ## [2.52.3]
 - **Saldo akun konsisten (src/db.ts, src/bot.ts)**: transaksi berulang selalu terikat ke dompet (default Cash bila akun tidak disebut), dan baris lama tanpa akun otomatis diikat ke Cash saat app dibuka atau setelah restore backup. Rincian **Saldo akun** kini selalu sama dengan total saldo.
 - **UI (src/style.css, src/main.ts)**: tombol **Ubah nama** tidak lagi terlipat dua baris; pilihan akun pada form berulang diberi label **"(Default: Cash)"**.
