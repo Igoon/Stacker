@@ -925,6 +925,41 @@ function setSub(text: string): void {
   subEl.textContent = text;
 }
 
+function applyTxToCard(el: HTMLElement, tx: Tx): void {
+  const sign = tx.tipe === "masuk" ? "+" : "-";
+  const full = sign + (tx.rupiah ?? fmtRp(tx.jumlah));
+  const catEl = el.querySelector(".tx-cat");
+  const amtEl = el.querySelector<HTMLElement>(".tx-amt");
+  const metaEl = el.querySelector(".tx-meta");
+  const iconEl = el.querySelector(".tx-icon");
+  if (catEl) {
+    const t = txTitle(tx);
+    catEl.textContent = t;
+    catEl.setAttribute("title", t);
+  }
+  if (amtEl) {
+    amtEl.textContent = full;
+    amtEl.dataset.full = full;
+  }
+  if (metaEl) {
+    const mt = txMetaText(tx);
+    metaEl.textContent = mt;
+    metaEl.setAttribute("title", mt);
+  }
+  if (iconEl) iconEl.innerHTML = catIconSvg(tx.kategori, tx.ikon ?? undefined);
+}
+
+// Perbarui kartu transaksi yang sudah ada (undo/redo edit) tanpa bubble baru.
+function syncTxCards(rows: Tx[]): void {
+  for (const row of rows) {
+    chat.querySelectorAll<HTMLElement>(`.tx[data-tx-id="${row.id}"]`).forEach((el) => {
+      const ref = (el as HTMLElement & { _tx?: Tx })._tx;
+      if (ref) Object.assign(ref, row);
+      applyTxToCard(el, ref ?? row);
+    });
+  }
+}
+
 function removeTxRows(ids: number[]): void {
   for (const id of ids) {
     chat.querySelectorAll(`.tx[data-tx-id="${id}"]`).forEach((el) => {
@@ -995,9 +1030,10 @@ function addBubble(
       if (doneTransfers.has(tx.transfer_id)) continue;
       doneTransfers.add(tx.transfer_id);
     }
-    const d = document.createElement("div");
+    const d = document.createElement("div") as HTMLElement & { _tx?: Tx };
     d.className = "tx " + (tx.tipe === "masuk" ? "in" : "out");
     d.dataset.txId = String(tx.id);
+    d._tx = tx;
     const sign = tx.tipe === "masuk" ? "+" : "-";
     const full = sign + tx.rupiah;
     const head = document.createElement("div");
@@ -1453,6 +1489,9 @@ async function send(): Promise<void> {
     }
     if (Array.isArray(r.removedRecurringIds)) {
       removeRecurringBubbles(r.removedRecurringIds as number[]);
+    }
+    if (Array.isArray(r.updatedTxs)) {
+      syncTxCards(r.updatedTxs as Tx[]);
     }
     if (r.lock) {
       pinSet = true;
@@ -3204,6 +3243,10 @@ async function runCmd(text: string): Promise<Reply & Record<string, unknown>> {
   return res;
 }
 
+function closeInfoSheets(): void {
+  for (const m of INFO_PANES) m.hidden = true;
+}
+
 // Seperti runCmd, tapi menampilkan perintah + balasan di chat supaya aksi dari
 // tombol (mis. isi dana darurat) punya jejak audit di riwayat.
 async function runVisibleCmd(text: string): Promise<Reply & Record<string, unknown>> {
@@ -3617,9 +3660,8 @@ async function renderDash(): Promise<void> {
       const btn = document.createElement("button");
       btn.textContent = "Aktifkan";
       btn.onclick = async () => {
-        const res = await runVisibleCmd("darurat aktif");
-        showToast(res.text || "Dana darurat aktif.");
-        await renderDash();
+        await runVisibleCmd("darurat aktif");
+        closeInfoSheets();
       };
       actions.appendChild(btn);
     } else {
@@ -3647,11 +3689,8 @@ async function renderDash(): Promise<void> {
           validate: (v) => (!v.value ? "Nominal wajib diisi." : null),
         });
         if (!ans) return;
-        const res = await runVisibleCmd(
-          `target isi ${String(em.name ?? "Dana Darurat")} ${ans.value}`
-        );
-        showToast(res.text || "Dana darurat diisi.");
-        await renderDash();
+        await runVisibleCmd(`target isi ${String(em.name ?? "Dana Darurat")} ${ans.value}`);
+        closeInfoSheets();
       };
       const targetBtn = document.createElement("button");
       targetBtn.textContent = "Target";
@@ -3667,9 +3706,8 @@ async function renderDash(): Promise<void> {
           },
         });
         if (!ans) return;
-        const res = await runVisibleCmd(`darurat target ${ans.value}`);
-        showToast(res.text || "Target dana darurat diperbarui.");
-        await renderDash();
+        await runVisibleCmd(`darurat target ${ans.value}`);
+        closeInfoSheets();
       };
       actions.append(fill, targetBtn);
     }
@@ -4936,6 +4974,7 @@ document.getElementById("editTxSave")!.onclick = async () => {
 
   let updatedTx: Tx = { ...tx };
   let changed = false;
+  const changes: string[] = [];
 
   if (jmlRaw !== String(tx.jumlah)) {
     const r = await runCmd(`ubah #${tx.id} jadi ${jmlRaw}`);
@@ -4946,12 +4985,14 @@ document.getElementById("editTxSave")!.onclick = async () => {
     }
     updatedTx = r.txs[0];
     changed = true;
+    changes.push(`${fmtRp(tx.jumlah)} → ${fmtRp(updatedTx.jumlah)}`);
   }
 
   if (tglRaw && tglRaw !== tx.tanggal) {
     const r = await runCmd(`ubah #${tx.id} tanggal ${tglRaw}`);
     if (Array.isArray(r.txs) && r.txs.length) updatedTx = r.txs[0];
     changed = true;
+    changes.push(`tanggal ${tx.tanggal} → ${updatedTx.tanggal}`);
   }
 
   if (!tx.transfer_id) {
@@ -4960,48 +5001,36 @@ document.getElementById("editTxSave")!.onclick = async () => {
       const r = await runCmd(`ubah #${tx.id} kategori ${newCat}`);
       if (Array.isArray(r.txs) && r.txs.length) updatedTx = r.txs[0];
       changed = true;
+      changes.push(`kategori ${tx.kategori} → ${updatedTx.kategori}`);
     }
     const newAcc = editTxAcc.value;
     if (newAcc && newAcc !== (tx.akun ?? "")) {
       const r = await runCmd(`ubah #${tx.id} akun ${newAcc}`);
       if (Array.isArray(r.txs) && r.txs.length) updatedTx = r.txs[0];
       changed = true;
+      changes.push(`akun ${tx.akun ?? "-"} → ${updatedTx.akun ?? "-"}`);
     }
     const newNote = editTxNote.value.trim();
     if (newNote && newNote !== (tx.catatan ?? "")) {
       const r = await runCmd(`ubah #${tx.id} catatan ${newNote}`);
       if (Array.isArray(r.txs) && r.txs.length) updatedTx = r.txs[0];
       changed = true;
+      changes.push(
+        `catatan ${tx.catatan ? `"${tx.catatan}"` : "(kosong)"} → ${
+          updatedTx.catatan ? `"${updatedTx.catatan}"` : "(kosong)"
+        }`
+      );
     }
   }
 
   if (changed) {
     Object.assign(tx, updatedTx);
-    const sign = tx.tipe === "masuk" ? "+" : "-";
-    const full = sign + (tx.rupiah ?? fmtRp(tx.jumlah));
     const targets = card
       ? [card]
       : Array.from(chat.querySelectorAll<HTMLElement>(`.tx[data-tx-id="${tx.id}"]`));
-    for (const el of targets) {
-      const catEl = el.querySelector(".tx-cat");
-      const amtEl = el.querySelector<HTMLElement>(".tx-amt");
-      const metaEl = el.querySelector(".tx-meta");
-      const iconEl = el.querySelector(".tx-icon");
-      if (catEl) {
-        const t = txTitle(tx);
-        catEl.textContent = t;
-        catEl.setAttribute("title", t);
-      }
-      if (amtEl) {
-        amtEl.textContent = full;
-        amtEl.dataset.full = full;
-      }
-      if (metaEl) {
-        const mt = txMetaText(tx);
-        metaEl.textContent = mt;
-        metaEl.setAttribute("title", mt);
-      }
-      if (iconEl) iconEl.innerHTML = catIconSvg(tx.kategori, tx.ikon ?? undefined);
+    for (const el of targets) applyTxToCard(el, tx);
+    if (changes.length) {
+      addBubble(`Transaksi #${tx.id} diubah: ${changes.join("; ")}.`, "bot");
     }
     showToast(`Transaksi #${tx.id} diperbarui.`);
     onSaved?.();

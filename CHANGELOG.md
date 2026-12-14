@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.17]
+- **Sheet tertutup setelah aksi Dana Darurat (src/main.ts)**: tombol Aktifkan/Isi/Target dari Ringkasan menutup sheet Info/Ringkasan sehingga bubble chat langsung terlihat; toast duplikat dihapus.
+- **Edit transaksi berjejak (src/main.ts)**: simpan edit menambah bubble bot "Transaksi #id diubah: ..." berisi ringkasan perubahan.
+- **Undo/redo memperbarui kartu (src/bot.ts, src/main.ts)**: transaksi yang nilainya berubah dikembalikan sebagai `updatedTxs` dan kartu di chat di-render ulang.
+- **Tes**: e2e sheet tertutup, bubble edit, dan kartu terbarui setelah undo.
+- **Tanpa perubahan data.**
+
 ## [2.52.16]
 - **Dana darurat: goal lama aman (src/bot.ts)**: `darurat aktif` tidak menimpa target goal yang sudah ada; target hanya dihitung ulang lewat `darurat target N`.
 - **Validasi & nol (src/bot.ts, src/main.ts, src/bot/analytics.ts)**: target 0/di luar 1-24 ditolak; Rp0 tidak diklaim tercapai; skor buffer memakai dana darurat saat aktif.

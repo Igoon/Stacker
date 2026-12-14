@@ -1197,14 +1197,41 @@ test("dana darurat: tombol dashboard punya jejak chat", async ({ page }) => {
   await page.locator("#openDash").click();
   await expect(page.locator("#dashBody")).toContainText("Belum diatur");
   await page.locator("#dashBody").getByRole("button", { name: "Aktifkan" }).click();
-  await expect(page.locator("#chat .bubble").filter({ hasText: /^darurat aktif$/ })).toHaveCount(1);
-  await expect(page.locator("#dashBody")).toContainText("Cakupan:");
+  await expect(page.locator("#dashModal")).toBeHidden();
+  await expect(page.locator("#infoModal")).toBeHidden();
+  await expect(page.locator("#chat .bubble").filter({ hasText: /^darurat aktif$/ })).toBeVisible();
 
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Cakupan:");
   await page.locator("#dashBody").getByRole("button", { name: "Isi", exact: true }).click();
   await promptSubmit(page, "250rb");
+  await expect(page.locator("#dashModal")).toBeHidden();
   await expect(
     page.locator("#chat .bubble").filter({ hasText: /^target isi Dana Darurat 250rb$/ })
-  ).toHaveCount(1);
+  ).toBeVisible();
+});
+
+test("edit transaksi: bubble ringkasan & undo memperbarui kartu", async ({ page }) => {
+  await boot(page);
+  await chat(page, "tes edit modal 13rb");
+  await expect(page.locator("#chat .tx .tx-amt").last()).toContainText("Rp13.000");
+
+  await page.locator("#chat .tx .tx-edit").last().click();
+  await expect(page.locator("#editTxModal")).toBeVisible();
+  await page.locator("#editTxJumlah").fill("15000");
+  await page.locator("#editTxSave").click();
+  await expect(page.locator("#editTxModal")).toBeHidden();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: /diubah:.*Rp13\.000 → Rp15\.000/ })
+  ).toBeVisible();
+  await expect(page.locator("#chat .tx .tx-amt").last()).toContainText("Rp15.000");
+
+  await page.locator("#undo").click();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: /^Dibatalkan\./ }).last()
+  ).toBeVisible();
+  await expect(page.locator("#chat .tx .tx-amt").last()).toContainText("Rp13.000");
 });
 
 test("Ringkasan: alokasi 50/30/20 tampil", async ({ page }) => {

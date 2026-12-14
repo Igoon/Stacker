@@ -135,6 +135,7 @@ export interface Reply {
   removedIds?: number[];
   removedRecurringIds?: number[];
   recurringTexts?: string[];
+  updatedTxs?: Tx[];
   file?: { name: string; content: string };
   pre?: boolean;
   lock?: boolean;
@@ -279,6 +280,28 @@ function accountPrefix(text: string): { acc: Account; rest: string } | null {
 }
 
 const withRupiah = (t: Tx): Tx => ({ ...t, rupiah: rupiah(t.jumlah) });
+
+// Transaksi yang tetap ada tetapi nilainya berubah (mis. undo/redo edit):
+// dikembalikan agar kartu di chat bisa diperbarui tanpa menambah bubble baru.
+function updatedBetween(before: Tx[], after: Tx[]): Tx[] {
+  const afterMap = new Map(after.map((t) => [t.id, t]));
+  const out: Tx[] = [];
+  for (const b of before) {
+    const a = afterMap.get(b.id);
+    if (!a) continue;
+    if (
+      b.jumlah !== a.jumlah ||
+      b.tipe !== a.tipe ||
+      b.kategori !== a.kategori ||
+      (b.catatan ?? "") !== (a.catatan ?? "") ||
+      b.tanggal !== a.tanggal ||
+      (b.account_id ?? null) !== (a.account_id ?? null)
+    ) {
+      out.push(a);
+    }
+  }
+  return out;
+}
 
 function parseAmount(raw: string): number | undefined {
   const p = parseLocal(raw);
@@ -550,7 +573,8 @@ export async function handleMessage(input: string): Promise<Reply> {
   if (/^(undo|batalkan|batal)$/i.test(text)) {
     const entry = undoStack.pop();
     if (!entry) return { text: "Tidak ada perubahan untuk dibatalkan." };
-    const beforeIds = new Set(listAll().map((t) => t.id));
+    const beforeRows = listAll();
+    const beforeIds = new Set(beforeRows.map((t) => t.id));
     const beforeRec = new Set(listRecurring().map((r) => r.id));
     const current = exportJson();
     try {
@@ -559,10 +583,12 @@ export async function handleMessage(input: string): Promise<Reply> {
       undoStack.push(entry);
       return { text: "Gagal membatalkan: " + (e as Error).message };
     }
-    const afterIds = new Set(listAll().map((t) => t.id));
+    const afterRows = listAll();
+    const afterIds = new Set(afterRows.map((t) => t.id));
     const afterRec = new Set(listRecurring().map((r) => r.id));
     const removedIds = [...beforeIds].filter((id) => !afterIds.has(id));
     const removedRecurringIds = [...beforeRec].filter((id) => !afterRec.has(id));
+    const updated = updatedBetween(beforeRows, afterRows);
     pushRedo(current, entry.label);
     return {
       text: `Dibatalkan. Data kembali ke kondisi sebelum perintah terakhir.${
@@ -570,13 +596,15 @@ export async function handleMessage(input: string): Promise<Reply> {
       }`,
       removedIds,
       removedRecurringIds,
+      updatedTxs: updated.length ? updated.map(withRupiah) : undefined,
     };
   }
 
   if (/^(redo|ulangi)$/i.test(text)) {
     const entry = redoStack.pop();
     if (!entry) return { text: "Tidak ada aksi untuk diulang." };
-    const beforeIds = new Set(listAll().map((t) => t.id));
+    const beforeRows = listAll();
+    const beforeIds = new Set(beforeRows.map((t) => t.id));
     const beforeRec = new Set(listRecurring().map((r) => r.id));
     const current = exportJson();
     try {
@@ -594,6 +622,7 @@ export async function handleMessage(input: string): Promise<Reply> {
     const removedIds = [...beforeIds].filter((id) => !afterIds.has(id));
     const addedRec = afterRec.filter((r) => !beforeRec.has(r.id));
     const removedRecurringIds = [...beforeRec].filter((id) => !afterRecIds.has(id));
+    const updated = updatedBetween(beforeRows, afterRows);
 
     // Ringkasan teks ikut persist supaya detail tetap terbaca setelah reload
     // (kartu transaksi memang tidak disimpan di riwayat chat).
@@ -638,6 +667,7 @@ export async function handleMessage(input: string): Promise<Reply> {
       removedIds,
       removedRecurringIds,
       recurringTexts,
+      updatedTxs: updated.length ? updated.map(withRupiah) : undefined,
     };
   }
 
