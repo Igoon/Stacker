@@ -1222,6 +1222,7 @@ test("edit transaksi: bubble ringkasan & undo memperbarui kartu", async ({ page 
   await page.locator("#editTxJumlah").fill("15000");
   await page.locator("#editTxSave").click();
   await expect(page.locator("#editTxModal")).toBeHidden();
+  await expect(page.locator("#toast")).toBeHidden();
   await expect(
     page.locator("#chat .bubble").filter({ hasText: /diubah:.*Rp13\.000 → Rp15\.000/ })
   ).toBeVisible();

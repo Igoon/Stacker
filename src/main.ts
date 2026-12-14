@@ -5032,7 +5032,6 @@ document.getElementById("editTxSave")!.onclick = async () => {
     if (changes.length) {
       addBubble(`Transaksi #${tx.id} diubah: ${changes.join("; ")}.`, "bot");
     }
-    showToast(`Transaksi #${tx.id} diperbarui.`);
     onSaved?.();
   }
 

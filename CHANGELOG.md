@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.18]
+- **Toast edit dihapus (src/main.ts)**: simpan edit transaksi hanya menampilkan bubble jejak `Transaksi #id diubah: ...` (tanpa toast ganda).
+- **Tes**: e2e memastikan toast tersembunyi setelah simpan edit.
+- **Tanpa perubahan data.**
+
 ## [2.52.17]
 - **Sheet tertutup setelah aksi Dana Darurat (src/main.ts)**: tombol Aktifkan/Isi/Target dari Ringkasan menutup sheet Info/Ringkasan sehingga bubble chat langsung terlihat; toast duplikat dihapus.
 - **Edit transaksi berjejak (src/main.ts)**: simpan edit menambah bubble bot "Transaksi #id diubah: ..." berisi ringkasan perubahan.
