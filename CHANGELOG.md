@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.19]
+- **Strip status proteksi (index.html, src/main.ts, src/style.css)**: chip status PIN, auto-backup, backup terakhir, dan penyimpanan permanen di Info.
+- **Kalibrasi pengingat backup (src/worker.ts)**: belum pernah backup diingatkan setelah 5 transaksi; diulang hanya jika +5 transaksi atau 7 hari; tunda 72 jam.
+- **Tes**: e2e ambang pengingat backup dan strip status.
+- **Tanpa perubahan data.**
+
 ## [2.52.18]
 - **Toast edit dihapus (src/main.ts)**: simpan edit transaksi hanya menampilkan bubble jejak `Transaksi #id diubah: ...` (tanpa toast ganda).
 - **Tes**: e2e memastikan toast tersembunyi setelah simpan edit.

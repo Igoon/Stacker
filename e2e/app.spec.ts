@@ -89,9 +89,13 @@ test("catat transaksi, saldo akurat, undo mengembalikan", async ({ page }) => {
 
 test("pengingat backup tidak diulang tiap kirim", async ({ page }) => {
   await boot(page);
-  await chat(page, "kopi 15rb");
-  await chat(page, "teh 5rb");
+  for (let i = 1; i <= 5; i++) {
+    await chat(page, `kopi ${i}rb`);
+    await expect(page.locator("#chat .tx")).toHaveCount(i);
+  }
   const notice = page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" });
+  await expect(notice).toHaveCount(1);
+  await chat(page, "teh 5rb");
   await expect(notice).toHaveCount(1);
   // Pengingat kini punya aksi cepat; tombol harus ada dan bisa memicu unduhan.
   await expect(notice.getByRole("button", { name: "Backup sekarang" })).toBeVisible();
@@ -100,7 +104,10 @@ test("pengingat backup tidak diulang tiap kirim", async ({ page }) => {
 
 test("pengingat backup 'Nanti' tidak kembali setelah reload", async ({ page }) => {
   await boot(page);
-  await chat(page, "kopi 15rb");
+  for (let i = 1; i <= 5; i++) {
+    await chat(page, `kopi ${i}rb`);
+    await expect(page.locator("#chat .tx")).toHaveCount(i);
+  }
   const notice = page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" });
   await expect(notice).toHaveCount(1);
   await notice.getByRole("button", { name: "Nanti" }).click();
@@ -131,7 +138,10 @@ test("pengingat backup muncul setelah tunda kedaluwarsa", async ({ page }) => {
     );
   });
   await boot(page);
-  await chat(page, "kopi 10rb");
+  for (let i = 1; i <= 5; i++) {
+    await chat(page, `kopi ${i}rb`);
+    await expect(page.locator("#chat .tx")).toHaveCount(i);
+  }
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" })
   ).toHaveCount(1);
@@ -462,6 +472,17 @@ test("tombol Undo & Redo mengubah saldo", async ({ page }) => {
   await page.locator("#redo").click();
   await expect(page.locator("#saldoTot")).toContainText("-Rp5rb");
   await expect(page.locator("#redo")).toBeDisabled();
+});
+
+test("Info menampilkan strip status proteksi", async ({ page }) => {
+  await boot(page);
+  await page.locator("#info").click();
+  const st = page.locator("#protectStatus");
+  await expect(st).toBeVisible();
+  await expect(st).toContainText("PIN nonaktif");
+  await expect(st).toContainText("Auto-backup nonaktif");
+  await expect(st).toContainText("Belum pernah backup");
+  await expect(st).toContainText("Penyimpanan");
 });
 
 test("storage: tombol penyimpanan permanen tersedia", async ({ page }) => {

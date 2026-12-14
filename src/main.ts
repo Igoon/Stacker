@@ -2702,6 +2702,7 @@ retainSel.onchange = () => {
 
 const infoModal = document.getElementById("infoModal")!;
 const infoSummary = document.getElementById("infoSummary")!;
+const protectStatusEl = document.getElementById("protectStatus")!;
 const secModal = document.getElementById("secModal")!;
 const secLines = document.getElementById("secLines")!;
 const storeModal = document.getElementById("storeModal")!;
@@ -3077,6 +3078,49 @@ async function refreshAiHosts(): Promise<void> {
 function renderInfo(): void {
   infoSummary.textContent =
     `v${appVersion || "-"} · ${txCount} transaksi · backup: ${lastBackupAt ?? "belum"}`;
+  const status: { text: string; cls: "ok" | "warn" | ""; title: string }[] = [
+    {
+      text: pinSet ? "PIN aktif" : "PIN nonaktif",
+      cls: pinSet ? "ok" : "",
+      title: pinSet
+        ? "PIN mengunci tampilan. Data lokal tidak dienkripsi."
+        : "PIN hanya mengunci tampilan; data tetap tersimpan lokal.",
+    },
+    {
+      text: folder
+        ? folderNeedsPermission
+          ? "Auto-backup perlu izin"
+          : "Auto-backup aktif"
+        : "Auto-backup nonaktif",
+      cls: folder ? (folderNeedsPermission ? "warn" : "ok") : "",
+      title: folder
+        ? `Folder: ${folder.name}`
+        : "Pilih folder di Backup & penyimpanan untuk auto-backup.",
+    },
+    {
+      text: lastBackupAt ? `Backup ${lastBackupAt}` : "Belum pernah backup",
+      cls: lastBackupAt ? "ok" : txCount > 0 ? "warn" : "",
+      title: lastBackupAt
+        ? "Tanggal backup terakhir yang tercatat di perangkat ini."
+        : "Belum ada backup JSON/folder tercatat.",
+    },
+    {
+      text: persisted ? "Penyimpanan permanen" : "Penyimpanan belum permanen",
+      cls: persisted ? "ok" : "warn",
+      title: persisted
+        ? "Browser memberi penyimpanan permanen untuk data lokal."
+        : "Minta penyimpanan permanen di Backup & penyimpanan.",
+    },
+  ];
+  protectStatusEl.replaceChildren(
+    ...status.map((s) => {
+      const span = document.createElement("span");
+      span.className = "protect-chip" + (s.cls ? " " + s.cls : "");
+      span.textContent = s.text;
+      span.title = s.title;
+      return span;
+    })
+  );
   secLines.textContent = pinSet
     ? "PIN: aktif."
     : "PIN: nonaktif. PIN hanya mengunci tampilan — data tetap tersimpan di perangkat.";

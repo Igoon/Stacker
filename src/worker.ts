@@ -391,10 +391,24 @@ function state() {
   const snoozed = snoozeActive(snoozeUntil);
   if (n > 0 && !backupNoticeShown && !snoozed) {
     if (!lastBackup) {
-      notices.push(
-        `Belum pernah backup (${n} transaksi belum dicadangkan). Buka ☰ → Backup & penyimpanan (atau ketik \`backup\`) supaya data aman.`
-      );
-      backupNoticeShown = true;
+      // Pengguna baru: jangan langsung mengingatkan di transaksi pertama.
+      // Tampilkan setelah 5 transaksi; ulangi hanya jika ada 5 transaksi baru
+      // atau sudah 7 hari sejak pengingat terakhir.
+      const promptAt = getSetting("backup_prompt_at");
+      const promptTx = Number(getSetting("backup_prompt_tx") ?? 0);
+      const daysSincePrompt = promptAt
+        ? Math.floor((Date.now() - new Date(promptAt + "T00:00:00").getTime()) / 86_400_000)
+        : Infinity;
+      const due =
+        n >= 5 && (!promptAt || n >= promptTx + 5 || daysSincePrompt >= 7);
+      if (due) {
+        notices.push(
+          `Belum pernah backup (${n} transaksi belum dicadangkan). Buka ☰ → Backup & penyimpanan (atau ketik \`backup\`) supaya data aman.`
+        );
+        setSetting("backup_prompt_at", isoLocal());
+        setSetting("backup_prompt_tx", String(n));
+        backupNoticeShown = true;
+      }
     } else {
       const ts = new Date(lastBackup + "T00:00:00").getTime();
       const days = Math.floor((Date.now() - ts) / 86_400_000);
