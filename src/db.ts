@@ -283,6 +283,16 @@ export function countTx(): number {
 }
 
 export function countTxSince(isoDate: string): number {
+  // Penanda baru berformat timestamp UTC (YYYY-MM-DD HH:MM:SS) supaya transaksi
+  // yang dibuat setelah backup tidak ikut terhitung (bug "N transaksi baru").
+  const stamp = isoDate.replace("T", " ").slice(0, 19);
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp)) {
+    return (
+      db
+        .prepare(`SELECT COUNT(*) AS n FROM transactions WHERE created_at > ?`)
+        .get(stamp) as { n: number }
+    ).n;
+  }
   return (
     db
       .prepare(`SELECT COUNT(*) AS n FROM transactions WHERE substr(created_at, 1, 10) >= ?`)
@@ -1251,6 +1261,9 @@ const SETTING_EXPORT_SKIP = new Set([
   "pin_fails",
   "pin_lock_until",
   "first_use_at",
+  // Metadata backup bersifat lokal perangkat; backup file membawa exported_at.
+  "last_backup_at",
+  "last_backup_stamp",
 ]);
 
 export function withTransaction<T>(fn: () => T): T {
@@ -1278,7 +1291,7 @@ export function exportAll(): string {
     goals: listGoals(),
     settings,
   };
-  return JSON.stringify({ version: 2, tables });
+  return JSON.stringify({ version: 2, exported_at: new Date().toISOString(), tables });
 }
 
 export interface BackupInspect {
@@ -1358,7 +1371,10 @@ export function inspectBackup(json: string): BackupInspect {
   };
 }
 
-export function importAll(json: string): void {
+export function importAll(
+  json: string,
+  opts: { adoptBackupMeta?: boolean } = {}
+): void {
   const parsed = JSON.parse(json) as { version?: unknown; tables?: unknown };
   if (!parsed || typeof parsed !== "object" || !parsed.tables || typeof parsed.tables !== "object" || Array.isArray(parsed.tables)) {
     throw new Error("Format backup tidak dikenali.");
@@ -1391,6 +1407,8 @@ export function importAll(json: string): void {
   const localAiBase = getSetting("ai_base_url");
   const localAiModel = getSetting("ai_model");
   const localFirstUse = getSetting("first_use_at");
+  const localLastBackup = getSetting("last_backup_at");
+  const localLastBackupStamp = getSetting("last_backup_stamp");
   const localPin = {
     hash: getSetting("pin_hash"),
     salt: getSetting("pin_salt"),
@@ -1522,12 +1540,36 @@ export function importAll(json: string): void {
     if (localAiModel) insSetting.run("ai_model", localAiModel);
     // Tanggal pasang tetap milik perangkat ini (tidak ditimpa isi backup).
     if (localFirstUse) insSetting.run("first_use_at", localFirstUse);
+    // Metadata backup juga lokal; jangan hilang/regres karena restore.
+    if (localLastBackup) insSetting.run("last_backup_at", localLastBackup);
+    if (localLastBackupStamp) insSetting.run("last_backup_stamp", localLastBackupStamp);
     if (localPin.hash && localPin.salt) {
       insSetting.run("pin_hash", localPin.hash);
       insSetting.run("pin_salt", localPin.salt);
       insSetting.run("pin_iter", localPin.iter ?? "120000");
     }
   });
+  // Backup baru membawa exported_at. Adopsi bila lebih baru dari metadata lokal
+  // supaya status tidak mundur ke "belum pernah".
+  const exportedAt =
+    typeof (parsed as { exported_at?: unknown }).exported_at === "string"
+      ? String((parsed as { exported_at?: unknown }).exported_at)
+      : "";
+  const exportedDate = new Date(exportedAt);
+  if (opts.adoptBackupMeta && exportedAt && Number.isFinite(exportedDate.getTime())) {
+    const stamp = exportedDate.toISOString().slice(0, 19).replace("T", " ");
+    const localStamp = localLastBackupStamp ?? localLastBackup ?? "";
+    if (!localStamp || stamp > localStamp) {
+      const d = new Date(exportedAt);
+      setSetting(
+        "last_backup_at",
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate()
+        ).padStart(2, "0")}`
+      );
+      setSetting("last_backup_stamp", stamp);
+    }
+  }
   // Backup lama mungkin memuat baris tanpa akun; langsung rapikan agar saldo
   // total dan rincian per dompet konsisten tanpa perlu reload.
   repairOrphanAccounts();

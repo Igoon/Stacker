@@ -410,7 +410,12 @@ await check("export/import roundtrip utuh", async () => {
   dbmod.importAll(json);
   assert.equal(count(), before, "import harus menghasilkan jumlah tx sama");
   const json2 = dbmod.exportAll();
-  assert.equal(json, json2, "export ulang harus identik");
+  const stripMeta = (s: string): unknown => {
+    const o = JSON.parse(s) as { exported_at?: string };
+    delete o.exported_at;
+    return o;
+  };
+  assert.deepEqual(stripMeta(json), stripMeta(json2), "export ulang harus identik");
 });
 
 await check("akun hapus: transaksi dipindah, saldo tetap konsisten", async () => {
@@ -475,6 +480,29 @@ await check("first_use_at tak ikut backup & bertahan restore", async () => {
     "2026-01-02T03:04:05.000Z",
     "tanggal pasang bertahan setelah restore"
   );
+});
+
+await check("metadata backup tak regres & stamp presisi", async () => {
+  dbmod.setSetting("last_backup_at", "2099-01-01");
+  dbmod.setSetting("last_backup_stamp", "2099-01-01 00:00:00");
+  const bkp = dbmod.exportAll();
+  const parsed = JSON.parse(bkp) as { exported_at?: string; tables: { settings: { key: string }[] } };
+  assert(!!parsed.exported_at, "backup memuat exported_at");
+  assert(!bkp.includes("last_backup_at"), "metadata backup lokal tak diexport");
+  dbmod.importAll(bkp, { adoptBackupMeta: true });
+  assert.equal(dbmod.getSetting("last_backup_at"), "2099-01-01", "metadata tidak mundur");
+
+  // Bila lokal kosong, adopsi exported_at dari file backup.
+  dbmod.setSetting("last_backup_at", null);
+  dbmod.setSetting("last_backup_stamp", null);
+  dbmod.importAll(bkp, { adoptBackupMeta: true });
+  assert(!!dbmod.getSetting("last_backup_at"), "adopsi tanggal file backup");
+
+  const future = new Date(Date.now() + 60_000).toISOString().slice(0, 19).replace("T", " ");
+  assert.equal(dbmod.countTxSince(future), 0, "stamp masa depan = 0 transaksi baru");
+  assert.ok(dbmod.countTxSince("2000-01-01 00:00:00") > 0, "stamp lama menghitung transaksi");
+  dbmod.setSetting("last_backup_at", null);
+  dbmod.setSetting("last_backup_stamp", null);
 });
 
 await check("export tak memuat api key AI", async () => {

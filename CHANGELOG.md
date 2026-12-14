@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.14]
+- **Error folder manusiawi (src/main.ts)**: gagal memilih folder kini memakai kalimat jelas + fallback Backup JSON manual; detail teknis hanya di console.
+- **Status backup jujur (src/db.ts, src/worker.ts)**: metadata lokal tak ditimpa restore, `exported_at` diadopsi bila lebih baru, dan hitungan transaksi baru memakai timestamp presisi.
+- **Penyimpanan permanen (index.html, src/main.ts)**: tombol "Minta penyimpanan permanen" + status aktif/nonaktif dan penjelasan.
+- **Tes**: smoke metadata backup/stamp; e2e tombol penyimpanan.
+- **Tanpa perubahan data.**
+
 ## [2.52.13]
 - **Ringkasan redo tersimpan (src/bot.ts)**: bubble redo menyertakan "Dipulihkan: ..." sehingga detail transaksi tetap terbaca setelah reload.
 - **Redo berulang menampilkan bubble (src/bot.ts, src/main.ts)**: redo aturan berulang memunculkan bubble "Berulang #id ..." yang tersimpan; undo berikutnya menghapusnya.

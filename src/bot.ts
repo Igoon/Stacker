@@ -521,7 +521,7 @@ export function importCsvWithUndo(csvText: string): {
 // Restore dari UI juga harus bisa di-undo (import mengganti seluruh DB).
 export function importJsonWithUndo(json: string): void {
   const before = currentState();
-  importJson(json);
+  importJson(json, { adoptBackupMeta: true });
   const after = exportJson();
   if (after !== before) {
     pushUndo(before, "restore backup");

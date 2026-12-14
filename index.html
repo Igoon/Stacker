@@ -257,6 +257,7 @@
       </select>
     </label>
     <div class="info-actions">
+      <button id="persistStorage">Minta penyimpanan permanen</button>
       <button id="export">Backup JSON (lengkap)</button>
       <button id="exportCsvAll">Export transaksi ke CSV (Excel)</button>
       <button id="importCsvBtn">Import transaksi dari CSV</button>
@@ -270,6 +271,9 @@
     </div>
     <p class="info-note">Restore akan mengganti seluruh data di perangkat ini (bisa dibatalkan dengan <code>undo</code>).</p>
     <p id="verifyBackupResult" class="info-note" hidden></p>
+    <p class="info-note">
+      Penyimpanan permanen mengurangi risiko browser menghapus data lokal saat penyimpanan penuh. Ini bukan pengganti backup.
+    </p>
     <p class="info-note">
       Auto-backup menulis ke folder pilihan (Chrome/Edge/Android), tanpa mengirim data. Bila browser meminta izin lagi, klik "Izinkan folder tersimpan" (folder tidak perlu dipilih ulang).
       Di iPhone/iPad, pasang ke Layar Utama (Home Screen) agar data tidak dihapus Safari, lalu gunakan Backup JSON (bagikan ke Files / iCloud Drive).

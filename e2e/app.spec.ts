@@ -450,6 +450,18 @@ test("tombol Undo & Redo mengubah saldo", async ({ page }) => {
   await expect(page.locator("#redo")).toBeDisabled();
 });
 
+test("storage: tombol penyimpanan permanen tersedia", async ({ page }) => {
+  await boot(page);
+  await page.locator("#info").click();
+  await page.locator("#openStorage").click();
+  const btn = page.locator("#persistStorage");
+  await expect(btn).toBeVisible();
+  if (await btn.isEnabled()) {
+    await btn.click();
+    await expect(page.locator("#toast")).toBeVisible();
+  }
+});
+
 test("tema mengubah token UI & bertahan setelah reload", async ({ page }) => {
   await boot(page);
   await page.locator("#info").click();

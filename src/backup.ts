@@ -6,6 +6,6 @@ export function exportJson(): string {
   return exportAll();
 }
 
-export function importJson(json: string): void {
-  importAll(json);
+export function importJson(json: string, opts?: { adoptBackupMeta?: boolean }): void {
+  importAll(json, opts);
 }

@@ -400,6 +400,7 @@ if (quickEl) {
 const undoBar = document.getElementById("undoBar");
 const undoBtn = document.getElementById("undo") as HTMLButtonElement;
 const redoBtn = document.getElementById("redo") as HTMLButtonElement;
+const persistBtn = document.getElementById("persistStorage") as HTMLButtonElement;
 const historyBtn = document.getElementById("history") as HTMLButtonElement;
 const histModal = document.getElementById("histModal")!;
 const histList = document.getElementById("histList")!;
@@ -1501,6 +1502,27 @@ input.addEventListener("input", () => {
 });
 
 // Aksi backup/restore JSON ada di Info -> Backup & penyimpanan.
+persistBtn.onclick = async () => {
+  const st = navigator.storage;
+  if (!st?.persist) {
+    showToast("Browser ini tidak mendukung penyimpanan permanen. Gunakan Backup JSON manual.");
+    return;
+  }
+  try {
+    const ok = await st.persist();
+    persisted = ok || ((await st.persisted?.()) ?? false);
+    await refreshStorageText();
+    renderInfo();
+    showToast(
+      ok
+        ? "Penyimpanan permanen aktif. Data lokal lebih terlindungi."
+        : "Browser belum memberi izin penyimpanan permanen. Gunakan backup berkala."
+    );
+  } catch {
+    showToast("Penyimpanan permanen belum bisa diminta. Gunakan backup berkala.");
+  }
+};
+
 document.getElementById("export")!.onclick = async () => {
   const r = await call({ type: "export" });
   saveFile(`stacker-backup-${todayStr()}.json`, r.json as string);
@@ -2958,6 +2980,14 @@ async function refreshStorageText(): Promise<void> {
   } catch {
     storageText = "";
   }
+  const supported = typeof navigator.storage?.persist === "function";
+  persistBtn.disabled = !supported || persisted;
+  persistBtn.textContent = persisted
+    ? "Penyimpanan permanen: aktif"
+    : "Minta penyimpanan permanen";
+  persistBtn.title = supported
+    ? "Minta browser menyimpan data lokal secara permanen (mengurangi risiko dihapus saat storage penuh)."
+    : "Browser ini tidak mendukung penyimpanan permanen. Gunakan Backup JSON manual.";
 }
 
 // SHA-256 dari bundle utama. Pengguna bisa mencocokkan nilainya dengan release
@@ -5057,6 +5087,24 @@ document.getElementById("updateReload")!.onclick = async () => {
 
 document.getElementById("checkUpdate")!.onclick = () => void forceUpdate();
 
+function folderPickErrorText(e: unknown): string | null {
+  const err = e as { name?: string; message?: string };
+  if (err?.name === "AbortError") return null;
+  console.warn("[folder] gagal memilih folder:", err?.name, err?.message);
+  const friendly =
+    "Browser ini belum mengizinkan memilih folder. Coba di Chrome/Edge/Android, atau gunakan Backup JSON manual. Data tetap aman di perangkat.";
+  if (
+    !supportsFolderBackup() ||
+    err?.name === "NotAllowedError" ||
+    err?.name === "SecurityError" ||
+    err?.name === "NotSupportedError" ||
+    err?.name === "TypeError"
+  ) {
+    return friendly;
+  }
+  return "Folder belum bisa dipilih. Coba lagi, atau gunakan Backup JSON manual. Data tetap aman di perangkat.";
+}
+
 pickDirBtn.onclick = async () => {
   if (!supportsFolderBackup()) {
     showToast("Browser ini tak mendukung auto-backup folder. Pakai Backup JSON di Info → Backup & penyimpanan.");
@@ -5091,9 +5139,8 @@ pickDirBtn.onclick = async () => {
     await autoBackup(true);
     renderInfo();
   } catch (e) {
-    if ((e as Error).name !== "AbortError") {
-      showToast("Gagal memilih folder: " + (e as Error).message);
-    }
+    const msg = folderPickErrorText(e);
+    if (msg) showToast(msg);
   }
 };
 

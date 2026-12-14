@@ -378,7 +378,8 @@ function state() {
   // transaksi baru sejak backup terakhir. Cukup sekali per pembukaan app.
   const n = countTx();
   const lastBackup = getSetting("last_backup_at");
-  const txSinceBackup = lastBackup ? countTxSince(lastBackup) : n;
+  const lastBackupStamp = getSetting("last_backup_stamp");
+  const txSinceBackup = lastBackup ? countTxSince(lastBackupStamp || lastBackup) : n;
   const snoozeUntil = getSetting("backup_snooze_until");
   const snoozed = !!snoozeUntil && snoozeUntil >= isoLocal();
   if (n > 0 && !backupNoticeShown && !snoozed) {
@@ -570,6 +571,11 @@ async function onMessage(msg: InMsg): Promise<void> {
         break;
       }
       setSetting("last_backup_at", tgl);
+      // Penanda presisi (UTC) untuk menghitung transaksi baru sejak backup.
+      setSetting(
+        "last_backup_stamp",
+        new Date().toISOString().slice(0, 19).replace("T", " ")
+      );
       reply(msg.id, { ok: true });
       break;
     }
