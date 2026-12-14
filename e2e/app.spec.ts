@@ -1083,10 +1083,70 @@ test("navigasi bawah, undo, dan toast tidak terpotong", async ({ page }) => {
   expect((ub?.y ?? 0) + (ub?.height ?? 0)).toBeLessThanOrEqual((cb?.y ?? 0) + 1);
 
   await chat(page, "cls");
-  await expect(page.locator("#toast")).toBeVisible();
+  await expect(page.locator("#toast")).toContainText("Layar dibersihkan");
+  await expect(page.locator("#quickMoreRow")).toBeVisible();
   const tb = await page.locator("#toast").boundingBox();
-  const qb = await page.locator("#quick").boundingBox();
-  expect((tb?.y ?? 0) + (tb?.height ?? 0)).toBeLessThanOrEqual((qb?.y ?? 0) + 1);
+  const mb = await page.locator("#quickMoreRow").boundingBox();
+  expect((tb?.y ?? 0) + (tb?.height ?? 0)).toBeLessThanOrEqual((mb?.y ?? 0) + 1);
+});
+
+test("baris utama quick actions satu baris saat Kunci dan Undo tampil", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await boot(page);
+  await setPinUi(page, "1234");
+  await unlockUi(page, "1234");
+  await expect(page.locator("#quickLock")).toBeVisible();
+  await expect(page.locator("#quickLock")).toHaveText("");
+  const measure = () =>
+    page.evaluate(() => {
+      const row = document.getElementById("quick")!;
+      const btns = [...row.querySelectorAll("button")].filter(
+        (b) => !(b as HTMLButtonElement).hidden && getComputedStyle(b).display !== "none",
+      );
+      const tops = btns.map((b) => Math.round(b.getBoundingClientRect().top));
+      return {
+        count: btns.length,
+        oneLine: new Set(tops).size === 1,
+        overflow: row.scrollWidth > row.clientWidth + 1,
+        tops,
+        widths: btns.map((b) => Math.round(b.getBoundingClientRect().width)),
+        rowWidth: row.clientWidth,
+        scrollWidth: row.scrollWidth,
+      };
+    });
+  let m = await measure();
+  expect(m.count).toBe(5);
+  expect(m.oneLine, JSON.stringify(m)).toBe(true);
+  expect(m.overflow, JSON.stringify(m)).toBe(false);
+  await chat(page, "kopi 10rb");
+  await expect(page.locator("#undoBar")).toBeVisible();
+  m = await measure();
+  expect(m.oneLine, JSON.stringify(m)).toBe(true);
+  expect(m.overflow, JSON.stringify(m)).toBe(false);
+});
+
+test("Kembali dari Cari/Ringkasan mengikuti asal buka", async ({ page }) => {
+  await boot(page);
+  await page.locator("#quickDash").click();
+  await expect(page.locator("#dashModal")).toBeVisible();
+  await page.locator("#dashBack").click();
+  await expect(page.locator("#dashModal")).toBeHidden();
+  await expect(page.locator("#infoModal")).toBeHidden();
+
+  await page.locator("#quickMoreBtn").click();
+  await page.locator("#quickSearch").click();
+  await expect(page.locator("#searchModal")).toBeVisible();
+  await page.locator("#searchBack").click();
+  await expect(page.locator("#searchModal")).toBeHidden();
+  await expect(page.locator("#infoModal")).toBeHidden();
+
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await page.locator("#dashBack").click();
+  await expect(page.locator("#infoModal")).toBeVisible();
+  await page.locator("#openSearch").click();
+  await page.locator("#searchBack").click();
+  await expect(page.locator("#infoModal")).toBeVisible();
 });
 
 test("chip cepat mengisi input saat belum ada transaksi", async ({ page }) => {

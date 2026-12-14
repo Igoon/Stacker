@@ -521,12 +521,19 @@ header .saldo-io {
   display: flex;
   flex-wrap: wrap;
   flex: 0 0 auto;
-  gap: 6px;
-  padding: 8px 12px 4px;
+  gap: 3px;
+  padding: 8px 6px 4px;
 }
 
 .quick button {
   flex: 0 0 auto;
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.quick button.quick-more-btn {
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
 .quick.quick-more {
@@ -536,6 +543,8 @@ header .saldo-io {
 .quick button.quick-more-btn {
   border-style: dashed;
   color: var(--muted);
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
 .parse-preview {
@@ -1629,7 +1638,11 @@ header .top-right {
 .quick button.quick-lock {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 0;
+  min-width: 44px;
+  padding-left: 12px;
+  padding-right: 12px;
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   background: var(--accent-soft);
   color: var(--accent);

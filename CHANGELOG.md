@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.22]
+- **Quick actions satu baris (index.html, src/style.css)**: pil Kunci jadi ikon gembok; semua tombol utama muat sebaris di layar 360px.
+- **Kembali dari Cari/Ringkasan (src/main.ts)**: dari quick actions "Kembali" langsung menutup panel ke chat; dari menu Info tetap kembali ke panel Info.
+- **Toast di atas baris sekunder**: pemicu `cls` ("Layar dibersihkan.") diuji tetap di atas baris Cari/Target/Berulang yang terbuka.
+- **Tes**: e2e baris utama satu baris (Kunci + Undo), asal buka Cari/Ringkasan, dan posisi toast.
+- **Tanpa perubahan data.**
+
 ## [2.52.21]
 - **Quick actions disederhanakan (index.html, src/main.ts)**: baris utama Dashboard/Saldo/Transfer + tombol "⋯ Lainnya".
 - **Baris sekunder**: Cari/Target/Berulang dibuka-tutup lewat Lainnya dan menutup otomatis setelah dipilih.

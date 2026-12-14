@@ -519,6 +519,7 @@ function runLaunchAction(): void {
   launchAction = null;
   if (!a) return;
   if (a === "ringkasan") {
+    infoBackToChat = true;
     showInfoPane(dashModal);
     void renderDash();
   } else if (a === "cari") {
@@ -3270,6 +3271,8 @@ function renderInfo(): void {
   renderPinButtons();
 }
 
+let infoBackToChat = false;
+
 function showInfoPane(pane: HTMLElement): void {
   for (const m of INFO_PANES) m.hidden = true;
   pane.hidden = false;
@@ -3278,6 +3281,7 @@ function showInfoPane(pane: HTMLElement): void {
 
 document.getElementById("info")!.onclick = async () => {
   await Promise.all([refreshStorageText(), refresh(), refreshAiHosts(), refreshLatestVersion()]);
+  infoBackToChat = false;
   showInfoPane(infoModal);
   if (!bundleHash) {
     bundleHash = await bundleSha256();
@@ -4034,22 +4038,28 @@ async function renderDash(): Promise<void> {
 
 document.getElementById("openDash")!.onclick = async () => {
   dashYm = currentYm();
+  infoBackToChat = false;
   showInfoPane(dashModal);
   await renderDash();
 };
 document.getElementById("quickDash")?.addEventListener("click", () => {
   dashYm = currentYm();
+  infoBackToChat = true;
   showInfoPane(dashModal);
   void renderDash();
 });
 document.getElementById("quickSearch")?.addEventListener("click", async () => {
+  infoBackToChat = true;
   showInfoPane(searchModal);
   searchSummaryEl.hidden = true;
   searchListEl.replaceChildren();
   await refreshSearchOptions();
   searchQEl.focus();
 });
-document.getElementById("dashBack")!.onclick = () => showInfoPane(infoModal);
+document.getElementById("dashBack")!.onclick = () => {
+  if (infoBackToChat) closeInfoSheets();
+  else showInfoPane(infoModal);
+};
 
 // ---------- Manajemen akun (UI) ----------
 interface AccRow {
@@ -4967,12 +4977,16 @@ Semua perubahan bisa dibatalkan dengan 1 langkah \`undo\`.`,
 };
 
 document.getElementById("openSearch")!.onclick = async () => {
+  infoBackToChat = false;
   showInfoPane(searchModal);
   searchSummaryEl.hidden = true;
   searchListEl.replaceChildren();
   await refreshSearchOptions();
 };
-document.getElementById("searchBack")!.onclick = () => showInfoPane(infoModal);
+document.getElementById("searchBack")!.onclick = () => {
+  if (infoBackToChat) closeInfoSheets();
+  else showInfoPane(infoModal);
+};
 document.getElementById("searchResetForm")!.onclick = () => {
   searchQEl.value = "";
   searchAccEl.value = "";
