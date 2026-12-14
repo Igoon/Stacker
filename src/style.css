@@ -529,6 +529,19 @@ header .saldo-io {
   flex: 0 0 auto;
 }
 
+.parse-preview {
+  padding: 6px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+
+.parse-preview.warn {
+  color: var(--warning);
+}
+
 /* ---------- Footer Input ---------- */
 footer {
   display: flex;

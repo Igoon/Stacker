@@ -2577,6 +2577,70 @@ function suggestFromHistory(
   return { kategori: best, hits: bestScore };
 }
 
+export interface InputPreviewItem {
+  jumlah: number;
+  tipe: "masuk" | "keluar";
+  kategori: string;
+  akun: string | null;
+  catatan: string;
+  tanggal?: string;
+  confidence: "high" | "low";
+}
+
+export interface InputPreview {
+  kind: "none" | "tx" | "multi" | "risky";
+  label?: string;
+  items: InputPreviewItem[];
+  lowConfidence?: boolean;
+  warning?: string;
+}
+
+// Pratinjau lokal (tanpa AI, tanpa menyimpan) untuk teks yang sedang diketik.
+export function previewInput(input: string): InputPreview {
+  const none: InputPreview = { kind: "none", items: [] };
+  const raw = input.trim();
+  if (!raw) return none;
+  const text = expandAlias(raw);
+  const low = text.toLowerCase();
+  const riskyCmd = low.match(/^(transfer|patungan|split)\b/i);
+  if (riskyCmd) {
+    const label = riskyCmd[1][0].toUpperCase() + riskyCmd[1].slice(1).toLowerCase();
+    return {
+      kind: "risky",
+      label,
+      items: [],
+      warning: `${label}: periksa nominal, akun, dan tujuan sebelum Enter.`,
+    };
+  }
+  const first = low.split(/\s+/)[0] ?? "";
+  if (COMMAND_WORD_SET.has(first)) return none;
+  const multi = parseLocalMulti(raw);
+  const single = parseLocal(raw);
+  const parsed = multi && multi.length > 1 ? multi : single ? [single] : [];
+  if (!parsed.length) return none;
+  const acc = resolveAccount(raw);
+  const items: InputPreviewItem[] = parsed.map((p) => ({
+    jumlah: p.result.jumlah,
+    tipe: p.result.tipe,
+    kategori: p.result.kategori,
+    akun: acc?.nama ?? null,
+    catatan: p.result.catatan,
+    tanggal: p.result.tanggal,
+    confidence: p.confidence,
+  }));
+  const lowConfidence = parsed.some((p) => p.confidence === "low");
+  return {
+    kind: items.length > 1 ? "multi" : lowConfidence ? "risky" : "tx",
+    items,
+    lowConfidence,
+    warning: lowConfidence
+      ? "Keyakinan rendah — periksa kategori/nominal sebelum Enter."
+      : items.length > 1
+        ? "Beberapa transaksi — periksa sebelum Enter."
+        : undefined,
+  };
+}
+
 async function resolveTransactions(
   text: string
 ): Promise<{ results: ParseResult[]; usedAI: boolean; suggested: string | null; dateWarning?: string }> {

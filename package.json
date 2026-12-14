@@ -1,6 +1,6 @@
 {
   "name": "stacker",
-  "version": "2.52.19",
+  "version": "2.52.20",
   "private": true,
   "type": "module",
   "scripts": {

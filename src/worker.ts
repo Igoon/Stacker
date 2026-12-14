@@ -40,6 +40,7 @@ import {
   handleMessage,
   importCsvWithUndo,
   importJsonWithUndo,
+  previewInput,
   redoCount,
   redoLabel,
   runRecurringWithUndo,
@@ -57,6 +58,11 @@ import { parseLocal } from "./parser";
 
 interface ChatMsg {
   type: "chat";
+  id: number;
+  text: string;
+}
+interface PreviewMsg {
+  type: "preview";
   id: number;
   text: string;
 }
@@ -233,6 +239,7 @@ interface SetAiMsg {
 }
 type InMsg =
   | ChatMsg
+  | PreviewMsg
   | StateMsg
   | DeleteMsg
   | BulkTxMsg
@@ -485,6 +492,9 @@ async function onMessage(msg: InMsg): Promise<void> {
       reply(msg.id, { ok: true, ...r });
       break;
     }
+    case "preview":
+      reply(msg.id, { ok: true, ...previewInput(msg.text) });
+      break;
     case "state":
       if (!unlocked) {
         reply(msg.id, {

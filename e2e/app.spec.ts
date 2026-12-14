@@ -87,6 +87,34 @@ test("catat transaksi, saldo akurat, undo mengembalikan", async ({ page }) => {
   await expect(page.locator("#chat .bubble").filter({ hasText: "transaksi tersimpan" })).toHaveCount(0);
 });
 
+test("pratinjau parse lokal saat mengetik", async ({ page }) => {
+  await boot(page);
+  const input = page.locator("#input");
+  const pv = page.locator("#parsePreview");
+  await input.fill("kopi 18rb");
+  await expect(pv).toBeVisible();
+  await expect(pv).toContainText("Rp18.000");
+  await expect(pv).toContainText("Makanan");
+  await expect(pv).toContainText("Cash");
+  await expect(pv).toContainText("keluar");
+  await input.press("Enter");
+  await expect(pv).toBeHidden();
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+});
+
+test("pratinjau multi transaksi & perintah berisiko", async ({ page }) => {
+  await boot(page);
+  const input = page.locator("#input");
+  const pv = page.locator("#parsePreview");
+  await input.fill("kopi 18rb sama teh 5rb");
+  await expect(pv).toContainText("2 transaksi");
+  await input.fill("transfer 50rb bsi ke gopay");
+  await expect(pv).toContainText("Transfer");
+  await expect(pv).toContainText("periksa");
+  await input.fill("");
+  await expect(pv).toBeHidden();
+});
+
 test("pengingat backup tidak diulang tiap kirim", async ({ page }) => {
   await boot(page);
   for (let i = 1; i <= 5; i++) {

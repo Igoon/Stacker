@@ -381,6 +381,85 @@ const subEl = document.getElementById("sub")!;
 const busyEl = document.getElementById("busy")!;
 const chipsEl = document.getElementById("chips")!;
 const suggestEl = document.getElementById("suggest")!;
+const previewEl = document.getElementById("parsePreview")!;
+let previewTimer: number | undefined;
+let previewSeq = 0;
+
+function hideParsePreview(): void {
+  if (previewTimer) window.clearTimeout(previewTimer);
+  previewTimer = undefined;
+  previewSeq++;
+  previewEl.hidden = true;
+  previewEl.textContent = "";
+}
+
+function renderParsePreview(r: Record<string, unknown>): void {
+  const kind = String(r.kind ?? "none");
+  if (kind === "none") {
+    hideParsePreview();
+    return;
+  }
+  type PreviewItem = {
+    jumlah?: number;
+    tipe?: string;
+    kategori?: string;
+    akun?: string | null;
+  };
+  const items = Array.isArray(r.items) ? (r.items as PreviewItem[]) : [];
+  const fmtItem = (it: PreviewItem): string =>
+    `${it.tipe === "masuk" ? "+" : "−"}${fmtRp(Number(it.jumlah ?? 0))} ${it.kategori ?? ""}${
+      it.akun ? ` · ${it.akun}` : ""
+    }`;
+  let line = "";
+  let warn = kind === "risky";
+  if (kind === "risky" && r.label) {
+    line = `${String(r.label)}: ${String(r.warning ?? "periksa sebelum Enter.")}`;
+  } else if (items.length > 1) {
+    const shown = items.slice(0, 2).map(fmtItem).join(" · ");
+    line = `Pratinjau ${items.length} transaksi: ${shown}${items.length > 2 ? " …" : ""}${
+      r.warning ? ` — ${String(r.warning)}` : ""
+    }`;
+    warn = true;
+  } else if (items.length === 1) {
+    const it = items[0];
+    const dir = it.tipe === "masuk" ? "masuk" : "keluar";
+    line = `Pratinjau: ${fmtItem(it)} (${dir})${
+      r.warning ? ` — ${String(r.warning)}` : ""
+    }`;
+    if (r.lowConfidence) warn = true;
+  } else if (r.warning) {
+    line = String(r.warning);
+  }
+  previewEl.textContent = line;
+  previewEl.classList.toggle("warn", warn);
+  previewEl.hidden = !line;
+}
+
+// Pratinjau lokal (worker, tanpa AI/simpan) dengan debounce singkat.
+function scheduleParsePreview(): void {
+  const text = input.value.trim();
+  if (!text) {
+    hideParsePreview();
+    return;
+  }
+  if (previewTimer) window.clearTimeout(previewTimer);
+  const seq = ++previewSeq;
+  previewTimer = window.setTimeout(async () => {
+    previewTimer = undefined;
+    if (seq !== previewSeq || !ready) return;
+    try {
+      const r = await call({ type: "preview", text });
+      if (seq !== previewSeq) return;
+      if (!r.ok) {
+        previewEl.hidden = true;
+        return;
+      }
+      renderParsePreview(r);
+    } catch {
+      if (seq === previewSeq) previewEl.hidden = true;
+    }
+  }, 160);
+}
 const quickEl = document.getElementById("quick");
 if (quickEl) {
   for (const b of quickEl.querySelectorAll<HTMLButtonElement>("button[data-cmd]")) {
@@ -1418,6 +1497,7 @@ async function refresh(): Promise<Record<string, unknown>> {
 async function send(): Promise<void> {
   const text = input.value.trim();
   if (!text || !ready) return;
+  hideParsePreview();
   // Bersihkan layar chat (bukan hapus data).
   if (/^(cls|clear|bersihkan(?:\s+layar)?)$/i.test(text)) {
     rememberCommand(text);
@@ -1542,6 +1622,7 @@ input.addEventListener("input", () => {
   histIndex = -1;
   tagSyncAttempts = 0;
   updateSuggest();
+  scheduleParsePreview();
 });
 
 // Aksi backup/restore JSON ada di Info -> Backup & penyimpanan.

@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.20]
+- **Preview parse lokal (src/bot.ts, src/worker.ts, src/main.ts)**: bar pratinjau di atas input menampilkan nominal, arah, kategori, dan akun tanpa AI.
+- **Peringatan pratinjau**: multi-transaksi, transfer/patungan/split, dan confidence rendah ditandai kuning sebelum Enter.
+- **Tes**: e2e preview tunggal, multi, dan perintah berisiko.
+- **Tanpa perubahan data.**
+
 ## [2.52.19]
 - **Strip status proteksi (index.html, src/main.ts, src/style.css)**: chip status PIN, auto-backup, backup terakhir, dan penyimpanan permanen di Info.
 - **Kalibrasi pengingat backup (src/worker.ts)**: belum pernah backup diingatkan setelah 5 transaksi; diulang hanya jika +5 transaksi atau 7 hari; tunda 72 jam.
