@@ -1070,8 +1070,12 @@ test("auto-scroll kartu tinggi saat undo bar muncul", async ({ page }) => {
 test("navigasi bawah, undo, dan toast tidak terpotong", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 });
   await boot(page);
-  await expect(page.locator('#quick button[data-cmd="target"]')).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('#quick button[data-cmd="berulang"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#quickMoreRow")).toBeHidden();
+  await expect(page.locator('#quick button[data-cmd="saldo"]')).toBeInViewport({ ratio: 1 });
+  await page.locator("#quickMoreBtn").click();
+  await expect(page.locator("#quickMoreRow")).toBeVisible();
+  await expect(page.locator('#quickMoreRow button[data-cmd="target"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#quickMoreRow button[data-cmd="berulang"]')).toBeInViewport({ ratio: 1 });
 
   await chat(page, "makan 10rb");
   const ub = await page.locator("#undoBar").boundingBox();
@@ -1506,6 +1510,7 @@ test("autocomplete #tag & filter #tag di modal Cari", async ({ page }) => {
   await expect(page.locator("#input")).toHaveValue("tiket 100rb #liburan ");
 
   // Filter #tag di modal Cari
+  await page.locator("#quickMoreBtn").click();
   await page.locator("#quickSearch").click();
   await expect(page.locator("#searchModal")).toBeVisible();
   await page.locator("#searchTag").selectOption("#liburan");

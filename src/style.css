@@ -529,6 +529,15 @@ header .saldo-io {
   flex: 0 0 auto;
 }
 
+.quick.quick-more {
+  padding-top: 2px;
+}
+
+.quick button.quick-more-btn {
+  border-style: dashed;
+  color: var(--muted);
+}
+
 .parse-preview {
   padding: 6px 14px;
   font-size: 12px;

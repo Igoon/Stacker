@@ -461,14 +461,30 @@ function scheduleParsePreview(): void {
   }, 160);
 }
 const quickEl = document.getElementById("quick");
-if (quickEl) {
-  for (const b of quickEl.querySelectorAll<HTMLButtonElement>("button[data-cmd]")) {
+const quickMoreRow = document.getElementById("quickMoreRow");
+const quickMoreBtn = document.getElementById("quickMoreBtn") as HTMLButtonElement | null;
+function setQuickMore(open: boolean): void {
+  if (!quickMoreBtn || !quickMoreRow) return;
+  quickMoreRow.hidden = !open;
+  quickMoreBtn.setAttribute("aria-expanded", String(open));
+  quickMoreBtn.textContent = open ? "× Tutup" : "⋯ Lainnya";
+  if (chatAtBottom) scrollChatToBottom();
+}
+if (quickMoreBtn && quickMoreRow) {
+  quickMoreBtn.onclick = () => setQuickMore(quickMoreRow.hidden);
+  quickMoreRow.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("button")) setQuickMore(false);
+  });
+}
+for (const row of [quickEl, quickMoreRow]) {
+  if (!row) continue;
+  for (const b of row.querySelectorAll<HTMLButtonElement>("button[data-cmd]")) {
     b.onclick = () => {
       input.value = b.dataset.cmd ?? "";
       void send();
     };
   }
-  for (const b of quickEl.querySelectorAll<HTMLButtonElement>("button[data-fill]")) {
+  for (const b of row.querySelectorAll<HTMLButtonElement>("button[data-fill]")) {
     b.onclick = () => {
       input.value = b.dataset.fill ?? "";
       input.focus();
@@ -619,9 +635,11 @@ function showToast(msg: string): void {
   toastEl.hidden = false;
   // Tempatkan di atas baris pintasan + footer (tinggi bisa 1-2 baris).
   const quick = document.getElementById("quick");
+  const quickMore = document.getElementById("quickMoreRow");
   const foot = document.querySelector("footer");
   const navH =
     (quick?.getBoundingClientRect().height ?? 0) +
+    (quickMore && !quickMore.hidden ? quickMore.getBoundingClientRect().height : 0) +
     (foot?.getBoundingClientRect().height ?? 0);
   if (navH > 0) toastEl.style.bottom = `calc(${Math.ceil(navH) + 14}px + env(safe-area-inset-bottom))`;
   // Beri ruang di dasar chat supaya toast tidak menumpuk bubble terakhir.

@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.21]
+- **Quick actions disederhanakan (index.html, src/main.ts)**: baris utama Dashboard/Saldo/Transfer + tombol "⋯ Lainnya".
+- **Baris sekunder**: Cari/Target/Berulang dibuka-tutup lewat Lainnya dan menutup otomatis setelah dipilih.
+- **Toast & scroll**: posisi toast memperhitungkan baris sekunder; toggle menyesuaikan scroll bila di dasar.
+- **Tes**: e2e layout tombol Lainnya dan alur Cari.
+- **Tanpa perubahan data.**
+
 ## [2.52.20]
 - **Preview parse lokal (src/bot.ts, src/worker.ts, src/main.ts)**: bar pratinjau di atas input menampilkan nominal, arah, kategori, dan akun tanpa AI.
 - **Peringatan pratinjau**: multi-transaksi, transfer/patungan/split, dan confidence rendah ditandai kuning sebelum Enter.
