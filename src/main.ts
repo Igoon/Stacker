@@ -3563,6 +3563,100 @@ async function renderDash(): Promise<void> {
   );
   dashBodyEl.appendChild(cards);
 
+  const em = (r.emergency ?? {}) as {
+    active?: boolean;
+    name?: string;
+    terkumpul?: number;
+    target?: number;
+    months?: number;
+    avgMonthly?: number;
+    coverage?: number | null;
+    sampleMonths?: number;
+    hasData?: boolean;
+  };
+  {
+    const title = document.createElement("div");
+    title.className = "dash-title";
+    title.textContent = "Dana darurat";
+    const box = document.createElement("div");
+    box.className = "cat-item";
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    const nm = document.createElement("span");
+    nm.className = "cat-name";
+    const badge = document.createElement("span");
+    badge.className = "cat-badge";
+    head.append(nm, badge);
+    const info = document.createElement("div");
+    info.className = "cat-kw";
+    const actions = document.createElement("div");
+    actions.className = "cat-actions";
+    if (!em.active) {
+      nm.textContent = "Belum diatur";
+      badge.textContent = "nonaktif";
+      info.textContent =
+        "Dihitung dari rata-rata pengeluaran hidup 3 bulan terakhir. Data tetap di perangkat.";
+      const btn = document.createElement("button");
+      btn.textContent = "Aktifkan";
+      btn.onclick = async () => {
+        const res = await runCmd("darurat aktif");
+        showToast(res.text || "Dana darurat aktif.");
+        await renderDash();
+      };
+      actions.appendChild(btn);
+    } else {
+      const cov =
+        typeof em.coverage === "number"
+          ? `${em.coverage.toFixed(1).replace(".", ",")} bulan`
+          : "butuh data";
+      nm.textContent = `Cakupan: ${cov}`;
+      badge.textContent = `target ${Number(em.months ?? 6)} bln`;
+      info.textContent =
+        `Terkumpul ${mask(fmtRp(Number(em.terkumpul ?? 0)))} / ${mask(
+          fmtRp(Number(em.target ?? 0))
+        )}\n` +
+        `Rata-rata ${mask(fmtRp(Number(em.avgMonthly ?? 0)))}/bln · ${Number(
+          em.sampleMonths ?? 0
+        )} bulan data`;
+      const fill = document.createElement("button");
+      fill.textContent = "Isi";
+      fill.onclick = async () => {
+        const ans = await askModalPrompt({
+          title: "Isi dana darurat",
+          label: "Nominal",
+          placeholder: "500rb",
+          inputMode: "decimal",
+          validate: (v) => (!v.value ? "Nominal wajib diisi." : null),
+        });
+        if (!ans) return;
+        const res = await runCmd(`target isi ${String(em.name ?? "Dana Darurat")} ${ans.value}`);
+        showToast(res.text || "Dana darurat diisi.");
+        await renderDash();
+      };
+      const targetBtn = document.createElement("button");
+      targetBtn.textContent = "Target";
+      targetBtn.onclick = async () => {
+        const ans = await askModalPrompt({
+          title: "Target dana darurat",
+          label: "Target berapa bulan?",
+          defaultValue: String(Number(em.months ?? 6)),
+          inputMode: "numeric",
+          validate: (v) => {
+            const n = Number(v.value);
+            return Number.isFinite(n) && n >= 1 && n <= 24 ? null : "Isi 1-24 bulan.";
+          },
+        });
+        if (!ans) return;
+        const res = await runCmd(`darurat target ${ans.value}`);
+        showToast(res.text || "Target dana darurat diperbarui.");
+        await renderDash();
+      };
+      actions.append(fill, targetBtn);
+    }
+    box.append(head, info, actions);
+    dashBodyEl.append(title, box);
+  }
+
   const health = (r.health ?? {}) as {
     score?: number;
     tier?: string;

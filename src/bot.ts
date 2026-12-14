@@ -30,6 +30,7 @@ import {
   addGoal,
   listGoals,
   contributeGoal,
+  setGoalTarget,
   deleteGoal,
   getSetting,
   getTx,
@@ -108,6 +109,7 @@ import {
   computeAlloc,
   computeHealth,
   dashboardData,
+  emergencyFund,
   spentIn,
   type Alloc,
   type BudgetRow,
@@ -120,6 +122,7 @@ export {
   computeAlloc,
   computeHealth,
   dashboardData,
+  emergencyFund,
   type Alloc,
   type BudgetRow,
   type Health,
@@ -145,7 +148,7 @@ const TIPE_AKUN = ["bank", "ewallet", "cash"];
 const ALIAS_TARGETS = [
   "transfer", "hapus", "ubah", "laporan", "ringkasan", "grafik", "csv", "cari",
   "lihat", "riwayat", "saldo", "akun", "kategori", "anggaran", "berulang",
-  "utang", "piutang", "bayar", "target", "tag", "pin", "backup", "ai", "versi", "help",
+  "utang", "piutang", "bayar", "target", "darurat", "tag", "pin", "backup", "ai", "versi", "help",
   "undo", "alias",
 ];
 const ALIAS_TARGET_SET = new Set(ALIAS_TARGETS);
@@ -2266,6 +2269,58 @@ ${latest.join("\n")}`,
         "Panduan: kebutuhan ≤50%, keinginan ≤30%, masa depan ≥20%.",
       pre: true,
     };
+  }
+
+  if (/^darurat\b/.test(low)) {
+    const rest = text.replace(/^darurat\s*/i, "").trim();
+    const f = emergencyFund();
+    const clampMonths = (n: number): number => Math.min(24, Math.max(1, Math.round(n)));
+    const ensureGoal = (months: number): { goalId: number; terkumpul: number } => {
+      let goal = f.goalId ? listGoals().find((g) => g.id === f.goalId) : getGoalByName("Dana Darurat");
+      const target = f.avgMonthly > 0 ? Math.round(f.avgMonthly * months) : 0;
+      if (!goal) goal = addGoal({ nama: "Dana Darurat", target });
+      else setGoalTarget(goal.id, target);
+      setSetting("emergency_goal_id", String(goal.id));
+      setSetting("emergency_months", String(months));
+      return { goalId: goal.id, terkumpul: goal.terkumpul };
+    };
+    const status = (): string => {
+      const e = emergencyFund();
+      if (!e.active) {
+        return "Dana darurat belum diatur. Aktifkan dengan `darurat aktif` (default 6 bulan).";
+      }
+      const cov =
+        e.coverage != null
+          ? `${e.coverage.toFixed(1).replace(".", ",")} bulan`
+          : "belum bisa dihitung (data pengeluaran kurang)";
+      return (
+        `Dana darurat: ${cov} dari target ${e.months} bulan\n` +
+        `Terkumpul ${rupiah(e.terkumpul)} / ${rupiah(e.target)}\n` +
+        `Rata-rata pengeluaran hidup: ${rupiah(e.avgMonthly)}/bln (${e.sampleMonths} bulan data)\n` +
+        `Isi: \`target isi ${e.name} 500rb\``
+      );
+    };
+    if (!rest || rest === "status") return { text: status() };
+    if (/^aktif(?:\s+(\d{1,2}))?$/i.test(rest)) {
+      const m = rest.match(/(\d{1,2})/);
+      const months = clampMonths(m ? Number(m[1]) : f.months);
+      const { terkumpul } = ensureGoal(months);
+      return {
+        text:
+          `Dana darurat aktif: target ${months} bulan` +
+          (f.avgMonthly > 0 ? ` (${rupiah(f.avgMonthly * months)})` : "") +
+          `, terkumpul ${rupiah(terkumpul)}.`,
+      };
+    }
+    if (/^target\s+\d{1,2}$/i.test(rest)) {
+      const months = clampMonths(Number(rest.split(/\s+/)[1]));
+      ensureGoal(months);
+      return { text: `Target dana darurat: ${months} bulan.` };
+    }
+    if (/^isi\b/i.test(rest)) {
+      return { text: `Isi lewat: \`target isi ${f.name} 500rb\`` };
+    }
+    return { text: "Format: `darurat` | `darurat aktif [bulan]` | `darurat target 6`" };
   }
 
   if (low === "target" || low === "target list" || low === "target daftar") {

@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.15]
+- **Dana darurat tracker (src/bot/analytics.ts, src/main.ts)**: kartu Ringkasan menghitung cakupan bulan dari rata-rata pengeluaran hidup 3 bulan selesai; tombol Aktifkan/Isi/Target.
+- **Perintah `darurat` (src/bot.ts, src/bot/help.ts)**: status, aktif, dan target bulan; memakai goal "Dana Darurat" yang ada atau membuat baru.
+- **Tes**: e2e aktif/isi/dashboard dana darurat.
+- **Tanpa perubahan data.**
+
 ## [2.52.14]
 - **Error folder manusiawi (src/main.ts)**: gagal memilih folder kini memakai kalimat jelas + fallback Backup JSON manual; detail teknis hanya di console.
 - **Status backup jujur (src/db.ts, src/worker.ts)**: metadata lokal tak ditimpa restore, `exported_at` diadopsi bila lebih baru, dan hitungan transaksi baru memakai timestamp presisi.

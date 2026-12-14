@@ -1115,6 +1115,38 @@ test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await page.locator("#dashBack").click();
 });
 
+test("dana darurat: aktif, isi, dan tampil di Ringkasan", async ({ page }) => {
+  await boot(page);
+  const iso = (monthsAgo: number): string => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - monthsAgo, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  };
+  await chat(page, `${iso(2)} makan 1jt`);
+  await chat(page, `${iso(1)} makan 1jt`);
+  await chat(page, "darurat aktif");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dana darurat aktif" })
+  ).toBeVisible();
+
+  await chat(page, "target isi Dana Darurat 2jt");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Target Dana Darurat" })
+  ).toBeVisible();
+
+  await chat(page, "darurat");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dana darurat:" }).last()
+  ).toContainText("2,0 bulan");
+
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Dana darurat");
+  await expect(page.locator("#dashBody")).toContainText("Cakupan: 2,0 bulan");
+});
+
 test("Ringkasan: alokasi 50/30/20 tampil", async ({ page }) => {
   await boot(page);
   await chat(page, "gaji 10jt");

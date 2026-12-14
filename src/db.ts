@@ -1240,6 +1240,10 @@ export function contributeGoal(id: number, delta: number): void {
   db.prepare(`UPDATE goals SET terkumpul = MAX(0, terkumpul + ?) WHERE id = ?`).run(delta, id);
 }
 
+export function setGoalTarget(id: number, target: number): void {
+  db.prepare(`UPDATE goals SET target = ? WHERE id = ?`).run(Math.max(0, Math.round(target)), id);
+}
+
 export function deleteGoal(id: number): boolean {
   return db.prepare(`DELETE FROM goals WHERE id = ?`).run(id).changes > 0;
 }

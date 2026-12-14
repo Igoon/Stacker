@@ -5,9 +5,11 @@ import {
   activeDaysSince,
   debtTotals,
   getBudget,
+  getGoalByName,
   getSetting,
   listBudgets,
   listCategories,
+  listGoals,
   ringkasRange,
   rupiah,
   saldo,
@@ -119,6 +121,57 @@ function catGroup(
   if (ALLOC_SAVINGS.has(n)) return "savings";
   if (ALLOC_NEEDS.has(n)) return "needs";
   return "wants";
+}
+
+// Dana darurat = dana yang disisihkan (goal) dibanding rata-rata pengeluaran
+// hidup 3 bulan selesai terakhir. Transfer & kategori tabungan tidak dihitung.
+export interface EmergencyFund {
+  active: boolean;
+  goalId: number | null;
+  name: string;
+  terkumpul: number;
+  target: number;
+  months: number;
+  avgMonthly: number;
+  coverage: number | null;
+  sampleMonths: number;
+  hasData: boolean;
+}
+
+export function emergencyFund(): EmergencyFund {
+  const groupMap = buildGroupMap();
+  const living = lastMonths(4)
+    .slice(0, 3)
+    .map((p) =>
+      ringkasRange(p.from, p.to)
+        .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
+        .reduce((a, b) => a + b.total, 0)
+    )
+    .filter((v) => v > 0);
+  const avgMonthly = living.length ? living.reduce((a, b) => a + b, 0) / living.length : 0;
+  const months = Math.min(
+    24,
+    Math.max(1, Math.round(Number(getSetting("emergency_months") ?? 6) || 6))
+  );
+  const idRaw = Number(getSetting("emergency_goal_id") ?? "");
+  let goal =
+    Number.isInteger(idRaw) && idRaw > 0
+      ? listGoals().find((g) => g.id === idRaw)
+      : undefined;
+  if (!goal) goal = getGoalByName("Dana Darurat");
+  const terkumpul = goal?.terkumpul ?? 0;
+  return {
+    active: !!goal,
+    goalId: goal?.id ?? null,
+    name: goal?.nama ?? "Dana Darurat",
+    terkumpul,
+    target: goal?.target ?? (avgMonthly > 0 ? Math.round(avgMonthly * months) : 0),
+    months,
+    avgMonthly,
+    coverage: goal && avgMonthly > 0 ? terkumpul / avgMonthly : null,
+    sampleMonths: living.length,
+    hasData: avgMonthly > 0,
+  };
 }
 
 // Panduan 50/30/20 dari pemasukan bulan berjalan (transfer dikecualikan).
@@ -303,6 +356,7 @@ export function dashboardData(periodArg = ""): {
   trendSvg: string;
   alloc: Alloc;
   health: Health;
+  emergency: EmergencyFund;
 } {
   const per = parsePeriod(periodArg) ?? parsePeriod("");
   const ym = per?.from.slice(0, 7) ?? isoLocal().slice(0, 7);
@@ -386,6 +440,7 @@ export function dashboardData(periodArg = ""): {
     trendSvg,
     alloc: computeAlloc(periodArg),
     health: computeHealth(periodArg),
+    emergency: emergencyFund(),
   };
 }
 
