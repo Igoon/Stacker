@@ -3,6 +3,14 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.16]
+- **Dana darurat: goal lama aman (src/bot.ts)**: `darurat aktif` tidak menimpa target goal yang sudah ada; target hanya dihitung ulang lewat `darurat target N`.
+- **Validasi & nol (src/bot.ts, src/main.ts, src/bot/analytics.ts)**: target 0/di luar 1-24 ditolak; Rp0 tidak diklaim tercapai; skor buffer memakai dana darurat saat aktif.
+- **Jejak audit tombol (src/main.ts)**: tombol Aktifkan/Isi/Target di Ringkasan menambah bubble perintah+balasan ke chat.
+- **Tunda backup presisi (src/main.ts, src/worker.ts)**: disimpan sebagai timestamp; tunda lama berbasis tanggal kedaluwarsa saat hari itu mulai.
+- **Tes**: e2e goal lama tidak tertimpa, validasi target, jejak tombol, tunda kedaluwarsa.
+- **Tanpa perubahan data.**
+
 ## [2.52.15]
 - **Dana darurat tracker (src/bot/analytics.ts, src/main.ts)**: kartu Ringkasan menghitung cakupan bulan dari rata-rata pengeluaran hidup 3 bulan selesai; tombol Aktifkan/Isi/Target.
 - **Perintah `darurat` (src/bot.ts, src/bot/help.ts)**: status, aktif, dan target bulan; memakai goal "Dana Darurat" yang ada atau membuat baru.

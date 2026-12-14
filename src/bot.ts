@@ -2274,15 +2274,38 @@ ${latest.join("\n")}`,
   if (/^darurat\b/.test(low)) {
     const rest = text.replace(/^darurat\s*/i, "").trim();
     const f = emergencyFund();
-    const clampMonths = (n: number): number => Math.min(24, Math.max(1, Math.round(n)));
-    const ensureGoal = (months: number): { goalId: number; terkumpul: number } => {
-      let goal = f.goalId ? listGoals().find((g) => g.id === f.goalId) : getGoalByName("Dana Darurat");
-      const target = f.avgMonthly > 0 ? Math.round(f.avgMonthly * months) : 0;
-      if (!goal) goal = addGoal({ nama: "Dana Darurat", target });
-      else setGoalTarget(goal.id, target);
+    const parseMonths = (raw: string | undefined, fallback: number): number | null => {
+      if (raw === undefined) return fallback;
+      if (!/^\d{1,2}$/.test(raw)) return null;
+      const n = Number(raw);
+      return n >= 1 && n <= 24 ? n : null;
+    };
+    const findGoal = () =>
+      (f.goalId ? listGoals().find((g) => g.id === f.goalId) : undefined) ??
+      getGoalByName("Dana Darurat");
+    const ensureGoal = (
+      months: number,
+      mode: "activate" | "target"
+    ): { created: boolean; targetUpdated: boolean; terkumpul: number; target: number } => {
+      let goal = findGoal();
+      const computed = f.avgMonthly > 0 ? Math.round(f.avgMonthly * months) : null;
+      const created = !goal;
+      let targetUpdated = false;
+      if (!goal) {
+        goal = addGoal({ nama: "Dana Darurat", target: computed ?? 0 });
+      } else if (mode === "target" && computed != null) {
+        setGoalTarget(goal.id, computed);
+        targetUpdated = true;
+        goal = getGoalByName(goal.nama) ?? goal;
+      }
       setSetting("emergency_goal_id", String(goal.id));
       setSetting("emergency_months", String(months));
-      return { goalId: goal.id, terkumpul: goal.terkumpul };
+      return {
+        created,
+        targetUpdated,
+        terkumpul: goal.terkumpul,
+        target: goal.target,
+      };
     };
     const status = (): string => {
       const e = emergencyFund();
@@ -2293,29 +2316,41 @@ ${latest.join("\n")}`,
         e.coverage != null
           ? `${e.coverage.toFixed(1).replace(".", ",")} bulan`
           : "belum bisa dihitung (data pengeluaran kurang)";
+      const targetTxt = e.target > 0 ? rupiah(e.target) : "belum dihitung (butuh data pengeluaran)";
       return (
         `Dana darurat: ${cov} dari target ${e.months} bulan\n` +
-        `Terkumpul ${rupiah(e.terkumpul)} / ${rupiah(e.target)}\n` +
+        `Terkumpul ${rupiah(e.terkumpul)} / ${targetTxt}\n` +
         `Rata-rata pengeluaran hidup: ${rupiah(e.avgMonthly)}/bln (${e.sampleMonths} bulan data)\n` +
         `Isi: \`target isi ${e.name} 500rb\``
       );
     };
     if (!rest || rest === "status") return { text: status() };
-    if (/^aktif(?:\s+(\d{1,2}))?$/i.test(rest)) {
-      const m = rest.match(/(\d{1,2})/);
-      const months = clampMonths(m ? Number(m[1]) : f.months);
-      const { terkumpul } = ensureGoal(months);
+    const aktifM = rest.match(/^aktif(?:\s+(\S+))?$/i);
+    if (aktifM) {
+      const months = parseMonths(aktifM[1], f.months);
+      if (months == null) return { text: "Bulan harus 1-24. Contoh: `darurat aktif 6`." };
+      const res = ensureGoal(months, "activate");
+      const note = !res.created && !res.targetUpdated && res.target > 0
+        ? ` Target goal yang ada (${rupiah(res.target)}) dipertahankan; pakai \`darurat target ${months}\` untuk menghitung ulang.`
+        : "";
       return {
         text:
           `Dana darurat aktif: target ${months} bulan` +
-          (f.avgMonthly > 0 ? ` (${rupiah(f.avgMonthly * months)})` : "") +
-          `, terkumpul ${rupiah(terkumpul)}.`,
+          (f.avgMonthly > 0 ? ` (${rupiah(f.avgMonthly * months)})` : " (nominal menunggu data pengeluaran)") +
+          `, terkumpul ${rupiah(res.terkumpul)}.${note}`,
       };
     }
-    if (/^target\s+\d{1,2}$/i.test(rest)) {
-      const months = clampMonths(Number(rest.split(/\s+/)[1]));
-      ensureGoal(months);
-      return { text: `Target dana darurat: ${months} bulan.` };
+    const targetM = rest.match(/^target(?:\s+(\S+))?$/i);
+    if (targetM) {
+      if (!targetM[1]) return { text: "Format: `darurat target 6` (1-24 bulan)." };
+      const months = parseMonths(targetM[1], f.months);
+      if (months == null) return { text: "Bulan harus 1-24. Contoh: `darurat target 6`." };
+      const res = ensureGoal(months, "target");
+      const nominal =
+        f.avgMonthly > 0
+          ? `Target nominal ${rupiah(f.avgMonthly * months)}.`
+          : "Nominal target belum dihitung (butuh data pengeluaran); target lama dipertahankan.";
+      return { text: `Target dana darurat: ${months} bulan. ${nominal}` };
     }
     if (/^isi\b/i.test(rest)) {
       return { text: `Isi lewat: \`target isi ${f.name} 500rb\`` };
@@ -2364,10 +2399,12 @@ ${latest.join("\n")}`,
     if (accName && !acc) return { text: `Akun "${accName}" tidak ada. Lihat: \`akun\`` };
     contributeGoal(g.id, nominal);
     const after = getGoalByName(g.nama)!;
-    const sisa = Math.max(0, after.target - after.terkumpul);
+    const sisa = after.target > 0 ? Math.max(0, after.target - after.terkumpul) : null;
     const msgText =
-      `Target ${after.nama}: ${rupiah(after.terkumpul)} / ${rupiah(after.target)}` +
-      (sisa > 0 ? ` (sisa ${rupiah(sisa)})` : " — tercapai!");
+      `Target ${after.nama}: ${rupiah(after.terkumpul)} / ${
+        after.target > 0 ? rupiah(after.target) : "target belum diatur"
+      }` +
+      (sisa === null ? "" : sisa > 0 ? ` (sisa ${rupiah(sisa)})` : " — tercapai!");
     if (acc) {
       const tabCat = getCategoryByName("Tabungan")?.nama ?? "Lainnya";
       const tx = addTx({

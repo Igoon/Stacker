@@ -300,9 +300,16 @@ let budgetNoticeShown = false;
 let upcomingNoticeShown = false;
 
 function snoozeBackup(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return isoLocal(d);
+  return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
+function snoozeActive(v: string | null): boolean {
+  if (!v) return false;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    return new Date(v + "T00:00:00").getTime() > Date.now();
+  }
+  const t = Date.parse(v);
+  return Number.isFinite(t) && t > Date.now();
 }
 
 function state() {
@@ -381,7 +388,7 @@ function state() {
   const lastBackupStamp = getSetting("last_backup_stamp");
   const txSinceBackup = lastBackup ? countTxSince(lastBackupStamp || lastBackup) : n;
   const snoozeUntil = getSetting("backup_snooze_until");
-  const snoozed = !!snoozeUntil && snoozeUntil >= isoLocal();
+  const snoozed = snoozeActive(snoozeUntil);
   if (n > 0 && !backupNoticeShown && !snoozed) {
     if (!lastBackup) {
       notices.push(

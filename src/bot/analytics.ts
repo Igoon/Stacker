@@ -283,6 +283,12 @@ export function computeHealth(periodArg = ""): Health {
     saldoRef = saldo();
   }
   const hasBase = baseExpense > 0;
+  // Jika Dana Darurat aktif, skor buffer memakai dana yang benar-benar
+  // disisihkan, bukan seluruh saldo akun (agar tidak 100 saat goal Rp0).
+  if (isCurrent) {
+    const em = emergencyFund();
+    if (em.active) saldoRef = em.terkumpul;
+  }
   const months = hasBase ? saldoRef / baseExpense : 0;
   const bufferScore = hasBase ? clamp((months / 3) * 100) : saldoRef > 0 ? 50 : 0;
   const bufferDetail = hasBase ? `${months.toFixed(1)}× biaya bulanan` : "belum ada data biaya";

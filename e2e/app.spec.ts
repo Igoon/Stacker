@@ -123,6 +123,20 @@ test("pengingat backup 'Nanti' tidak kembali setelah reload", async ({ page }) =
   ).toHaveCount(0);
 });
 
+test("pengingat backup muncul setelah tunda kedaluwarsa", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "stacker-backup-snooze",
+      new Date(Date.now() - 60_000).toISOString()
+    );
+  });
+  await boot(page);
+  await chat(page, "kopi 10rb");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Belum pernah backup" })
+  ).toHaveCount(1);
+});
+
 test("bantuan dipecah per seksi agar mudah dibaca", async ({ page }) => {
   await boot(page);
   await chat(page, "help");
@@ -1145,6 +1159,52 @@ test("dana darurat: aktif, isi, dan tampil di Ringkasan", async ({ page }) => {
   await page.locator("#openDash").click();
   await expect(page.locator("#dashBody")).toContainText("Dana darurat");
   await expect(page.locator("#dashBody")).toContainText("Cakupan: 2,0 bulan");
+});
+
+test("dana darurat: goal lama tidak tertimpa & validasi target", async ({ page }) => {
+  await boot(page);
+  await chat(page, "target Dana Darurat 10jt");
+  await chat(page, "darurat aktif");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "dipertahankan" }).last()
+  ).toBeVisible();
+  await chat(page, "darurat");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dana darurat:" }).last()
+  ).toContainText("Rp10.000.000");
+
+  await chat(page, "darurat target 0");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Bulan harus 1-24" }).last()
+  ).toBeVisible();
+  await chat(page, "darurat");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dana darurat:" }).last()
+  ).toContainText("Rp10.000.000");
+
+  // Target Rp0 tidak boleh diklaim "tercapai".
+  await chat(page, "target hapus Dana Darurat");
+  await chat(page, "darurat aktif");
+  await chat(page, "target isi Dana Darurat 50rb");
+  const lastStatus = page.locator("#chat .bubble").filter({ hasText: "Target Dana Darurat:" }).last();
+  await expect(lastStatus).toContainText("target belum diatur");
+  await expect(lastStatus).not.toContainText("tercapai");
+});
+
+test("dana darurat: tombol dashboard punya jejak chat", async ({ page }) => {
+  await boot(page);
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Belum diatur");
+  await page.locator("#dashBody").getByRole("button", { name: "Aktifkan" }).click();
+  await expect(page.locator("#chat .bubble").filter({ hasText: /^darurat aktif$/ })).toHaveCount(1);
+  await expect(page.locator("#dashBody")).toContainText("Cakupan:");
+
+  await page.locator("#dashBody").getByRole("button", { name: "Isi", exact: true }).click();
+  await promptSubmit(page, "250rb");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: /^target isi Dana Darurat 250rb$/ })
+  ).toHaveCount(1);
 });
 
 test("Ringkasan: alokasi 50/30/20 tampil", async ({ page }) => {

@@ -560,24 +560,28 @@ function showToast(msg: string): void {
 // Tunda pengingat backup juga dicerminkan ke localStorage (tulis sinkron) agar
 // tahan reload walau pesan snooze ke worker belum sempat menulis ke DB.
 const BACKUP_SNOOZE_KEY = "stacker-backup-snooze";
-function isoAfterDays(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
+function snoozeValueActive(v: string): boolean {
+  if (!v) return false;
+  // Nilai lama berupa tanggal (YYYY-MM-DD) kedaluwarsa saat hari itu mulai.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    return new Date(v + "T00:00:00").getTime() > Date.now();
+  }
+  const t = Date.parse(v);
+  return Number.isFinite(t) && t > Date.now();
 }
 function backupSnoozed(): boolean {
   try {
-    const until = localStorage.getItem(BACKUP_SNOOZE_KEY) ?? "";
-    return !!until && until >= todayStr();
+    return snoozeValueActive(localStorage.getItem(BACKUP_SNOOZE_KEY) ?? "");
   } catch {
     return false;
   }
 }
 function setBackupSnooze(days: number): void {
   try {
-    localStorage.setItem(BACKUP_SNOOZE_KEY, isoAfterDays(days));
+    // Simpan timestamp presisi agar tunda 3 hari benar-benar kedaluwarsa
+    // setelah 72 jam (bukan tergantung tanggal kalender).
+    const until = new Date(Date.now() + days * 86_400_000);
+    localStorage.setItem(BACKUP_SNOOZE_KEY, until.toISOString());
   } catch {
     // localStorage bisa diblokir; worker tetap menyimpan setting DB.
   }
@@ -3200,6 +3204,20 @@ async function runCmd(text: string): Promise<Reply & Record<string, unknown>> {
   return res;
 }
 
+// Seperti runCmd, tapi menampilkan perintah + balasan di chat supaya aksi dari
+// tombol (mis. isi dana darurat) punya jejak audit di riwayat.
+async function runVisibleCmd(text: string): Promise<Reply & Record<string, unknown>> {
+  addBubble(text, "me");
+  const res = await call({ type: "chat", text });
+  if (res.ok) {
+    addBubble(res.text ?? "", "bot", res.txs, res.file, res.svg, res.pre);
+  } else {
+    addBubble("Error: " + (res.error ?? "tidak diketahui"), "bot");
+  }
+  void refresh();
+  return res;
+}
+
 function populateCatIcons(): void {
   if (catIkonEl.options.length) return;
   const none = document.createElement("option");
@@ -3599,7 +3617,7 @@ async function renderDash(): Promise<void> {
       const btn = document.createElement("button");
       btn.textContent = "Aktifkan";
       btn.onclick = async () => {
-        const res = await runCmd("darurat aktif");
+        const res = await runVisibleCmd("darurat aktif");
         showToast(res.text || "Dana darurat aktif.");
         await renderDash();
       };
@@ -3611,10 +3629,10 @@ async function renderDash(): Promise<void> {
           : "butuh data";
       nm.textContent = `Cakupan: ${cov}`;
       badge.textContent = `target ${Number(em.months ?? 6)} bln`;
+      const emTarget = Number(em.target ?? 0);
+      const targetTxt = emTarget > 0 ? mask(fmtRp(emTarget)) : "target belum dihitung";
       info.textContent =
-        `Terkumpul ${mask(fmtRp(Number(em.terkumpul ?? 0)))} / ${mask(
-          fmtRp(Number(em.target ?? 0))
-        )}\n` +
+        `Terkumpul ${mask(fmtRp(Number(em.terkumpul ?? 0)))} / ${targetTxt}\n` +
         `Rata-rata ${mask(fmtRp(Number(em.avgMonthly ?? 0)))}/bln · ${Number(
           em.sampleMonths ?? 0
         )} bulan data`;
@@ -3629,7 +3647,9 @@ async function renderDash(): Promise<void> {
           validate: (v) => (!v.value ? "Nominal wajib diisi." : null),
         });
         if (!ans) return;
-        const res = await runCmd(`target isi ${String(em.name ?? "Dana Darurat")} ${ans.value}`);
+        const res = await runVisibleCmd(
+          `target isi ${String(em.name ?? "Dana Darurat")} ${ans.value}`
+        );
         showToast(res.text || "Dana darurat diisi.");
         await renderDash();
       };
@@ -3647,7 +3667,7 @@ async function renderDash(): Promise<void> {
           },
         });
         if (!ans) return;
-        const res = await runCmd(`darurat target ${ans.value}`);
+        const res = await runVisibleCmd(`darurat target ${ans.value}`);
         showToast(res.text || "Target dana darurat diperbarui.");
         await renderDash();
       };
