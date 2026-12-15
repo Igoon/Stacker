@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.32]
+- **Skor arus kas pakai pemasukan rutin (analytics.ts)**: THR/bonus di luar skor & disebut di detail; jika belum ada pemasukan rutin, pakai total dengan catatan.
+- **Laporan tahunan rutin vs THR/Bonus (analytics.ts, bot.ts, main.ts)**: field windfall & masukRutin; kartu tahunan Pemasukan Rutin + THR/Bonus; perintah ikut menampilkan.
+- **Tes**: smoke & e2e skor arus kas tidak berubah oleh THR + kartu laporan tahunan. Tanpa perubahan data.
+
 ## [2.52.31]
 - **Proyeksi net rutin (analytics.ts, main.ts)**: THR/bonus tidak lagi masuk proyeksi bulanan; kartu jadi "Proyeksi net rutin"; total Masuk tetap aktual.
 - **Alokasi 50/30/20 pakai pemasukan rutin (analytics.ts, bot.ts, main.ts)**: target & persentase dari pemasukan rutin; THR/bonus terpisah di luar alokasi; fallback ke total bila rutin nol.

@@ -4393,6 +4393,8 @@ async function renderAnnualReport(): Promise<void> {
   const rep = r.report as {
     year: number;
     masuk: number;
+    windfall?: number;
+    masukRutin?: number;
     keluar: number;
     net: number;
     masaDepan: number;
@@ -4439,6 +4441,8 @@ async function renderAnnualReport(): Promise<void> {
   cards.className = "dash-cards";
   cards.append(
     card(`Total Pemasukan${pctBadge(rep.masukPct)}`, fmtRp(rep.masuk), true),
+    card("Pemasukan Rutin", fmtRp(Number(rep.masukRutin ?? rep.masuk))),
+    card("THR/Bonus", fmtRp(Number(rep.windfall ?? 0))),
     card(`Total Pengeluaran${pctBadge(rep.keluarPct)}`, fmtRp(rep.keluar), true),
     card("Arus Bersih (Net)", signed(rep.net)),
     card("Masa Depan (Tabungan)", fmtRp(rep.masaDepan)),

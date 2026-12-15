@@ -291,6 +291,17 @@ export function computeHealth(periodArg = ""): Health {
   const livingExpenses = rows
     .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
     .reduce((a, b) => a + b.total, 0);
+  // THR/bonus tidak dipakai sebagai dasar arus kas rutin; bila tidak ada
+  // pemasukan rutin sama sekali, pakai total (dengan catatan di detail).
+  const windfall = rows
+    .filter((r) => r.tipe === "masuk" && isWindfallCategory(r.kategori))
+    .reduce((a, b) => a + b.total, 0);
+  const routineIncome = Math.max(0, income - windfall);
+  const cashflowBase = routineIncome > 0 ? routineIncome : income;
+  const usesWindfallBase = routineIncome <= 0 && windfall > 0;
+  const flowBaseName = usesWindfallBase
+    ? "pemasukan total (termasuk THR/bonus)"
+    : "pemasukan rutin";
   const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
   const cur = parsePeriod("");
 
@@ -325,22 +336,32 @@ export function computeHealth(periodArg = ""): Health {
   const adjust = (s: number) => clamp(50 + (s - 50) * confidence);
   const goals = listGoals();
 
-  // 1) Arus kas bersih (35%). Komponen aktif jika ada pemasukan/pengeluaran hidup.
-  const cashflowActive = income > 0 || livingExpenses > 0;
-  const net = income - livingExpenses;
-  const rate = income > 0 ? net / income : 0;
+  // 1) Arus kas bersih (35%). Dasar = pemasukan rutin (tanpa THR/bonus).
+  const cashflowActive = cashflowBase > 0 || livingExpenses > 0;
+  const net = cashflowBase - livingExpenses;
+  const rate = cashflowBase > 0 ? net / cashflowBase : 0;
   const ratePct = Math.round(Math.abs(rate) * 100);
   const cashflowScore = !cashflowActive
     ? 0
-    : income > 0
+    : cashflowBase > 0
       ? clamp((rate / 0.3) * 100)
       : 0;
-  const flowWord = income > 0 ? (rate > 0 ? "Surplus" : rate < 0 ? "Defisit" : "Impas") : "Tanpa pemasukan";
-  const cashflowStatus = !cashflowActive ? "Belum ada aktivitas" : flowWord === "Tanpa pemasukan" ? flowWord : `${flowWord} ${ratePct}%`;
+  const flowWord =
+    cashflowBase > 0 ? (rate > 0 ? "Surplus" : rate < 0 ? "Defisit" : "Impas") : "Tanpa pemasukan";
+  const cashflowStatus = !cashflowActive
+    ? "Belum ada aktivitas"
+    : flowWord === "Tanpa pemasukan"
+      ? flowWord
+      : `${flowWord} ${ratePct}%`;
   const cashflowDetail = !cashflowActive
     ? "Belum ada pemasukan/pengeluaran di periode ini."
-    : income > 0
-      ? `net ${net < 0 ? "-" : ""}${rupiah(Math.abs(net))} (${rate === 0 ? "impas" : `${ratePct}% ${flowWord.toLowerCase()} dari pemasukan`})`
+    : cashflowBase > 0
+      ? `net ${net < 0 ? "-" : ""}${rupiah(Math.abs(net))} (${
+          rate === 0 ? "impas" : `${ratePct}% ${flowWord.toLowerCase()} dari ${flowBaseName}`
+        })` +
+        (!usesWindfallBase && windfall > 0
+          ? ` · THR/bonus ${rupiah(windfall)} di luar skor`
+          : "")
       : `pengeluaran ${rupiah(livingExpenses)} tanpa pemasukan`;
 
   // 2) Kepatuhan anggaran (25%). Tanpa anggaran aktif, komponen tidak dinilai.
@@ -504,11 +525,11 @@ export function computeHealth(periodArg = ""): Health {
     summary = "Belum ada aktivitas bulan ini; komponen kosong tidak dinilai.";
   } else if (cashflowScore < 60) {
     summary =
-      income <= 0
+      cashflowBase <= 0
         ? "Ada pengeluaran tanpa pemasukan bulan ini."
         : net < 0
           ? `Pengeluaran melebihi pemasukan (${ratePct}%).`
-          : `Arus kas masih tipis (surplus ${ratePct}% dari pemasukan).`;
+          : `Arus kas masih tipis (surplus ${ratePct}% dari pemasukan rutin).`;
   } else if (debtActive && debtScore < 60) {
     summary =
       utang > 0 && income <= 0
@@ -880,6 +901,8 @@ export interface AnnualMonthRow {
 export interface AnnualReport {
   year: number;
   masuk: number;
+  windfall: number;
+  masukRutin: number;
   keluar: number;
   net: number;
   masaDepan: number;
@@ -919,6 +942,10 @@ export function annualReport(yearArg?: number): AnnualReport {
     .sort((a, b) => b.total - a.total);
 
   const masuk = masukCats.reduce((a, b) => a + b.total, 0);
+  const windfall = masukCats
+    .filter((c) => isWindfallCategory(c.kategori))
+    .reduce((a, b) => a + b.total, 0);
+  const masukRutin = masuk - windfall;
   const keluar = keluarCats.reduce((a, b) => a + b.total, 0);
   const masaDepan = keluarCats
     .filter((c) => catGroup(c.kategori, groupMap) === "savings")
@@ -954,6 +981,8 @@ export function annualReport(yearArg?: number): AnnualReport {
   return {
     year,
     masuk,
+    windfall,
+    masukRutin,
     keluar,
     net: masuk - keluar,
     masaDepan,

@@ -1628,6 +1628,50 @@ test("Ringkasan: alokasi 50/30/20 tampil", async ({ page }) => {
   await page.locator("#dashBack").click();
 });
 
+test("Kesehatan: THR/bonus di luar skor arus kas rutin", async ({ page }) => {
+  await boot(page);
+  await chat(page, "gaji 10jt");
+  await chat(page, "makan 2jt");
+  await chat(page, "transport 500rb");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  const cash = page
+    .locator("#healthPillars .health-pillar-wrap")
+    .filter({ hasText: "Arus kas bersih" });
+  const before = await cash.locator(".health-pillar-status").innerText();
+  await page.locator("#dashBack").click();
+  await page.locator("#infoClose").click();
+  await chat(page, "thr 20jt");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  const cash2 = page
+    .locator("#healthPillars .health-pillar-wrap")
+    .filter({ hasText: "Arus kas bersih" });
+  await expect(cash2.locator(".health-pillar-status")).toHaveText(before);
+  await cash2.locator(".health-pillar").click();
+  await expect(cash2.locator(".health-pillar-detail")).toContainText("di luar skor");
+});
+
+test("Laporan tahunan: pemasukan rutin vs THR/Bonus", async ({ page }) => {
+  await boot(page);
+  await chat(page, "gaji 10jt");
+  await chat(page, "thr 5jt");
+  await chat(page, "makan 2jt");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await page.locator("#openAnnualBtn").click();
+  await expect(page.locator("#annualModal")).toBeVisible();
+  await expect(
+    page.locator("#annualPrintArea .dash-card").filter({ hasText: "Total Pemasukan" })
+  ).toContainText("Rp15.000.000");
+  await expect(
+    page.locator("#annualPrintArea .dash-card").filter({ hasText: "Pemasukan Rutin" })
+  ).toContainText("Rp10.000.000");
+  await expect(
+    page.locator("#annualPrintArea .dash-card").filter({ hasText: "THR/Bonus" })
+  ).toContainText("Rp5.000.000");
+});
+
 test("atribut hidden benar-benar menyembunyikan (baris idle tanpa PIN)", async ({ page }) => {
   await boot(page);
   await page.locator("#info").click();

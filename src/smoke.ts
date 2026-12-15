@@ -12,7 +12,7 @@ const mini = createMiniDb(sqlite3, oo1db as never);
 const { initDb } = await import("./db");
 initDb(mini);
 
-const { handleMessage, deleteTxWithUndo, importCsvWithUndo, importJsonWithUndo, aiEnabled, budgetOverview, dashboardData, undoLabel, redoLabel, detectSubscriptions, zakatCalc, zakatRecap } =
+const { handleMessage, deleteTxWithUndo, importCsvWithUndo, importJsonWithUndo, aiEnabled, budgetOverview, dashboardData, undoLabel, redoLabel, detectSubscriptions, zakatCalc, zakatRecap, annualReport } =
   await import("./bot");
 const dbmod = await import("./db");
 const { parseLocal } = await import("./parser");
@@ -1765,6 +1765,32 @@ await check("alokasi & proyeksi: THR/bonus di luar pemasukan rutin", async () =>
   assert(al.text.includes("THR/Bonus (di luar alokasi rutin)"), "perintah alokasi tampilkan THR/Bonus terpisah");
   assert(al.text.includes("Pemasukan rutin:"), "perintah alokasi pakai pemasukan rutin");
   assert(al.text.includes("Dasar alokasi:"), "perintah alokasi tampilkan dasar");
+});
+
+await check("skor arus kas: THR/bonus di luar pemasukan rutin", async () => {
+  const cf0 = dashboardData().health.factors.find((f) => f.key === "cashflow")!;
+  assert(cf0.active, "arus kas aktif");
+  assert(cf0.detail.includes("pemasukan rutin"), "detail sebut pemasukan rutin");
+  assert(cf0.detail.includes("di luar skor"), "detail sebut THR/bonus di luar skor");
+  await handleMessage("thr 25jt");
+  const cf1 = dashboardData().health.factors.find((f) => f.key === "cashflow")!;
+  assert.equal(cf1.score, cf0.score, "THR tidak mengubah skor arus kas");
+  assert.equal(cf1.status, cf0.status, "status arus kas tetap");
+  assert(cf1.detail.includes("di luar skor"), "detail tetap sebut THR/bonus");
+});
+
+await check("laporan tahunan: pemasukan rutin vs THR/bonus", async () => {
+  const y = new Date().getFullYear() - 1;
+  const b = annualReport(y);
+  await handleMessage(`${y}-07-10 gaji 1jt`);
+  await handleMessage(`${y}-07-15 thr 2jt`);
+  const a = annualReport(y);
+  assert.equal(a.masuk - b.masuk, 3_000_000, "total masuk +3jt");
+  assert.equal(a.masukRutin - b.masukRutin, 1_000_000, "rutin +1jt");
+  assert.equal(a.windfall - b.windfall, 2_000_000, "windfall +2jt");
+  assert.equal(a.masuk, a.masukRutin + a.windfall, "masuk = rutin + windfall");
+  const rr = await handleMessage(`laporan tahunan ${y}`);
+  assert(rr.text.includes("Rutin") && rr.text.includes("THR/Bonus"), "perintah sebut rutin & THR/Bonus");
 });
 
 console.log(`\n${pass} ok, ${fail} fail`);

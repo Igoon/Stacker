@@ -1306,6 +1306,8 @@ async function handleMessageInner(input: string): Promise<Reply> {
         text:
           `Laporan Tahunan ${rep.year} (tanpa transfer)\n\n` +
           `Masuk      : ${rupiah(rep.masuk)}${pctStr(rep.masukPct)}\n` +
+          `  Rutin    : ${rupiah(rep.masukRutin)}\n` +
+          `  THR/Bonus: ${rupiah(rep.windfall)}\n` +
           `Keluar     : ${rupiah(rep.keluar)}${pctStr(rep.keluarPct)}\n` +
           `Selisih    : ${rupiahSigned(rep.net)} (vs ${rep.prevYear}: ${rupiahSigned(rep.prevNet)})\n` +
           `Masa Depan : ${rupiah(rep.masaDepan)}\n` +
