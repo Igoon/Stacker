@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.30]
+- **Rekap zakat kosong konsisten (src/bot.ts)**: `zakat rekap <tahun>` selalu mencetak 12 baris Jan–Des `Rp0` termasuk saat belum ada transaksi; catatan "Belum ada transaksi" tetap menyertai.
+- **Tes**: smoke & e2e tahun kosong 12 baris Jan–Des `Rp0`; regresi rekap berdata tetap. Tanpa perubahan data.
+
 ## [2.52.29]
 - **Rekap zakat 12 bulan (main.ts, bot.ts, style.css)**: panel & perintah menampilkan Jan–Des; bulan kosong jadi baris `Rp0`, bukan dihilangkan.
 - **Regresi grafik 47% (smoke.ts)**: bar Tagihan 47% diuji 4 penuh + 1 setengah = 4,5 sel; catatan penguji 5 sel tidak sesuai kode.

@@ -2345,24 +2345,22 @@ ${latest.join("\n")}`,
         return { text: "Tahun harus 4 digit (2000-2100). Contoh: `zakat 2026`." };
       }
       const rec = zakatRecap(year);
-      const monthLines =
-        rec.count > 0
-          ? rec.months.map((m) => {
-              const parts: string[] = [];
-              if (m.zakat > 0) parts.push(`Zakat ${rupiah(m.zakat)}`);
-              if (m.sedekah > 0) parts.push(`Sedekah ${rupiah(m.sedekah)}`);
-              return `  ${m.label}: ${parts.length ? parts.join(" · ") : "Rp0"}`;
-            })
-          : [];
+      const monthLines = rec.months.map((m) => {
+        const parts: string[] = [];
+        if (m.zakat > 0) parts.push(`Zakat ${rupiah(m.zakat)}`);
+        if (m.sedekah > 0) parts.push(`Sedekah ${rupiah(m.sedekah)}`);
+        return `  ${m.label}: ${parts.length ? parts.join(" · ") : "Rp0"}`;
+      });
       return {
         text:
           `Rekap zakat & sedekah ${rec.year} (transaksi keluar berkategori Zakat/Sedekah)\n` +
           `Zakat   : ${rupiah(rec.totalZakat)} (${rec.zakatCount} transaksi)\n` +
           `Sedekah : ${rupiah(rec.totalSedekah)} (${rec.sedekahCount} transaksi)\n` +
           `Total   : ${rupiah(rec.total)} (${rec.count} transaksi)\n` +
-          (monthLines.length
-            ? `\nPer bulan:\n${monthLines.join("\n")}`
-            : "\nBelum ada transaksi Zakat/Sedekah tahun ini.") +
+          `\nPer bulan:\n${monthLines.join("\n")}` +
+          (rec.count === 0
+            ? "\n\nBelum ada transaksi keluar Zakat/Sedekah tahun ini."
+            : "") +
           "\n\nCatatan: transaksi lama yang masih berkategori Lainnya tidak dihitung otomatis.\n" +
           "Kalkulator: `zakat hitung 10jt` · Catat: `zakat 2,5jt`",
         pre: true,

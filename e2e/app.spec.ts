@@ -1366,6 +1366,21 @@ test("panel Zakat & rekap: ringkasan, tahun, kalkulator", async ({ page }) => {
   await expect(page.locator("#infoModal")).toBeVisible();
 });
 
+test("perintah zakat rekap tahun kosong tetap 12 baris Rp0", async ({ page }) => {
+  await boot(page);
+  const curYear = await page.evaluate(() => new Date().getFullYear());
+  await chat(page, `zakat rekap ${curYear - 2}`);
+  const bubble = page
+    .locator("#chat .bubble")
+    .filter({ hasText: `Rekap zakat & sedekah ${curYear - 2}` })
+    .last();
+  await expect(bubble).toContainText("Belum ada transaksi keluar Zakat/Sedekah tahun ini.");
+  const text = await bubble.innerText();
+  expect(
+    (text.match(/^  (Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des): Rp0$/gm) ?? []).length
+  ).toBe(12);
+});
+
 test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await boot(page);
   await chat(page, "gaji 5jt");

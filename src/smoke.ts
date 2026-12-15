@@ -1711,6 +1711,17 @@ await check("zakat: rekap tahunan & kalkulator 2,5%", async () => {
   const r2 = await handleMessage("zakat 2024");
   assert(r2.text.includes("Rekap zakat & sedekah 2024"), "zakat <tahun> = rekap");
 
+  // Tahun kosong: perintah tetap mencetak 12 baris Rp0 seperti panel.
+  const empty = await handleMessage("zakat rekap 2019");
+  assert(empty.text.includes("Rekap zakat & sedekah 2019"), "rekap tahun kosong");
+  assert(empty.text.includes("Belum ada transaksi keluar Zakat/Sedekah tahun ini."), "catatan kosong tetap ada");
+  assert.equal(
+    (empty.text.match(/^  (Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des): Rp0$/gm) ?? []).length,
+    12,
+    "tahun kosong tetap 12 baris Jan-Des Rp0"
+  );
+  assert(empty.text.indexOf("  Jan: Rp0") < empty.text.indexOf("  Des: Rp0"), "urutan Jan-Des");
+
   // zakat 2,5jt tetap transaksi (bukan perintah rekap)
   const ztx = await handleMessage("2024-06-01 zakat 1jt");
   assert.equal(last(ztx)?.kategori, "Zakat", "zakat bertanggal tetap tx");
