@@ -4553,23 +4553,23 @@ async function renderZakat(): Promise<void> {
   zakatSummaryEl.appendChild(cards);
 
   zakatListEl.replaceChildren();
-  const activeMonths = (rec.months ?? []).filter((m) => m.count > 0);
-  if (!activeMonths.length) {
+  const months = rec.months ?? [];
+  if (!months.length) {
     const p = document.createElement("p");
     p.className = "info-note";
     p.textContent = `Belum ada transaksi keluar Zakat/Sedekah pada ${zakatYear}.`;
     zakatListEl.appendChild(p);
   } else {
-    for (const m of activeMonths) {
+    for (const m of months) {
       const row = document.createElement("div");
-      row.className = "dr";
-      const a = document.createElement("span");
-      a.textContent = m.label;
-      const b = document.createElement("span");
       const parts: string[] = [];
       if (m.zakat > 0) parts.push(`Zakat ${fmtRp(m.zakat)}`);
       if (m.sedekah > 0) parts.push(`Sedekah ${fmtRp(m.sedekah)}`);
-      b.textContent = parts.join(" · ");
+      row.className = "dr" + (parts.length ? "" : " zero");
+      const a = document.createElement("span");
+      a.textContent = m.label;
+      const b = document.createElement("span");
+      b.textContent = parts.length ? parts.join(" · ") : "Rp0";
       row.append(a, b);
       zakatListEl.appendChild(row);
     }

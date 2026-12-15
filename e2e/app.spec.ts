@@ -1348,6 +1348,8 @@ test("panel Zakat & rekap: ringkasan, tahun, kalkulator", async ({ page }) => {
   await expect(page.locator("#zakatSummary")).toContainText("Rp2.500.000");
   await expect(page.locator("#zakatSummary")).toContainText("Rp500.000");
   await expect(page.locator("#zakatSummary")).toContainText("Rp3.000.000");
+  await expect(page.locator("#zakatList .dr")).toHaveCount(12);
+  await expect(page.locator("#zakatList")).toContainText("Rp0");
   await expect(page.locator("#zakatList")).toContainText("Zakat");
   await page.locator("#zakatBase").fill("10jt");
   await page.locator("#zakatCalcBtn").click();

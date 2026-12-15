@@ -1759,6 +1759,10 @@ footer button.ghost {
   margin-top: 6px;
 }
 
+.zakat-list .dr.zero {
+  color: var(--muted);
+}
+
 /* ---------- Panic Blur ---------- */
 .panic {
   position: fixed;

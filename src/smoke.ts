@@ -902,6 +902,26 @@ await check("grafik bar kategori mengikuti persentase total", async () => {
   assert(getLine("A").includes("50%"), "label persen A 50%");
   assert(getLine("B").includes("30%"), "label persen B 30%");
   assert(getLine("C").includes("20%"), "label persen C 20%");
+
+  // 47% = 9 setengah-sel = 4 penuh + 1 setengah (4,5 sel), bukan 5 penuh.
+  const out47 = buildGrafik({
+    label: "uji47",
+    masuk: 0,
+    keluar: 100,
+    keluarCats: [
+      { kategori: "Tagihan", total: 47 },
+      { kategori: "Lain", total: 53 },
+    ],
+    masukCats: [],
+    daily: [],
+  });
+  const line47 = out47.split("\n").find((l) => l.startsWith("Tagihan "))!;
+  assert(line47.includes("47%"), "label Tagihan 47%");
+  assert.equal(
+    line47.match(/[█▌░]{10}/)?.[0],
+    "████▌░░░░░",
+    "bar 47% = 4 penuh + 1 setengah (4,5 sel)"
+  );
 });
 
 await check("laporan paket: banding, arus kas, top, akun", async () => {
@@ -1677,6 +1697,7 @@ await check("zakat: rekap tahunan & kalkulator 2,5%", async () => {
   assert.equal(rec.totalSedekah, 500_000, "total sedekah keluar 2024");
   assert.equal(rec.total, 3_000_000, "total zakat+sedekah 2024");
   assert.equal(rec.count, 2, "2 transaksi keluar dihitung");
+  assert.equal(rec.months.length, 12, "12 bulan selalu dikembalikan");
   assert.equal(rec.months[2].label, "Mar", "label bulan Maret");
   assert.equal(rec.months[2].zakat, 2_500_000, "zakat Maret");
   assert.equal(rec.months[3].sedekah, 500_000, "sedekah April");
@@ -1685,6 +1706,8 @@ await check("zakat: rekap tahunan & kalkulator 2,5%", async () => {
   assert(rr.text.includes("Rekap zakat & sedekah 2024"), "rekap via perintah");
   assert(rr.text.includes("Rp2.500.000") && rr.text.includes("Rp500.000"), "nominal rekap tampil");
   assert(!rr.text.includes("Rp200.000"), "sedekah masuk tidak dihitung");
+  assert(rr.text.includes("Jan: Rp0"), "bulan kosong tampil sebagai baris Rp0");
+  assert(rr.text.includes("Des: Rp0"), "Desember kosong tetap tampil");
   const r2 = await handleMessage("zakat 2024");
   assert(r2.text.includes("Rekap zakat & sedekah 2024"), "zakat <tahun> = rekap");
 
