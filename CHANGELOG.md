@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.25]
+- **Kontras teks sekunder & badge (themes.ts, chart.ts, style.css)**: token muted diperkuat, label grafik diperjelas; diuji min 4,5:1 di permukaan utama.
+- **Warna semantik konsisten (main.ts, style.css)**: hijau = Masuk/Net positif/sehat, coral = Keluar/Net negatif/lewat batas, amber = Data Awal/Belum diatur.
+- **Overlay wallpaper kustom (index.html, main.ts)**: slider 35–75% (default 45%), nilai lama di-clamp, disimpan lokal; aktif hanya untuk gambar sendiri.
+- **Gerakan proporsional (style.css)**: panel/panic 150–220 ms, prefers-reduced-motion mematikan animasi, animasi baris berulang diringankan.
+- **Tes**: kontras token, slider overlay, warna semantik, dan reduced-motion. Tanpa perubahan data.
+
 ## [2.52.24]
 - **Gerbang Data Matang jujur (analytics.ts)**: wajib 1 bulan pengeluaran selesai; 15 transaksi bulan berjalan tetap Data Awal + checklist.
 - **Tanpa skor 100 dari data kosong**: utang tanpa catatan tidak dinilai 100; komponen kosong dikecualikan; Data Awal menarik skor 50% ke netral.

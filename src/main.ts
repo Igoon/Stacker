@@ -1933,7 +1933,11 @@ function readWall(): Wall {
     if (!raw) return { kind: "default" };
     const w = JSON.parse(raw) as Wall;
     if (w && w.kind === "image" && typeof w.image === "string") {
-      return { kind: "image", image: w.image, dim: Number(w.dim) || 0 };
+      const rawDim = Number(w.dim);
+      const dim = Number.isFinite(rawDim) && w.dim !== undefined
+        ? Math.min(0.75, Math.max(0.35, rawDim))
+        : 0.45;
+      return { kind: "image", image: w.image, dim };
     }
     if (w && w.kind === "preset" && WALL_PRESETS.some((p) => p.id === w.id)) {
       return { kind: "preset", id: w.id };
@@ -1979,6 +1983,11 @@ function syncWallControls(w: Wall): void {
   const dim = w.kind === "image" ? w.dim : 0.45;
   wallDim.value = String(Math.round(dim * 100));
   wallDimVal.textContent = `${Math.round(dim * 100)}%`;
+  wallDim.disabled = w.kind !== "image";
+  wallDim.title =
+    w.kind === "image"
+      ? "Atur kegelapan overlay wallpaper kustom (35–75%)"
+      : "Pilih gambar sendiri untuk mengatur overlay";
   const themeLabel = document.getElementById("wallThemeLabel");
   if (themeLabel) {
     const visual = themeById(currentTheme).label;
@@ -2121,7 +2130,7 @@ document.getElementById("wallReset")!.onclick = () => {
 };
 
 wallDim.addEventListener("input", () => {
-  const dim = Number(wallDim.value) / 100;
+  const dim = Math.min(0.75, Math.max(0.35, Number(wallDim.value) / 100));
   wallDimVal.textContent = `${Math.round(dim * 100)}%`;
   if (currentWall.kind === "image") {
     currentWall = { kind: "image", image: currentWall.image, dim };
@@ -2170,7 +2179,7 @@ wallFile.addEventListener("change", async () => {
       wallFile.value = "";
       return;
     }
-    const dim = Number(wallDim.value) / 100;
+    const dim = Math.min(0.75, Math.max(0.35, Number(wallDim.value) / 100));
     currentWall = { kind: "image", image, dim };
     applyWall(currentWall);
     if (!saveWall(currentWall)) {
@@ -3683,9 +3692,9 @@ async function renderDash(): Promise<void> {
   dashPeriodLabel.textContent = String(r.label ?? dashYm);
   dashNextBtn.disabled = dashYm >= currentYm();
   dashBodyEl.replaceChildren();
-  const card = (k: string, v: string, wide = false): HTMLElement => {
+  const card = (k: string, v: string, wide = false, sem = ""): HTMLElement => {
     const d = document.createElement("div");
-    d.className = "dash-card" + (wide ? " wide" : "");
+    d.className = "dash-card" + (wide ? " wide" : "") + (sem ? " " + sem : "");
     const kk = document.createElement("div");
     kk.className = "k";
     kk.textContent = k;
@@ -3751,18 +3760,24 @@ async function renderDash(): Promise<void> {
   const piutang = Number(r.piutang ?? 0);
   const projNet = Number(r.projNet ?? 0);
   const avg3Net = Number(r.avg3Net ?? 0);
-  const netWorthCard = card("Net worth", mask(signed(netWorth)), true);
+  const netWorthCard = card(
+    "Net worth",
+    mask(signed(netWorth)),
+    true,
+    netWorth > 0 ? "sem-in" : netWorth < 0 ? "sem-out" : ""
+  );
   if (hideSaldo) makeMaskToggle(netWorthCard, "Net worth");
+  const signSem = (n: number): string => (n > 0 ? "sem-in" : n < 0 ? "sem-out" : "");
   cards.append(
     saldoCard,
     netWorthCard,
-    card(`Masuk · ${String(r.label ?? "")}`, fmtRp(Number(r.masuk ?? 0))),
-    card("Keluar", fmtRp(Number(r.keluar ?? 0))),
-    card("Net", signed(net), true),
+    card(`Masuk · ${String(r.label ?? "")}`, fmtRp(Number(r.masuk ?? 0)), false, "sem-in"),
+    card("Keluar", fmtRp(Number(r.keluar ?? 0)), false, "sem-out"),
+    card("Net", signed(net), true, signSem(net)),
     card("Utang", fmtRp(utang)),
     card("Piutang", fmtRp(piutang)),
-    card("Proyeksi net bulan", signed(projNet), true),
-    card("Rata-rata net 3 bln", signed(avg3Net), true),
+    card("Proyeksi net bulan", signed(projNet), true, signSem(projNet)),
+    card("Rata-rata net 3 bln", signed(avg3Net), true, signSem(avg3Net)),
     card(
       `Hari ini · ${todayCount} transaksi`,
       "-" + fmtRp(todayKeluar) + (todayMasuk > 0 ? ` · +${fmtRp(todayMasuk)}` : ""),
@@ -4026,7 +4041,11 @@ async function renderDash(): Promise<void> {
       name.textContent = f.label;
       const st = document.createElement("span");
       st.className = "health-pillar-status";
-      st.textContent = f.status ?? (active ? `${Math.round(Number(f.score))}/100` : "Belum diatur");
+      const statusText = f.status ?? (active ? `${Math.round(Number(f.score))}/100` : "Belum diatur");
+      if (/^(Belum diatur|Butuh data bulan selesai)$/.test(statusText)) {
+        st.classList.add("warn");
+      }
+      st.textContent = statusText;
       head.append(name, st);
       const bar = document.createElement("div");
       bar.className = "health-pillar-bar";

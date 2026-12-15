@@ -588,6 +588,96 @@ test("ganti tema tidak menghapus wallpaper kustom", async ({ page }) => {
   expect(bg).toContain("url(");
 });
 
+test("wallpaper kustom: overlay 35–75% & bertahan setelah reload", async ({ page }) => {
+  await boot(page);
+  await page.locator("#info").click();
+  await page.locator("#openWall").click();
+  await expect(page.locator("#wallDim")).toBeDisabled();
+  await expect(page.locator("#wallDim")).toHaveAttribute("min", "35");
+  await expect(page.locator("#wallDim")).toHaveAttribute("max", "75");
+
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0kAAAAASUVORK5CYII=",
+    "base64"
+  );
+  await page.locator("#wallFile").setInputFiles({
+    name: "wall.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("stacker-wallpaper")))
+    .toContain('"kind":"image"');
+  await expect(page.locator("#wallDim")).toBeEnabled();
+
+  await page.locator("#wallDim").evaluate((el: HTMLInputElement) => {
+    el.value = "70";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#wallDimVal")).toHaveText("70%");
+  const bg = await page.evaluate(
+    () => (document.getElementById("chat") as HTMLElement).style.backgroundImage
+  );
+  expect(bg).toContain("rgba(0, 0, 0, 0.7)");
+  const stored = (await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("stacker-wallpaper") || "{}")
+  )) as { dim?: number };
+  expect(stored.dim).toBeCloseTo(0.7, 5);
+
+  await page.locator("#wallClose").click();
+  await page.reload();
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await page.locator("#info").click();
+  await page.locator("#openWall").click();
+  await expect(page.locator("#wallDim")).toBeEnabled();
+  await expect(page.locator("#wallDimVal")).toHaveText("70%");
+  const bg2 = await page.evaluate(
+    () => (document.getElementById("chat") as HTMLElement).style.backgroundImage
+  );
+  expect(bg2).toContain("rgba(0, 0, 0, 0.7)");
+});
+
+test("warna semantik & status Belum diatur kuning", async ({ page }) => {
+  await boot(page);
+  await chat(page, "gaji 10jt");
+  await chat(page, "makan 2jt");
+  await chat(page, "transport 500rb");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody .dash-card.sem-in").filter({ hasText: "Masuk" })).toBeVisible();
+  await expect(page.locator("#dashBody .dash-card.sem-out").filter({ hasText: "Keluar" })).toBeVisible();
+  await expect(page.locator("#healthBadge")).toHaveClass(/early/);
+  const budgetPillar = page
+    .locator("#healthPillars .health-pillar-wrap")
+    .filter({ hasText: "Kepatuhan anggaran" });
+  await expect(budgetPillar.locator(".health-pillar-status")).toHaveClass(/warn/);
+});
+
+test("prefers-reduced-motion: animasi & transisi dinonaktifkan", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await boot(page);
+  const res = await page.evaluate(() => {
+    const row = document.createElement("div");
+    row.className = "row";
+    document.getElementById("chat")!.appendChild(row);
+    const btn = document.getElementById("quickMoreBtn")!;
+    const modal = document.getElementById("infoModal")!;
+    const csRow = getComputedStyle(row);
+    const csBtn = getComputedStyle(btn);
+    const csModal = getComputedStyle(modal.querySelector(".modal-box")!);
+    return {
+      rowAnim: csRow.animationName,
+      modalAnim: csModal.animationName,
+      btnTransition: csBtn.transitionDuration,
+    };
+  });
+  expect(res.rowAnim).toBe("none");
+  expect(res.modalAnim).toBe("none");
+  const trans = res.btnTransition.split(",")[0].trim();
+  const ms = trans.endsWith("ms") ? parseFloat(trans) : parseFloat(trans) * 1000;
+  expect(ms).toBeLessThan(1);
+});
+
 test("saldo tersamar default & ketuk untuk lihat", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });

@@ -202,7 +202,7 @@ export function buildDonutSvg(cats: CatAgg[], opts: DonutOpts = {}): string {
       `<text x="${c}" y="${c - 4}" text-anchor="middle" font-size="${Math.round(size * 0.13)}" font-weight="700" fill="currentColor">${escXml(shortRp(total))}</text>`
     );
     parts.push(
-      `<text x="${c}" y="${c + Math.round(size * 0.09)}" text-anchor="middle" font-size="${Math.round(size * 0.082)}" fill="currentColor" opacity=".7">${escXml(opts.centerLabel ?? "total")}</text>`
+      `<text x="${c}" y="${c + Math.round(size * 0.09)}" text-anchor="middle" font-size="${Math.round(size * 0.082)}" fill="currentColor" opacity=".9">${escXml(opts.centerLabel ?? "total")}</text>`
     );
   }
   parts.push("</svg>");
@@ -240,7 +240,7 @@ export function buildTrendSvg(months: TrendMonth[]): string {
       `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(134,150,160,.22)" stroke-width="1"/>`
     );
     parts.push(
-      `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity=".65">${escXml(shortRp(val))}</text>`
+      `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">${escXml(shortRp(val))}</text>`
     );
   }
 
@@ -259,12 +259,12 @@ export function buildTrendSvg(months: TrendMonth[]): string {
       `<rect x="${x2.toFixed(1)}" y="${(padT + plotH - hKeluar).toFixed(1)}" width="${bw.toFixed(1)}" height="${hKeluar.toFixed(1)}" rx="2" fill="${PALETTE[2]}"/>`
     );
     parts.push(
-      `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".75">${escXml(m.label)}</text>`
+      `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".95">${escXml(m.label)}</text>`
     );
   });
 
   parts.push(
-    `<g font-size="9" fill="currentColor" opacity=".8">` +
+    `<g font-size="10" fill="currentColor" opacity=".95">` +
       `<rect x="${padL}" y="${H - 30}" width="7" height="7" rx="1.5" fill="${PALETTE[0]}"/>` +
       `<text x="${padL + 11}" y="${H - 23}">masuk</text>` +
       `<rect x="${padL + 55}" y="${H - 30}" width="7" height="7" rx="1.5" fill="${PALETTE[2]}"/>` +

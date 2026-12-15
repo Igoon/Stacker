@@ -1102,6 +1102,10 @@ await check("tema: token lengkap & kontras WCAG AA", async () => {
     const pairs: Array<[string, string, string]> = [
       ["--text", "--bg", "text/bg"],
       ["--muted", "--bg", "muted/bg"],
+      ["--muted", "--surface-2", "muted/surface-2"],
+      ["--muted", "--surface-3", "muted/surface-3"],
+      ["--accent", "--surface-2", "accent/surface-2"],
+      ["--danger", "--surface-2", "danger/surface-2"],
       ["--on-accent", "--accent", "on-accent/accent"],
       ["--bubble-out-text", "--bubble-out", "bubble-out"],
       ["--danger-text", "--bg", "danger-text/bg"],
