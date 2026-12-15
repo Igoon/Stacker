@@ -2284,14 +2284,25 @@ ${latest.join("\n")}`,
       };
     }
     const lines = h.factors.map((f) =>
-      f.active ? `  ${f.label}: ${f.score}/100 (${f.detail})` : `  ${f.label}: ${f.status} (tidak dinilai)`
+      f.active
+        ? `  ${f.label}: ${f.score}/100 [bobot efektif ${String(f.effectiveWeight).replace(".", ",")}%] (${f.detail})`
+        : `  ${f.label}: ${f.status} (tidak dinilai)`
     );
     const head =
       h.readiness === "early"
         ? `Skor awal (estimasi) · ${h.period}: ${h.score}/100 — ${h.tier} [${h.badge}]`
         : `Skor kesehatan finansial · ${h.period}: ${h.score}/100 — ${h.tier}`;
+    const footer =
+      `\nBobot aktif: ${h.activeWeight}% (dinormalisasi ke 100%)` +
+      (h.readiness === "early" ? " · skor awal ditarik 50% ke netral" : "");
     return {
-      text: head + "\n" + lines.join("\n") + `\n\nLangkah berikutnya: ${h.tip}`,
+      text:
+        head +
+        "\n" +
+        lines.join("\n") +
+        "\n" +
+        footer +
+        `\n\nLangkah berikutnya: ${h.tip}`,
       pre: true,
     };
   }

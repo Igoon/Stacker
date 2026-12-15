@@ -59,12 +59,14 @@ await check("kesehatan: menunggu data saat kosong & ambang kesiapan", async () =
   assert(r.text.includes("Menunggu Data"), "perintah skor menampilkan Menunggu Data");
   assert(!r.text.includes("/100"), "tidak ada angka /100 saat data belum cukup");
 
-  assert.equal(healthReadiness(0, 0, true, true), "empty");
-  assert.equal(healthReadiness(2, 2, true, true), "empty");
-  assert.equal(healthReadiness(3, 1, true, true), "early");
-  assert.equal(healthReadiness(15, 1, true, true), "mature");
-  assert.equal(healthReadiness(3, 2, true, true), "mature");
-  assert.equal(healthReadiness(15, 2, false, true), "empty");
+  assert.equal(healthReadiness(0, 0, 0, true, true), "empty");
+  assert.equal(healthReadiness(2, 2, 0, true, true), "empty");
+  assert.equal(healthReadiness(3, 1, 0, true, true), "early");
+  assert.equal(healthReadiness(15, 1, 0, true, true), "early");
+  assert.equal(healthReadiness(3, 2, 0, true, true), "early");
+  assert.equal(healthReadiness(15, 2, 0, false, true), "empty");
+  assert.equal(healthReadiness(15, 1, 1, true, true), "mature");
+  assert.equal(healthReadiness(3, 2, 1, true, true), "mature");
 });
 
 await check("pendapatan gaji masuk ke BSI", async () => {
@@ -1249,9 +1251,18 @@ await check("skor kesehatan 0-100 & faktor", async () => {
   const active = h.factors.filter((f) => f.active);
   assert(active.length > 0, "ada komponen aktif");
   assert(active.every((f) => f.weight > 0), "komponen aktif punya bobot");
+  const effSum = active.reduce((a, f) => a + f.effectiveWeight, 0);
+  assert(Math.abs(effSum - 100) < 0.5, "bobot efektif komponen aktif berjumlah 100%");
   const wsum = active.reduce((a, f) => a + f.weight, 0);
   const expected = Math.round(active.reduce((a, f) => a + f.score * f.weight, 0) / wsum);
   assert.equal(h.score, expected, "skor = rata-rata berbobot komponen aktif (redistribusi)");
+  assert.equal(h.activeWeight, wsum, "total bobot aktif dilaporkan");
+  const debt = h.factors.find((f) => f.key === "debt")!;
+  if (!debt.active) {
+    assert.equal(debt.score, 0, "tanpa utang tidak diberi skor 100");
+    assert.equal(debt.weight, 0, "tanpa utang tidak dinilai");
+    assert.equal(debt.effectiveWeight, 0, "tanpa utang tanpa bobot efektif");
+  }
   const r = await handleMessage("skor");
   assert(r.text.includes("/100"), "perintah skor jalan");
   assert(!r.text.includes("Cukup"), "label lama Cukup tidak dipakai lagi");

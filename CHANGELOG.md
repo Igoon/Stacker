@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.24]
+- **Gerbang Data Matang jujur (analytics.ts)**: wajib 1 bulan pengeluaran selesai; 15 transaksi bulan berjalan tetap Data Awal + checklist.
+- **Tanpa skor 100 dari data kosong**: utang tanpa catatan tidak dinilai 100; komponen kosong dikecualikan; Data Awal menarik skor 50% ke netral.
+- **Cakupan cadangan satu sumber (analytics.ts)**: memakai emergencyFund().coverage; jika modul darurat belum bisa hitung, kartu bilang butuh data bulan selesai.
+- **Bobot efektif transparan (main.ts, bot.ts)**: tiap pilar menampilkan bobot efektif (total 100%) + total bobot aktif; perintah skor ikut.
+- **Tes**: regresi gerbang bulan selesai, skor tidak 100, dan keselarasan cakupan cadangan. Tanpa perubahan data.
+
 ## [2.52.23]
 - **Skor adil saat data kosong (analytics.ts, main.ts)**: belum cukup data = Menunggu Data tanpa angka + checklist; Data Awal (estimasi) lalu Data Matang.
 - **Empat pilar berbobot**: Arus kas 35%, Anggaran 25%, Utang & piutang 20%, Cadangan & target 20%; bobot komponen kosong dialihkan proporsional.

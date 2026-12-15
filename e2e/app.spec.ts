@@ -1254,6 +1254,7 @@ test("Kesehatan finansial: menunggu data saat kosong", async ({ page }) => {
   await expect(page.locator("#healthChecklist")).toContainText("0/3");
   await expect(page.locator("#healthChecklist")).toContainText("Tambah akun");
   await expect(page.locator("#healthChecklist")).toContainText("Atur anggaran/target");
+  await expect(page.locator("#healthChecklist")).toContainText("Selesaikan 1 bulan pengeluaran");
   await expect(page.locator("#healthPillars .health-pillar")).toHaveCount(4);
   await expect(page.locator("#healthPillars")).toContainText("Arus kas bersih");
   await expect(page.locator("#healthPillars")).toContainText("Belum ada aktivitas");
@@ -1264,6 +1265,13 @@ test("Kesehatan finansial: menunggu data saat kosong", async ({ page }) => {
 
 test("Kesehatan finansial: Data Awal lalu Data Matang & pilar interaktif", async ({ page }) => {
   await boot(page);
+  const iso = (monthsAgo: number): string => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - monthsAgo, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  };
   await chat(page, "gaji 10jt");
   await chat(page, "makan 2jt");
   await chat(page, "transport 500rb");
@@ -1271,10 +1279,12 @@ test("Kesehatan finansial: Data Awal lalu Data Matang & pilar interaktif", async
   await page.locator("#openDash").click();
   await expect(page.locator("#healthBadge")).toHaveText("Data Awal");
   await expect(page.locator("#healthNote")).toContainText("Skor awal (estimasi)");
-  await expect(page.locator("#healthScore")).toHaveText(/^\d+$/);
+  await expect(page.locator("#healthScore")).toHaveText("75");
+  await expect(page.locator("#healthScore")).not.toHaveText("100");
   await expect(page.locator("#healthTier")).toHaveText(/Sangat Sehat|Sehat|Perlu Perhatian|Waspada/);
   await expect(page.locator("#healthSummary")).toContainText("dana darurat/target belum diatur");
-
+  await expect(page.locator("#healthChecklist")).toBeVisible();
+  await expect(page.locator("#healthChecklist")).toContainText("Selesaikan 1 bulan pengeluaran");
   const budgetPillar = page
     .locator("#healthPillars .health-pillar-wrap")
     .filter({ hasText: "Kepatuhan anggaran" });
@@ -1283,14 +1293,33 @@ test("Kesehatan finansial: Data Awal lalu Data Matang & pilar interaktif", async
   await expect(budgetPillar.locator(".health-pillar-detail")).toBeVisible();
   await expect(budgetPillar.locator(".health-pillar-detail")).toContainText("Tidak dinilai");
   await expect(budgetPillar.locator(".health-pillar-action")).toHaveText("Atur anggaran");
+  const cashPillar = page
+    .locator("#healthPillars .health-pillar-wrap")
+    .filter({ hasText: "Arus kas bersih" });
+  await cashPillar.locator(".health-pillar").click();
+  await expect(cashPillar.locator(".health-pillar-detail")).toContainText("Bobot efektif 100%");
+  await expect(
+    page.locator("#dashBody .hint").filter({ hasText: "Bobot efektif" })
+  ).toContainText("total bobot aktif (35%)");
 
   await page.locator("#dashBack").click();
   await page.locator("#infoClose").click();
   for (let i = 0; i < 12; i++) await chat(page, `kopi ${10 + i}rb`);
   await page.locator("#info").click();
   await page.locator("#openDash").click();
+  // 15 transaksi bulan berjalan belum cukup: belum ada bulan pengeluaran selesai.
+  await expect(page.locator("#healthBadge")).toHaveText("Data Awal");
+  await expect(page.locator("#healthScore")).not.toHaveText("100");
+  await expect(page.locator("#healthChecklist")).toContainText("Selesaikan 1 bulan pengeluaran");
+
+  await page.locator("#dashBack").click();
+  await page.locator("#infoClose").click();
+  await chat(page, `${iso(1)} makan 1jt`);
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
   await expect(page.locator("#healthBadge")).toHaveText("Data Matang");
   await expect(page.locator("#healthScore")).toHaveText(/^\d+$/);
+  await expect(page.locator("#healthChecklist")).toHaveCount(0);
 });
 
 test("dana darurat: aktif, isi, dan tampil di Ringkasan", async ({ page }) => {
@@ -1323,6 +1352,26 @@ test("dana darurat: aktif, isi, dan tampil di Ringkasan", async ({ page }) => {
   await page.locator("#openDash").click();
   await expect(page.locator("#dashBody")).toContainText("Dana darurat");
   await expect(page.locator("#dashBody")).toContainText("Cakupan: 2,0 bulan");
+  await expect(page.locator("#healthPillars")).toContainText("Cakupan 2,0 bln");
+});
+
+test("Kesehatan: cadangan tidak mengarang cakupan tanpa bulan selesai", async ({ page }) => {
+  await boot(page);
+  await chat(page, "makan 2jt");
+  await chat(page, "darurat aktif");
+  await chat(page, "darurat");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Dana darurat:" }).last()
+  ).toContainText("belum bisa dihitung");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  const buffer = page
+    .locator("#healthPillars .health-pillar-wrap")
+    .filter({ hasText: "Cadangan & target" });
+  await expect(buffer.locator(".health-pillar-status")).toHaveText("Butuh data bulan selesai");
+  await expect(page.locator("#healthCard")).not.toContainText("Cakupan 0");
+  await buffer.locator(".health-pillar").click();
+  await expect(buffer.locator(".health-pillar-detail")).toContainText("belum bisa dihitung");
 });
 
 test("dana darurat: goal lama tidak tertimpa & validasi target", async ({ page }) => {

@@ -3871,12 +3871,16 @@ async function renderDash(): Promise<void> {
     tip?: string;
     tipAction?: string;
     summary?: string;
+    activeWeight?: number;
+    completedLivingMonths?: number;
+    confidence?: number;
     checklist?: { label: string; done: boolean; hint?: string }[];
     factors?: {
       key?: string;
       label: string;
       score: number;
       weight: number;
+      effectiveWeight?: number;
       active?: boolean;
       status?: string;
       detail: string;
@@ -3908,6 +3912,10 @@ async function renderDash(): Promise<void> {
 
     const empty = health.readiness === "empty" || health.score == null;
     const score = empty ? 0 : Number(health.score);
+    const activeWeight = Number(
+      health.activeWeight ??
+        health.factors.reduce((a, f) => a + (Number(f.weight) || 0), 0)
+    );
     const color = empty
       ? "var(--border)"
       : score >= 80
@@ -3964,7 +3972,7 @@ async function renderDash(): Promise<void> {
       const note = document.createElement("div");
       note.className = "health-note";
       note.id = "healthNote";
-      note.textContent = "Skor awal (estimasi) · data masih terbatas";
+      note.textContent = "Skor awal (estimasi) · skor komponen ditarik 50% ke netral";
       meta.appendChild(note);
     }
     const summary = document.createElement("div");
@@ -3975,7 +3983,11 @@ async function renderDash(): Promise<void> {
     box.append(ring, meta);
     dashBodyEl.append(hHead, box);
 
-    if (empty && Array.isArray(health.checklist) && health.checklist.length > 0) {
+    if (
+      health.readiness !== "mature" &&
+      Array.isArray(health.checklist) &&
+      health.checklist.length > 0
+    ) {
       const list = document.createElement("div");
       list.className = "health-checklist";
       list.id = "healthChecklist";
@@ -4028,8 +4040,14 @@ async function renderDash(): Promise<void> {
       detail.className = "health-pillar-detail";
       detail.hidden = true;
       const info = document.createElement("div");
+      const eff =
+        typeof f.effectiveWeight === "number"
+          ? f.effectiveWeight
+          : activeWeight > 0
+            ? Math.round((Number(f.weight) / activeWeight) * 1000) / 10
+            : 0;
       info.textContent = active
-        ? `Bobot ${Number(f.weight)}% · skor ${Math.round(Number(f.score))}/100 · ${f.detail}`
+        ? `Bobot efektif ${String(eff).replace(".", ",")}% · skor ${Math.round(Number(f.score))}/100 · ${f.detail}`
         : `Tidak dinilai (bobot dialihkan) · ${f.detail}`;
       detail.appendChild(info);
       if (f.action) {
@@ -4077,7 +4095,9 @@ async function renderDash(): Promise<void> {
     const hNote = document.createElement("div");
     hNote.className = "hint";
     hNote.textContent =
-      "Komponen tanpa data tidak dinilai; bobotnya dialihkan proporsional ke komponen aktif.";
+      activeWeight > 0
+        ? `Bobot efektif = bobot komponen ÷ total bobot aktif (${activeWeight}%) × 100. Komponen tanpa data tidak dinilai.`
+        : "Komponen tanpa data tidak dinilai.";
     dashBodyEl.appendChild(hNote);
   }
 

@@ -13,7 +13,6 @@ import {
   ringkasRange,
   rupiah,
   saldo,
-  saldoAsOf,
   searchTx,
   type Budget,
   type Tx,
@@ -212,6 +211,7 @@ export interface HealthFactor {
   label: string;
   score: number;
   weight: number;
+  effectiveWeight: number;
   active: boolean;
   status: string;
   detail: string;
@@ -235,16 +235,20 @@ export interface Health {
   summary: string;
   checklist: HealthChecklistItem[];
   totalTx: number;
+  completedLivingMonths: number;
+  activeWeight: number;
+  confidence: number;
 }
 
 export function healthReadiness(
   totalTx: number,
   activeMonths: number,
+  completedLivingMonths: number,
   hasAccounts: boolean,
   hasCategories: boolean
 ): HealthReadiness {
   if (totalTx < 3 || !hasAccounts || !hasCategories) return "empty";
-  if (totalTx >= 15 || activeMonths >= 2) return "mature";
+  if (completedLivingMonths >= 1 && (totalTx >= 15 || activeMonths >= 2)) return "mature";
   return "early";
 }
 
@@ -268,13 +272,30 @@ export function computeHealth(periodArg = ""): Health {
   const activeMonths = new Set(
     allTx.map((t) => (t.tanggal ?? "").slice(0, 7)).filter(Boolean)
   ).size;
+  const livingIn = (p: Period): number =>
+    ringkasRange(p.from, p.to)
+      .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
+      .reduce((a, b) => a + b.total, 0);
+  // Bulan selesai = tiga bulan sebelum bulan berjalan (bukan bulan berjalan).
+  const completedLivingMonths = lastMonths(4)
+    .slice(0, 3)
+    .map(livingIn)
+    .filter((x) => x > 0).length;
   const accounts = listAccounts();
   const categories = listCategories();
   const hasAccounts = accounts.length > 0;
   const hasCategories = categories.length > 0;
-  const readiness = healthReadiness(totalTx, activeMonths, hasAccounts, hasCategories);
+  const readiness = healthReadiness(
+    totalTx,
+    activeMonths,
+    completedLivingMonths,
+    hasAccounts,
+    hasCategories
+  );
   const readinessLabel =
     readiness === "empty" ? "Belum Cukup Data" : readiness === "early" ? "Data Awal" : "Data Matang";
+  const confidence = readiness === "early" ? 0.5 : 1;
+  const adjust = (s: number) => clamp(50 + (s - 50) * confidence);
   const goals = listGoals();
 
   // 1) Arus kas bersih (35%). Komponen aktif jika ada pemasukan/pengeluaran hidup.
@@ -309,56 +330,31 @@ export function computeHealth(periodArg = ""): Health {
     ? `${inBudget}/${budgets.length} kategori dalam batas`
     : "Belum ada anggaran aktif; komponen ini tidak dinilai.";
 
-  // 3) Beban utang/piutang (20%). Tanpa utang = 100 (sehat).
+  // 3) Beban utang/piutang (20%). Hanya dinilai jika ada utang tercatat;
+  // "tidak ada utang" bukan bukti sehat dan tidak boleh memberi 100 otomatis.
   const { utang, piutang } = debtTotals();
-  const dti = utang > 0 ? (income > 0 ? utang / income : 1) : 0;
-  const debtScore = clamp((1 - dti) * 100);
+  const debtActive = utang > 0;
+  const dti = debtActive ? (income > 0 ? utang / income : 1) : 0;
+  const debtScore = debtActive ? clamp((1 - dti) * 100) : 0;
   const dtiPct = Math.round(dti * 100);
-  const debtStatus =
-    utang > 0 ? (income > 0 ? `Utang ${dtiPct}% pemasukan` : "Ada utang") : "Tanpa utang";
-  const debtDetail =
-    utang > 0
-      ? `utang ${rupiah(utang)}${income > 0 ? ` (${dtiPct}% pemasukan)` : " tanpa pemasukan bulan ini"}${
-          piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""
-        }`
-      : `tanpa utang${piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""}`;
+  const debtStatus = debtActive
+    ? income > 0
+      ? `Utang ${dtiPct}% pemasukan`
+      : "Ada utang"
+    : "Tanpa utang";
+  const debtDetail = debtActive
+    ? `utang ${rupiah(utang)}${income > 0 ? ` (${dtiPct}% pemasukan)` : " tanpa pemasukan bulan ini"}${
+        piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""
+      }`
+    : `tidak ada utang tercatat; komponen ini tidak dinilai (bukan bukti sehat)${
+        piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""
+      }`;
 
-  // 4) Cadangan & target (20%). Bulan lampau memakai saldo akhir bulan itu.
-  const isCurrent = !!per && !!cur && per.from === cur.from && per.to === cur.to;
-  const livingIn = (p: Period): number =>
-    ringkasRange(p.from, p.to)
-      .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
-      .reduce((a, b) => a + b.total, 0);
-  let baseExpense: number;
-  let saldoRef: number;
-  if (isCurrent) {
-    const pastExp = lastMonths(4)
-      .slice(0, 3)
-      .map(livingIn)
-      .filter((x) => x > 0);
-    baseExpense =
-      pastExp.length > 0 ? pastExp.reduce((a, b) => a + b, 0) / pastExp.length : livingExpenses;
-    saldoRef = saldo();
-  } else if (per) {
-    let cursor = per;
-    const pastExp: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      cursor = previousMonthPeriod(cursor);
-      pastExp.push(livingIn(cursor));
-    }
-    const filled = pastExp.filter((x) => x > 0);
-    baseExpense =
-      filled.length > 0 ? filled.reduce((a, b) => a + b, 0) / filled.length : livingExpenses;
-    saldoRef = saldoAsOf(per.to);
-  } else {
-    baseExpense = livingExpenses;
-    saldoRef = saldo();
-  }
+  // 4) Cadangan & target (20%). Sumber angka sama dengan perintah `darurat`:
+  // emergencyFund().coverage (dana terkumpul / rata-rata 3 bulan selesai).
   const em = emergencyFund();
-  if (isCurrent && em.active) saldoRef = em.terkumpul;
-  const hasBase = baseExpense > 0;
-  const months = hasBase ? saldoRef / baseExpense : 0;
-  const emScore = hasBase ? clamp((months / 3) * 100) : saldoRef > 0 ? 50 : 0;
+  const emCoverage = em.coverage;
+  const emUsable = em.active && em.hasData && emCoverage != null;
   const otherGoals = goals.filter((g) => g.id !== em.goalId);
   const goalTargets = otherGoals.filter((g) => g.target > 0);
   const goalProgress = goalTargets.length
@@ -368,40 +364,44 @@ export function computeHealth(periodArg = ""): Health {
           100
       )
     : 0;
-  const bufferActive = em.active || goalTargets.length > 0;
+  const bufferParts: number[] = [];
+  const bufferDetails: string[] = [];
+  if (emUsable && emCoverage != null) {
+    bufferParts.push(clamp((emCoverage / 3) * 100));
+    bufferDetails.push(
+      `dana darurat ${emCoverage.toFixed(1).replace(".", ",")}× biaya dari target ${em.months} bulan`
+    );
+  } else if (em.active) {
+    bufferDetails.push("dana darurat belum bisa dihitung (butuh 1 bulan pengeluaran selesai)");
+  }
+  if (goalTargets.length > 0) {
+    bufferParts.push(goalProgress);
+    bufferDetails.push(`${goalTargets.length} target rata-rata ${goalProgress}%`);
+  }
+  const bufferActive = bufferParts.length > 0;
   let bufferScore = 0;
   let bufferStatus = "Belum diatur";
   let bufferDetail = "Belum ada dana darurat/target aktif; komponen ini tidak dinilai.";
   if (bufferActive) {
-    const parts: number[] = [];
-    const details: string[] = [];
-    if (em.active) {
-      parts.push(emScore);
-      details.push(
-        hasBase
-          ? `dana darurat ${months.toFixed(1).replace(".", ",")}× biaya bulanan`
-          : "dana darurat butuh data biaya bulanan"
-      );
-    }
-    if (goalTargets.length > 0) {
-      parts.push(goalProgress);
-      details.push(`${goalTargets.length} target rata-rata ${goalProgress}%`);
-    }
-    bufferScore = clamp(parts.reduce((a, b) => a + b, 0) / Math.max(1, parts.length));
-    bufferDetail = details.join(" · ");
-    bufferStatus = em.active
-      ? hasBase
-        ? `Cakupan ${months.toFixed(1).replace(".", ",")} bln`
-        : "Butuh data biaya"
-      : `Target ${goalProgress}%`;
+    bufferScore = clamp(bufferParts.reduce((a, b) => a + b, 0) / bufferParts.length);
+    bufferDetail = bufferDetails.join(" · ");
+    bufferStatus =
+      emUsable && emCoverage != null
+        ? `Cakupan ${emCoverage.toFixed(1).replace(".", ",")} bln`
+        : `Target ${goalProgress}%`;
+  } else if (em.active) {
+    bufferStatus = "Butuh data bulan selesai";
+    bufferDetail =
+      "Modul dana darurat belum bisa dihitung (butuh 1 bulan pengeluaran selesai); komponen ini tidak dinilai.";
   }
 
-  const factors: HealthFactor[] = [
+  const rawFactors: HealthFactor[] = [
     {
       key: "cashflow",
       label: "Arus kas bersih",
-      score: cashflowScore,
+      score: cashflowActive ? adjust(cashflowScore) : 0,
       weight: cashflowActive ? 35 : 0,
+      effectiveWeight: 0,
       active: cashflowActive,
       status: cashflowStatus,
       detail: cashflowDetail,
@@ -410,8 +410,9 @@ export function computeHealth(periodArg = ""): Health {
     {
       key: "budget",
       label: "Kepatuhan anggaran",
-      score: budgetScore,
+      score: budgetActive ? adjust(budgetScore) : 0,
       weight: budgetActive ? 25 : 0,
+      effectiveWeight: 0,
       active: budgetActive,
       status: budgetStatus,
       detail: budgetDetail,
@@ -420,28 +421,35 @@ export function computeHealth(periodArg = ""): Health {
     {
       key: "debt",
       label: "Utang & piutang",
-      score: debtScore,
-      weight: 20,
-      active: true,
+      score: debtActive ? adjust(debtScore) : 0,
+      weight: debtActive ? 20 : 0,
+      effectiveWeight: 0,
+      active: debtActive,
       status: debtStatus,
       detail: debtDetail,
-      action: utang > 0 ? "pay" : "",
+      action: debtActive ? "pay" : "",
     },
     {
       key: "buffer",
       label: "Cadangan & target",
-      score: bufferScore,
+      score: bufferActive ? adjust(bufferScore) : 0,
       weight: bufferActive ? 20 : 0,
+      effectiveWeight: 0,
       active: bufferActive,
       status: bufferStatus,
       detail: bufferDetail,
       action: "goal",
     },
   ];
-  const totalWeight = factors.reduce((a, f) => a + f.weight, 0);
+  const activeWeight = rawFactors.reduce((a, f) => a + f.weight, 0);
+  const factors: HealthFactor[] = rawFactors.map((f) => ({
+    ...f,
+    effectiveWeight:
+      activeWeight > 0 ? Math.round((f.weight / activeWeight) * 1000) / 10 : 0,
+  }));
   const weighted =
-    totalWeight > 0
-      ? Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / totalWeight)
+    activeWeight > 0
+      ? Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / activeWeight)
       : 0;
   const score = readiness === "empty" ? null : weighted;
   const tier =
@@ -474,23 +482,30 @@ export function computeHealth(periodArg = ""): Health {
         : net < 0
           ? `Pengeluaran melebihi pemasukan (${ratePct}%).`
           : `Arus kas masih tipis (surplus ${ratePct}% dari pemasukan).`;
-  } else if (debtScore < 60) {
+  } else if (debtActive && debtScore < 60) {
     summary =
       utang > 0 && income <= 0
         ? "Ada utang tanpa pemasukan bulan ini."
         : `Utang setara ${dtiPct}% pemasukan bulan ini.`;
-  } else if (bufferActive && (em.active ? emScore : goalProgress) < 60) {
+  } else if (bufferActive && bufferScore < 60) {
     summary =
-      em.active && hasBase
-        ? `Dana darurat baru mencakup ${months.toFixed(1).replace(".", ",")} bulan biaya.`
+      emUsable && emCoverage != null
+        ? `Dana darurat baru mencakup ${emCoverage.toFixed(1).replace(".", ",")} bulan biaya.`
         : !em.active
           ? `Progres target rata-rata baru ${goalProgress}%.`
           : "Cadangan/target masih di bawah 60%.";
   } else if (!bufferActive) {
-    summary =
-      cashflowScore >= 60
-        ? "Arus kas aman; dana darurat/target belum diatur."
-        : "Atur dana darurat atau target agar cadangan terukur.";
+    if (em.active) {
+      summary =
+        cashflowScore >= 60
+          ? "Arus kas aman; cakupan dana darurat belum bisa dihitung (butuh 1 bulan pengeluaran selesai)."
+          : "Cakupan dana darurat belum bisa dihitung; lengkapi data pengeluaran bulan selesai.";
+    } else {
+      summary =
+        cashflowScore >= 60
+          ? "Arus kas aman; dana darurat/target belum diatur."
+          : "Atur dana darurat atau target agar cadangan terukur.";
+    }
   } else {
     summary = "Arus kas positif dan kewajiban terkendali.";
   }
@@ -523,15 +538,22 @@ export function computeHealth(periodArg = ""): Health {
       tip = "Kurangi atau lunasi utang untuk menurunkan beban";
       tipAction = "pay";
     } else if (worstActive.key === "buffer") {
-      tip = em.active ? "Lengkapi dana darurat hingga 3× biaya bulanan" : "Atur target dana darurat 3 bulan";
+      tip = emUsable
+        ? "Lengkapi dana darurat hingga 3× biaya bulanan"
+        : "Atur target dana darurat 3 bulan";
       tipAction = "goal";
     } else {
       tip = "Jaga kategori tetap di bawah batas anggaran";
       tipAction = "budget";
     }
   } else if (!bufferActive) {
-    tip = "Atur target dana darurat 3 bulan";
-    tipAction = "goal";
+    if (em.active) {
+      tip = "Catat pengeluaran hingga 1 bulan selesai agar cakupan dana darurat terhitung";
+      tipAction = "record";
+    } else {
+      tip = "Atur target dana darurat 3 bulan";
+      tipAction = "goal";
+    }
   } else if (!budgetActive) {
     tip = "Atur anggaran kategori utama";
     tipAction = "budget";
@@ -551,7 +573,16 @@ export function computeHealth(periodArg = ""): Health {
   const checklist: HealthChecklistItem[] = [
     { label: "Tambah akun", done: hasAccounts },
     { label: "Catat ≥ 3 transaksi", done: totalTx >= 3, hint: `${Math.min(totalTx, 3)}/3` },
-    { label: "Atur anggaran/target", done: budgets.length > 0 || goals.length > 0 },
+    {
+      label: "Atur anggaran/target",
+      done: budgets.length > 0 || goals.length > 0,
+    },
+    { label: "Selesaikan 1 bulan pengeluaran", done: completedLivingMonths >= 1 },
+    {
+      label: "Catat ≥ 15 transaksi atau 2 bulan",
+      done: totalTx >= 15 || activeMonths >= 2,
+      hint: `${totalTx} tx · ${activeMonths} bln`,
+    },
   ];
 
   return {
@@ -567,6 +598,9 @@ export function computeHealth(periodArg = ""): Health {
     summary,
     checklist,
     totalTx,
+    completedLivingMonths,
+    activeWeight,
+    confidence,
   };
 }
 
