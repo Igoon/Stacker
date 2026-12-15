@@ -84,8 +84,20 @@ const ALLOC_NEEDS = new Set([
   "pendidikan", "rumah", "tempat tinggal", "asuransi", "kebutuhan",
 ]);
 const ALLOC_SAVINGS = new Set([
-  "tabungan", "investasi", "dana darurat", "sedekah", "donasi", "saving", "savings",
+  "tabungan", "investasi", "dana darurat", "sedekah", "donasi", "zakat", "infak", "infaq", "shadaqah",
+  "saving", "savings",
 ]);
+
+const WINDFALL_WORDS = new Set(["thr", "bonus", "insentif"]);
+
+// THR/bonus = pemasukan sekali waktu; dipisahkan dari rata-rata pemasukan rutin.
+export function isWindfallCategory(nama: string): boolean {
+  const n = nama.toLowerCase().trim();
+  if (/(^|[^a-z0-9])(thr|bonus|insentif)([^a-z0-9]|$)/.test(n)) return true;
+  if (n === "gaji") return false;
+  const cat = listCategories().find((c) => c.nama.toLowerCase().trim() === n);
+  return !!cat && cat.keywords.some((k) => WINDFALL_WORDS.has(k.toLowerCase().trim()));
+}
 
 export interface Alloc {
   income: number;
@@ -616,6 +628,8 @@ export function dashboardData(periodArg = ""): {
   piutang: number;
   projNet: number;
   avg3Net: number;
+  windfall: number;
+  masukRutin: number;
   top: { kategori: string; total: number }[];
   accounts: { nama: string; saldo: number }[];
   today: { keluar: number; masuk: number; count: number };
@@ -638,6 +652,10 @@ export function dashboardData(periodArg = ""): {
     .map((r) => ({ kategori: r.kategori, total: r.total }));
   const masuk = masukCats.reduce((a, c) => a + c.total, 0);
   const keluar = keluarCats.reduce((a, c) => a + c.total, 0);
+  const windfall = masukCats
+    .filter((c) => isWindfallCategory(c.kategori))
+    .reduce((a, c) => a + c.total, 0);
+  const masukRutin = masuk - windfall;
   const top = [...keluarCats].sort((a, b) => b.total - a.total).slice(0, 5);
   const svg = keluarCats.length ? buildDonutSvg(keluarCats, { maxCats: 5, centerLabel: "keluar" }) : "";
   const accounts = accountBalances()
@@ -669,13 +687,17 @@ export function dashboardData(periodArg = ""): {
   };
   const trend = lastMonths(6).map(monthNet);
   const trendSvg = trend.length ? buildTrendSvg(trend) : "";
-  // Rata-rata net 3 bulan selesai terakhir (kecualikan bulan berjalan agar tidak bias).
-  const nets = lastMonths(4)
-    .slice(0, 3)
-    .map((p) => {
-      const m = monthNet(p);
-      return m.masuk - m.keluar;
-    });
+  // Rata-rata net rutin 3 bulan selesai: THR/bonus tidak dihitung agar tidak
+  // mengaburkan pemasukan bulanan rutin; bulan berjalan dikecualikan.
+  const routineNet = (p: Period): number => {
+    const rr = ringkasRange(p.from, p.to);
+    const incRutin = rr
+      .filter((x) => x.tipe === "masuk" && !isWindfallCategory(x.kategori))
+      .reduce((a, b) => a + b.total, 0);
+    const out = rr.filter((x) => x.tipe === "keluar").reduce((a, b) => a + b.total, 0);
+    return incRutin - out;
+  };
+  const nets = lastMonths(4).slice(0, 3).map(routineNet);
   const avg3Net = nets.length ? Math.round(nets.reduce((a, b) => a + b, 0) / nets.length) : 0;
 
   // Proyeksi net hanya untuk bulan berjalan (mulai hari ke-3 agar tidak melonjak 30x di tgl 1).
@@ -700,6 +722,8 @@ export function dashboardData(periodArg = ""): {
     piutang,
     projNet,
     avg3Net,
+    windfall,
+    masukRutin,
     top,
     accounts,
     today,

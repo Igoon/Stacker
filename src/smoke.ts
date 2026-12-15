@@ -1052,7 +1052,7 @@ await check("reset akun/kategori/semua + backup", async () => {
   await handleMessage("makan 5rb");
   const rs = await handleMessage("reset semua");
   assert(rs.file, "reset semua menyertakan backup");
-  assert.equal(dbmod.listCategories().length, 7, "kategori default kembali");
+  assert.equal(dbmod.listCategories().length, 10, "kategori default kembali");
   assert.equal(dbmod.listAccounts().length, 8, "akun default kembali");
   assert.equal(count(), 0, "transaksi kosong");
   assert.equal(dbmod.getSetting("cmd_aliases"), null, "settings direset");
@@ -1576,6 +1576,95 @@ await check("laporan tahunan: ringkasan setahun & perbandingan antartahun", asyn
   assert(r.text.includes("Laporan Tahunan 2026"), "judul laporan tahunan");
   assert(r.text.includes("Masa Depan"), "baris Masa Depan tampil");
   assert(r.text.includes("vs 2025"), "pembanding tahun sebelumnya tampil");
+});
+
+await check("kategori 2026: default & migrasi keyword Gaji", async () => {
+  const gaji = dbmod.getCategoryByName("Gaji")!;
+  assert(gaji, "Gaji ada");
+  assert(!gaji.keywords.includes("thr") && !gaji.keywords.includes("bonus"), "Gaji tanpa thr/bonus");
+  const z = dbmod.getCategoryByName("Zakat");
+  assert(z && z.tipe === "keluar", "Zakat keluar");
+  const s = dbmod.getCategoryByName("Sedekah");
+  assert(s && s.tipe === "keduanya", "Sedekah dua arah");
+  const t = dbmod.getCategoryByName("THR & Bonus");
+  assert(t && t.tipe === "masuk" && t.keywords.includes("thr") && t.keywords.includes("bonus"), "THR & Bonus masuk");
+
+  // Simulasi DB lama: Gaji masih punya thr/bonus, Zakat & THR belum ada.
+  dbmod.updateCategoryKeywords(gaji.id, [...gaji.keywords, "thr", "bonus"]);
+  dbmod.deleteCategory(z!.id);
+  dbmod.deleteCategory(t!.id);
+  dbmod.setSetting("_migr_kategori_2026", null);
+  initDb(mini);
+  assert(dbmod.getCategoryByName("Zakat"), "migrasi menambah Zakat");
+  assert(dbmod.getCategoryByName("THR & Bonus"), "migrasi menambah THR & Bonus");
+  const gaji2 = dbmod.getCategoryByName("Gaji")!;
+  assert.deepEqual(gaji2.keywords, ["gaji", "upah", "honor"], "keyword Gaji bersih");
+  initDb(mini);
+  assert.equal(
+    dbmod.listCategories().filter((c) => c.nama.toLowerCase() === "zakat").length,
+    1,
+    "migrasi idempoten, tidak duplikat"
+  );
+});
+
+await check("kategori zakat/sedekah/THR: dikenali & tidak mendistorsi rutin", async () => {
+  const pz = parseLocal("zakat 2,5jt")!;
+  assert.equal(pz.result.kategori, "Zakat", "zakat -> Zakat");
+  assert.equal(pz.result.tipe, "keluar", "zakat keluar");
+  assert.equal(pz.confidence, "high", "zakat yakin tinggi");
+  const pt = parseLocal("thr 5jt")!;
+  assert.equal(pt.result.tipe, "masuk", "thr masuk");
+  assert.equal(pt.result.kategori, "THR & Bonus", "thr -> THR & Bonus");
+  assert.equal(pt.confidence, "high", "thr yakin tinggi");
+  const pb = parseLocal("bonus 2jt")!;
+  assert.equal(pb.result.kategori, "THR & Bonus", "bonus -> THR & Bonus");
+  assert.equal(pb.confidence, "high", "bonus yakin tinggi");
+  const ps = parseLocal("sedekah 100rb")!;
+  assert.equal(ps.result.kategori, "Sedekah", "sedekah -> Sedekah");
+  assert.equal(ps.result.tipe, "keluar", "sedekah keluar");
+  const psi = parseLocal("terima sedekah 100rb")!;
+  assert.equal(psi.result.kategori, "Sedekah", "terima sedekah -> Sedekah");
+  assert.equal(psi.result.tipe, "masuk", "terima sedekah masuk");
+
+  // Zakat = Masa Depan/savings, bukan kebutuhan/keinginan & tidak mengubah arus kas hidup.
+  const allocBefore = dashboardData().alloc;
+  const cfBefore = dashboardData().health.factors.find((f) => f.key === "cashflow")!;
+  const zr = await handleMessage("zakat 1jt");
+  assert.equal(last(zr)?.kategori, "Zakat", "transaksi zakat tersimpan");
+  const allocAfter = dashboardData().alloc;
+  assert.equal(allocAfter.savings - allocBefore.savings, 1_000_000, "zakat ke Masa Depan");
+  assert.equal(allocAfter.needs, allocBefore.needs, "zakat bukan kebutuhan");
+  assert.equal(allocAfter.wants, allocBefore.wants, "zakat bukan keinginan");
+  const cfAfter = dashboardData().health.factors.find((f) => f.key === "cashflow")!;
+  assert.equal(cfAfter.detail, cfBefore.detail, "zakat tidak mengubah detail arus kas");
+  assert.equal(cfAfter.score, cfBefore.score, "zakat tidak mengubah skor arus kas");
+
+  // Gaji rutin menaikkan rata-rata net rutin; THR tidak.
+  const d = new Date();
+  d.setMonth(d.getMonth() - 1, 10);
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+  const avg0 = dashboardData().avg3Net;
+  const gr = await handleMessage(`${ymd} gaji 3jt`);
+  assert.equal(last(gr)?.kategori, "Gaji", "gaji rutin -> Gaji");
+  const avg1 = dashboardData().avg3Net;
+  await handleMessage(`${ymd} thr 9jt`);
+  const avg2 = dashboardData().avg3Net;
+  assert.equal(avg1, avg0 + 1_000_000, "gaji rutin menaikkan rata-rata rutin");
+  assert.equal(avg2, avg1, "THR tidak mengubah rata-rata net rutin");
+
+  const tn = await handleMessage("bonus 2jt");
+  assert.equal(last(tn)?.kategori, "THR & Bonus", "bonus via handler");
+  const dn = dashboardData();
+  assert(dn.windfall >= 2_000_000, "bonus dihitung windfall bulan ini");
+  assert.equal(dn.masukRutin + dn.windfall, dn.masuk, "masuk = rutin + windfall");
+
+  const sr = await handleMessage("bsi sedekah 100rb");
+  assert.equal(last(sr)?.kategori, "Sedekah", "sedekah keluar");
+  const sri = await handleMessage("bsi terima sedekah 50rb");
+  assert.equal(last(sri)?.kategori, "Sedekah", "terima sedekah masuk");
+  assert.equal(last(sri)?.tipe, "masuk", "arah masuk sedekah");
 });
 
 console.log(`\n${pass} ok, ${fail} fail`);

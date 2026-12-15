@@ -3767,23 +3767,26 @@ async function renderDash(): Promise<void> {
     netWorth > 0 ? "sem-in" : netWorth < 0 ? "sem-out" : ""
   );
   if (hideSaldo) makeMaskToggle(netWorthCard, "Net worth");
+  const windfall = Number(r.windfall ?? 0);
   const signSem = (n: number): string => (n > 0 ? "sem-in" : n < 0 ? "sem-out" : "");
-  cards.append(
+  const cardNodes: HTMLElement[] = [
     saldoCard,
     netWorthCard,
     card(`Masuk · ${String(r.label ?? "")}`, fmtRp(Number(r.masuk ?? 0)), false, "sem-in"),
+    ...(windfall > 0 ? [card("THR/Bonus", fmtRp(windfall), false, "sem-in")] : []),
     card("Keluar", fmtRp(Number(r.keluar ?? 0)), false, "sem-out"),
     card("Net", signed(net), true, signSem(net)),
     card("Utang", fmtRp(utang)),
     card("Piutang", fmtRp(piutang)),
     card("Proyeksi net bulan", signed(projNet), true, signSem(projNet)),
-    card("Rata-rata net 3 bln", signed(avg3Net), true, signSem(avg3Net)),
+    card("Rata-rata net rutin 3 bln", signed(avg3Net), true, signSem(avg3Net)),
     card(
       `Hari ini · ${todayCount} transaksi`,
       "-" + fmtRp(todayKeluar) + (todayMasuk > 0 ? ` · +${fmtRp(todayMasuk)}` : ""),
       true
-    )
-  );
+    ),
+  ];
+  cards.append(...cardNodes);
   dashBodyEl.appendChild(cards);
 
   const em = (r.emergency ?? {}) as {

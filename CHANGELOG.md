@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.27]
+- **Kategori Zakat, Sedekah, THR & Bonus (src/db.ts)**: default baru + migrasi satu kali untuk DB lama; keyword thr/bonus dipindah dari Gaji agar tak ambigu.
+- **Zakat tidak mendistorsi (analytics.ts)**: zakat/sedekah/infak masuk kelompok Masa Depan, tidak dihitung pengeluaran hidup; tanpa anggaran otomatis.
+- **THR/Bonus dipisah dari rutin (analytics.ts, main.ts)**: rata-rata net rutin 3 bln mengecualikan THR/bonus; kartu THR/Bonus terpisah di Ringkasan.
+- **Tes**: smoke migrasi + parsing zakat/sedekah/THR + regresi alokasi/arus kas; e2e kategori & kartu THR/Bonus. Tanpa perubahan skema.
+
 ## [2.52.26]
 - **Grafik batang kategori (src/chart.ts)**: panjang bar kini dihitung dari total pengeluaran/pemasukan (bukan kategori terbesar), 10 sel dengan setengah blok (resolusi 5%); bar dan persentase sejajar.
 - **Tes**: smoke memastikan 50/30/20% menghasilkan bar 5/3/2 sel dari 10. Tanpa perubahan data.

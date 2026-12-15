@@ -1318,6 +1318,23 @@ test("Ringkasan menampilkan kartu Hari ini", async ({ page }) => {
   await page.locator("#dashBack").click();
 });
 
+test("kategori Zakat/Sedekah/THR dikenali & THR/Bonus terpisah di Ringkasan", async ({ page }) => {
+  await boot(page);
+  await chat(page, "zakat 2,5jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("Zakat");
+  await chat(page, "thr 5jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("THR & Bonus");
+  await chat(page, "bonus 2jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("THR & Bonus");
+  await chat(page, "sedekah 100rb");
+  await expect(page.locator("#chat .tx").last()).toContainText("Sedekah");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Rata-rata net rutin 3 bln");
+  const wfCard = page.locator("#dashBody .dash-card").filter({ hasText: "THR/Bonus" });
+  await expect(wfCard).toContainText("Rp7.000.000");
+});
+
 test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await boot(page);
   await chat(page, "gaji 5jt");

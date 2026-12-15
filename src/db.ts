@@ -24,7 +24,10 @@ const DEFAULT_CATEGORIES: { nama: string; keywords: string[]; tipe: string }[] =
   { nama: "Tagihan", keywords: ["listrik", "air", "internet", "pulsa", "kuota", "tagihan", "token", "wifi", "bpjs", "cicilan", "sewa", "kos"], tipe: "keluar" },
   { nama: "Kesehatan", keywords: ["obat", "dokter", "klinik", "rumah sakit", "vitamin", "apotek"], tipe: "keluar" },
   { nama: "Hiburan", keywords: ["nonton", "bioskop", "game", "topup", "spotify", "netflix", "liburan", "jalan"], tipe: "keluar" },
-  { nama: "Gaji", keywords: ["gaji", "upah", "honor", "thr", "bonus"], tipe: "masuk" },
+  { nama: "Gaji", keywords: ["gaji", "upah", "honor"], tipe: "masuk" },
+  { nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif"], tipe: "masuk" },
+  { nama: "Zakat", keywords: ["zakat", "fitrah", "mal"], tipe: "keluar" },
+  { nama: "Sedekah", keywords: ["sedekah", "donasi", "infak", "infaq", "shadaqah"], tipe: "keduanya" },
 ];
 
 export function initDb(mini: MiniDb): void {
@@ -192,6 +195,45 @@ CREATE INDEX IF NOT EXISTS idx_rec_account ON recurring(account_id);
       }
       setSetting("_seed_categories", "1");
     }
+  }
+
+  // Migrasi satu kali: kategori Zakat/Sedekah/THR & Bonus + pisahkan keyword
+  // thr/bonus dari Gaji agar tidak ambigu dan tidak bercampur pemasukan rutin.
+  if (!getSetting("_migr_kategori_2026")) {
+    const catCount = (db.prepare(`SELECT COUNT(*) AS n FROM categories`).get() as { n: number }).n;
+    const existsCat = db.prepare(`SELECT 1 AS ok FROM categories WHERE lower(nama) = lower(?)`);
+    const insNew = db.prepare(`INSERT INTO categories (nama, keywords, tipe) VALUES (?, ?, ?)`);
+    const addIfMissing = (c: { nama: string; keywords: string[]; tipe: string }): void => {
+      if (!existsCat.get(c.nama)) insNew.run(c.nama, JSON.stringify(c.keywords), c.tipe);
+    };
+    if (catCount > 0) {
+      addIfMissing({ nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif"], tipe: "masuk" });
+      addIfMissing({ nama: "Zakat", keywords: ["zakat", "fitrah", "mal"], tipe: "keluar" });
+      addIfMissing({
+        nama: "Sedekah",
+        keywords: ["sedekah", "donasi", "infak", "infaq", "shadaqah"],
+        tipe: "keduanya",
+      });
+    }
+    const gajiRow = db
+      .prepare(`SELECT id, keywords FROM categories WHERE lower(nama) = 'gaji'`)
+      .get() as { id: number; keywords: string } | undefined;
+    if (gajiRow) {
+      let kws: string[] = [];
+      try {
+        kws = JSON.parse(gajiRow.keywords) as string[];
+      } catch {
+        kws = [];
+      }
+      const kept = kws.filter((k) => !["thr", "bonus"].includes(k.toLowerCase().trim()));
+      if (kept.length !== kws.length) {
+        db.prepare(`UPDATE categories SET keywords = ? WHERE id = ?`).run(
+          JSON.stringify(kept),
+          gajiRow.id
+        );
+      }
+    }
+    setSetting("_migr_kategori_2026", "1");
   }
 }
 
