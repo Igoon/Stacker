@@ -12,7 +12,7 @@ const mini = createMiniDb(sqlite3, oo1db as never);
 const { initDb } = await import("./db");
 initDb(mini);
 
-const { handleMessage, deleteTxWithUndo, importCsvWithUndo, importJsonWithUndo, aiEnabled, budgetOverview, dashboardData, undoLabel, redoLabel, detectSubscriptions } =
+const { handleMessage, deleteTxWithUndo, importCsvWithUndo, importJsonWithUndo, aiEnabled, budgetOverview, dashboardData, undoLabel, redoLabel, detectSubscriptions, zakatCalc, zakatRecap } =
   await import("./bot");
 const dbmod = await import("./db");
 const { parseLocal } = await import("./parser");
@@ -1665,6 +1665,46 @@ await check("kategori zakat/sedekah/THR: dikenali & tidak mendistorsi rutin", as
   const sri = await handleMessage("bsi terima sedekah 50rb");
   assert.equal(last(sri)?.kategori, "Sedekah", "terima sedekah masuk");
   assert.equal(last(sri)?.tipe, "masuk", "arah masuk sedekah");
+});
+
+await check("zakat: rekap tahunan & kalkulator 2,5%", async () => {
+  await handleMessage("2024-03-10 zakat 2,5jt");
+  await handleMessage("2024-04-15 sedekah 500rb");
+  await handleMessage("2024-04-01 bsi terima sedekah 200rb"); // masuk: bukan zakat dibayarkan
+  await handleMessage("2024-05-05 bonus 10jt"); // pemasukan, bukan zakat
+  const rec = zakatRecap(2024);
+  assert.equal(rec.totalZakat, 2_500_000, "total zakat 2024");
+  assert.equal(rec.totalSedekah, 500_000, "total sedekah keluar 2024");
+  assert.equal(rec.total, 3_000_000, "total zakat+sedekah 2024");
+  assert.equal(rec.count, 2, "2 transaksi keluar dihitung");
+  assert.equal(rec.months[2].label, "Mar", "label bulan Maret");
+  assert.equal(rec.months[2].zakat, 2_500_000, "zakat Maret");
+  assert.equal(rec.months[3].sedekah, 500_000, "sedekah April");
+
+  const rr = await handleMessage("zakat rekap 2024");
+  assert(rr.text.includes("Rekap zakat & sedekah 2024"), "rekap via perintah");
+  assert(rr.text.includes("Rp2.500.000") && rr.text.includes("Rp500.000"), "nominal rekap tampil");
+  assert(!rr.text.includes("Rp200.000"), "sedekah masuk tidak dihitung");
+  const r2 = await handleMessage("zakat 2024");
+  assert(r2.text.includes("Rekap zakat & sedekah 2024"), "zakat <tahun> = rekap");
+
+  // zakat 2,5jt tetap transaksi (bukan perintah rekap)
+  const ztx = await handleMessage("2024-06-01 zakat 1jt");
+  assert.equal(last(ztx)?.kategori, "Zakat", "zakat bertanggal tetap tx");
+  assert.equal(last(ztx)?.tipe, "keluar", "zakat bertanggal keluar");
+  assert.equal(zakatRecap(2024).totalZakat, 3_500_000, "total zakat bertambah");
+  const zToday = await handleMessage("zakat 100rb");
+  assert.equal(last(zToday)?.kategori, "Zakat", "zakat tanpa tanggal tetap tx");
+
+  const c1 = await handleMessage("zakat hitung 10jt");
+  assert(c1.text.includes("Rp250.000"), "kalkulator 10jt = 250rb");
+  const c2 = await handleMessage("zakat hitung 2,5jt");
+  assert(c2.text.includes("Rp62.500"), "kalkulator 2,5jt = 62,5rb");
+  assert.equal(zakatCalc(1_000_001).amount, 25_000, "pembulatan 2,5%");
+  const bad = await handleMessage("zakat hitung");
+  assert(bad.text.includes("Format"), "zakat hitung tanpa nominal ditolak");
+  const badY = await handleMessage("zakat rekap abc");
+  assert(badY.text.includes("Format"), "tahun rekap invalid ditolak");
 });
 
 console.log(`\n${pass} ok, ${fail} fail`);

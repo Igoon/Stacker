@@ -1740,6 +1740,25 @@ footer button.ghost {
   font-weight: 600;
 }
 
+/* ---------- Zakat & rekap ---------- */
+.zakat-summary .dash-cards {
+  gap: 6px;
+}
+
+.zakat-summary .dash-card {
+  padding: 8px 10px;
+}
+
+.zakat-summary .dash-card .v {
+  font-size: 14px;
+}
+
+.zakat-list {
+  max-height: 32vh;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
 /* ---------- Panic Blur ---------- */
 .panic {
   position: fixed;

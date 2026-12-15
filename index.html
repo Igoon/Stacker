@@ -204,6 +204,7 @@
       <div class="menu-head">Kewajiban</div>
       <button id="openDebt" class="menu-row"><span>Utang/Piutang</span><span class="chev">›</span></button>
       <button id="openSubs" class="menu-row"><span>Langganan</span><span class="chev">›</span></button>
+      <button id="openZakat" class="menu-row"><span>Zakat &amp; rekap</span><span class="chev">›</span></button>
       <div class="menu-head">Pengaturan</div>
       <button id="openSecurity" class="menu-row"><span>Keamanan &amp; PIN</span><span class="chev">›</span></button>
       <button id="openStorage" class="menu-row"><span>Backup &amp; penyimpanan</span><span id="storageWarn" class="menu-warn" hidden>Perlu izin</span><span class="chev">›</span></button>
@@ -645,6 +646,33 @@
     </div>
     <div class="modal-actions">
       <button id="goalBack">Kembali</button>
+    </div>
+  </div>
+</div>
+
+<div id="zakatModal" class="modal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-box">
+    <h3>Zakat &amp; rekap</h3>
+    <p class="info-note">Rekap transaksi keluar berkategori Zakat/Sedekah. Catat dengan <code>zakat 2,5jt</code> atau <code>sedekah 100rb</code>.</p>
+    <div class="dash-nav">
+      <button id="zakatPrev" type="button" aria-label="Tahun sebelumnya">‹</button>
+      <span id="zakatYearLabel">2026</span>
+      <button id="zakatNext" type="button" aria-label="Tahun berikutnya">›</button>
+    </div>
+    <div id="zakatSummary" class="zakat-summary"></div>
+    <div id="zakatList" class="dash-list zakat-list"></div>
+    <div class="cat-form">
+      <label>Kalkulator zakat 2,5% (nominal dasar)
+        <input id="zakatBase" placeholder="10jt" inputmode="decimal" autocomplete="off" />
+      </label>
+      <p id="zakatCalcResult" class="hint" hidden></p>
+      <div class="info-actions">
+        <button id="zakatCalcBtn" type="button">Hitung 2,5%</button>
+      </div>
+    </div>
+    <p class="info-note">Estimasi kalkulator, bukan penetapan nisab/haul. Tidak mencatat transaksi otomatis.</p>
+    <div class="modal-actions">
+      <button id="zakatBack">Kembali</button>
     </div>
   </div>
 </div>

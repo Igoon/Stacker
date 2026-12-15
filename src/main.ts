@@ -2880,6 +2880,15 @@ const goalNamaEl = document.getElementById("goalNama") as HTMLInputElement;
 const goalTargetEl = document.getElementById("goalTarget") as HTMLInputElement;
 const goalTempoEl = document.getElementById("goalTempo") as HTMLInputElement;
 const goalMsgEl = document.getElementById("goalMsg")!;
+const zakatModal = document.getElementById("zakatModal")!;
+const zakatPrevBtn = document.getElementById("zakatPrev") as HTMLButtonElement;
+const zakatNextBtn = document.getElementById("zakatNext") as HTMLButtonElement;
+const zakatYearLabel = document.getElementById("zakatYearLabel")!;
+const zakatSummaryEl = document.getElementById("zakatSummary")!;
+const zakatListEl = document.getElementById("zakatList")!;
+const zakatBaseEl = document.getElementById("zakatBase") as HTMLInputElement;
+const zakatCalcResultEl = document.getElementById("zakatCalcResult")!;
+const zakatCalcBtn = document.getElementById("zakatCalcBtn") as HTMLButtonElement;
 const INFO_PANES = [
   infoModal,
   secModal,
@@ -2895,6 +2904,7 @@ const INFO_PANES = [
   searchModal,
   subsModal,
   goalModal,
+  zakatModal,
   annualModal,
 ];
 // Semantik dialog + tutup dengan Esc.
@@ -4490,6 +4500,119 @@ document.getElementById("annualPrintBtn")!.onclick = () => {
   window.print();
 };
 document.getElementById("annualBack")!.onclick = () => showInfoPane(dashModal);
+
+// ---------- Zakat & rekap tahunan (read-only, tidak mencatat transaksi) ----------
+let zakatYear = new Date().getFullYear();
+
+function parseZakatBase(raw: string): number {
+  const s = raw.trim().toLowerCase().replace(/^rp\.?\s*/, "").replace(/\s+/g, "");
+  const m = s.match(/^([\d.,]+)(jt|juta|rb|ribu|k)?$/);
+  if (!m) return 0;
+  const num = m[1];
+  const n = /^\d{1,3}([.,]\d{3})+$/.test(num)
+    ? Number(num.replace(/[.,]/g, ""))
+    : Number(num.replace(",", "."));
+  const suffix = m[2];
+  const mult = suffix === "jt" || suffix === "juta" ? 1e6 : suffix === "rb" || suffix === "ribu" || suffix === "k" ? 1e3 : 1;
+  return Number.isFinite(n) ? Math.round(n * mult) : 0;
+}
+
+async function renderZakat(): Promise<void> {
+  const curYear = new Date().getFullYear();
+  zakatYearLabel.textContent = String(zakatYear);
+  zakatPrevBtn.disabled = zakatYear <= 2000;
+  zakatNextBtn.disabled = zakatYear >= curYear;
+  const r = await call({ type: "zakat", year: zakatYear });
+  const rec = (r.recap ?? {}) as {
+    year?: number;
+    totalZakat?: number;
+    totalSedekah?: number;
+    total?: number;
+    count?: number;
+    months?: { label: string; zakat: number; sedekah: number; count: number }[];
+  };
+  zakatSummaryEl.replaceChildren();
+  const cards = document.createElement("div");
+  cards.className = "dash-cards";
+  const addCard = (k: string, v: string): void => {
+    const d = document.createElement("div");
+    d.className = "dash-card";
+    const kk = document.createElement("div");
+    kk.className = "k";
+    kk.textContent = k;
+    const vv = document.createElement("div");
+    vv.className = "v";
+    vv.textContent = v;
+    d.append(kk, vv);
+    cards.appendChild(d);
+  };
+  addCard("Zakat", fmtRp(Number(rec.totalZakat ?? 0)));
+  addCard("Sedekah", fmtRp(Number(rec.totalSedekah ?? 0)));
+  addCard("Total", fmtRp(Number(rec.total ?? 0)));
+  addCard("Transaksi", String(Number(rec.count ?? 0)));
+  zakatSummaryEl.appendChild(cards);
+
+  zakatListEl.replaceChildren();
+  const activeMonths = (rec.months ?? []).filter((m) => m.count > 0);
+  if (!activeMonths.length) {
+    const p = document.createElement("p");
+    p.className = "info-note";
+    p.textContent = `Belum ada transaksi keluar Zakat/Sedekah pada ${zakatYear}.`;
+    zakatListEl.appendChild(p);
+  } else {
+    for (const m of activeMonths) {
+      const row = document.createElement("div");
+      row.className = "dr";
+      const a = document.createElement("span");
+      a.textContent = m.label;
+      const b = document.createElement("span");
+      const parts: string[] = [];
+      if (m.zakat > 0) parts.push(`Zakat ${fmtRp(m.zakat)}`);
+      if (m.sedekah > 0) parts.push(`Sedekah ${fmtRp(m.sedekah)}`);
+      b.textContent = parts.join(" · ");
+      row.append(a, b);
+      zakatListEl.appendChild(row);
+    }
+  }
+}
+
+zakatPrevBtn.onclick = () => {
+  if (zakatYear > 2000) {
+    zakatYear -= 1;
+    void renderZakat();
+  }
+};
+zakatNextBtn.onclick = () => {
+  if (zakatYear < new Date().getFullYear()) {
+    zakatYear += 1;
+    void renderZakat();
+  }
+};
+document.getElementById("openZakat")!.onclick = async () => {
+  zakatYear = new Date().getFullYear();
+  zakatBaseEl.value = "";
+  zakatCalcResultEl.hidden = true;
+  showInfoPane(zakatModal);
+  await renderZakat();
+};
+document.getElementById("zakatBack")!.onclick = () => showInfoPane(infoModal);
+zakatCalcBtn.onclick = () => {
+  const raw = zakatBaseEl.value.trim();
+  const base = parseZakatBase(raw);
+  zakatCalcResultEl.hidden = false;
+  if (!base) {
+    zakatCalcResultEl.textContent = "Nominal tidak kebaca. Contoh: 10jt atau 2.500.000.";
+    return;
+  }
+  const amount = Math.round(base * 0.025);
+  zakatCalcResultEl.textContent = `Zakat 2,5% dari ${fmtRp(base)} = ${fmtRp(amount)}`;
+};
+zakatBaseEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    zakatCalcBtn.click();
+  }
+});
 
 document.getElementById("openAcc")!.onclick = async () => {
   showInfoPane(accModal);

@@ -616,6 +616,99 @@ export function computeHealth(periodArg = ""): Health {
   };
 }
 
+export interface ZakatMonthRow {
+  month: number;
+  label: string;
+  zakat: number;
+  sedekah: number;
+  count: number;
+}
+export interface ZakatRecap {
+  year: number;
+  totalZakat: number;
+  totalSedekah: number;
+  total: number;
+  count: number;
+  zakatCount: number;
+  sedekahCount: number;
+  months: ZakatMonthRow[];
+  byCategory: { kategori: string; total: number; count: number }[];
+}
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const SEDEKAH_WORDS = new Set(["sedekah", "donasi", "infak", "infaq", "shadaqah"]);
+
+function givingRole(nama: string): "zakat" | "sedekah" | null {
+  const n = nama.toLowerCase().trim();
+  if (n.includes("zakat")) return "zakat";
+  if ([...SEDEKAH_WORDS].some((w) => n.includes(w))) return "sedekah";
+  const cat = listCategories().find((c) => c.nama.toLowerCase().trim() === n);
+  const kws = (cat?.keywords ?? []).map((k) => k.toLowerCase().trim());
+  if (kws.some((k) => k === "zakat" || k === "fitrah" || k === "zakat penghasilan")) return "zakat";
+  if (kws.some((k) => SEDEKAH_WORDS.has(k))) return "sedekah";
+  return null;
+}
+
+// Rekap zakat & sedekah yang benar-benar dibayarkan (transaksi keluar) dalam setahun.
+export function zakatRecap(year: number): ZakatRecap {
+  const y = Math.trunc(Number(year)) || new Date().getFullYear();
+  const prefix = `${String(y).padStart(4, "0")}-`;
+  const months: ZakatMonthRow[] = MONTH_SHORT.map((label, i) => ({
+    month: i + 1,
+    label,
+    zakat: 0,
+    sedekah: 0,
+    count: 0,
+  }));
+  const catMap = new Map<string, { kategori: string; total: number; count: number }>();
+  let totalZakat = 0;
+  let totalSedekah = 0;
+  let zakatCount = 0;
+  let sedekahCount = 0;
+  let count = 0;
+  for (const t of listAll()) {
+    if (t.transfer_id || t.tipe !== "keluar") continue;
+    if (!t.tanggal.startsWith(prefix)) continue;
+    const role = givingRole(t.kategori);
+    if (!role) continue;
+    const m = Number(t.tanggal.slice(5, 7));
+    const row = months[m - 1];
+    if (!row) continue;
+    row.count += 1;
+    count += 1;
+    const key = t.kategori.toLowerCase().trim();
+    const entry = catMap.get(key) ?? { kategori: t.kategori, total: 0, count: 0 };
+    entry.total += t.jumlah;
+    entry.count += 1;
+    catMap.set(key, entry);
+    if (role === "zakat") {
+      row.zakat += t.jumlah;
+      totalZakat += t.jumlah;
+      zakatCount += 1;
+    } else {
+      row.sedekah += t.jumlah;
+      totalSedekah += t.jumlah;
+      sedekahCount += 1;
+    }
+  }
+  return {
+    year: y,
+    totalZakat,
+    totalSedekah,
+    total: totalZakat + totalSedekah,
+    count,
+    zakatCount,
+    sedekahCount,
+    months,
+    byCategory: [...catMap.values()].sort((a, b) => b.total - a.total),
+  };
+}
+
+export function zakatCalc(base: number): { base: number; amount: number; rate: number } {
+  const b = Math.max(0, Math.round(Number(base) || 0));
+  return { base: b, amount: Math.round(b * 0.025), rate: 2.5 };
+}
+
 export function dashboardData(periodArg = ""): {
   ym: string;
   label: string;

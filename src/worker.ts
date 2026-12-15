@@ -46,6 +46,7 @@ import {
   runRecurringWithUndo,
   undoCount,
   undoLabel,
+  zakatRecap,
 } from "./bot";
 import { aiEnabled, aiStats, getAiConfig, setAiConfig } from "./ai";
 import { exportJson } from "./backup";
@@ -198,6 +199,11 @@ interface AnnualMsg {
   id: number;
   year?: number;
 }
+interface ZakatMsg {
+  type: "zakat";
+  id: number;
+  year?: number;
+}
 interface ImportCsvMsg {
   type: "importcsv";
   id: number;
@@ -268,6 +274,7 @@ type InMsg =
   | SetFirstUseMsg
   | DashMsg
   | AnnualMsg
+  | ZakatMsg
   | ExportCsvMsg
   | ImportCsvMsg
   | MarkBackupMsg
@@ -689,6 +696,15 @@ async function onMessage(msg: InMsg): Promise<void> {
     case "annualreport":
       reply(msg.id, { ok: true, report: annualReport(msg.year) });
       break;
+    case "zakat": {
+      const rawYear = Number(msg.year);
+      const year =
+        Number.isInteger(rawYear) && rawYear >= 2000 && rawYear <= 2100
+          ? rawYear
+          : new Date().getFullYear();
+      reply(msg.id, { ok: true, recap: zakatRecap(year) });
+      break;
+    }
     case "exportcsv": {
       const warnings: string[] = [];
       const amt = (s: string | undefined, label: string): number | undefined => {

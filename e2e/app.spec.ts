@@ -1335,6 +1335,35 @@ test("kategori Zakat/Sedekah/THR dikenali & THR/Bonus terpisah di Ringkasan", as
   await expect(wfCard).toContainText("Rp7.000.000");
 });
 
+test("panel Zakat & rekap: ringkasan, tahun, kalkulator", async ({ page }) => {
+  await boot(page);
+  const curYear = await page.evaluate(() => new Date().getFullYear());
+  await chat(page, "zakat 2,5jt");
+  await chat(page, "sedekah 500rb");
+  await chat(page, `${curYear - 1}-03-10 zakat 1jt`);
+  await page.locator("#info").click();
+  await page.locator("#openZakat").click();
+  await expect(page.locator("#zakatModal")).toBeVisible();
+  await expect(page.locator("#zakatYearLabel")).toHaveText(String(curYear));
+  await expect(page.locator("#zakatSummary")).toContainText("Rp2.500.000");
+  await expect(page.locator("#zakatSummary")).toContainText("Rp500.000");
+  await expect(page.locator("#zakatSummary")).toContainText("Rp3.000.000");
+  await expect(page.locator("#zakatList")).toContainText("Zakat");
+  await page.locator("#zakatBase").fill("10jt");
+  await page.locator("#zakatCalcBtn").click();
+  await expect(page.locator("#zakatCalcResult")).toContainText("Rp250.000");
+  await page.locator("#zakatBase").fill("ngawur");
+  await page.locator("#zakatCalcBtn").click();
+  await expect(page.locator("#zakatCalcResult")).toContainText("tidak kebaca");
+  await page.locator("#zakatPrev").click();
+  await expect(page.locator("#zakatYearLabel")).toHaveText(String(curYear - 1));
+  await expect(page.locator("#zakatSummary")).toContainText("Rp1.000.000");
+  await page.locator("#zakatNext").click();
+  await expect(page.locator("#zakatYearLabel")).toHaveText(String(curYear));
+  await page.locator("#zakatBack").click();
+  await expect(page.locator("#infoModal")).toBeVisible();
+});
+
 test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await boot(page);
   await chat(page, "gaji 5jt");

@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.28]
+- **Rekap tahunan (analytics.ts, bot.ts, worker.ts)**: `zakat` / `zakat 2026` / `zakat rekap 2026`; hanya transaksi keluar Zakat/Sedekah, rincian per bulan.
+- **Kalkulator 2,5% (bot.ts, main.ts)**: `zakat hitung 10jt` = Rp250.000; input nominal di panel; estimasi tanpa nisab/haul & tidak mencatat transaksi.
+- **Panel Zakat & rekap (index.html, main.ts, style.css)**: menu Info > Zakat & rekap; navigasi tahun, kartu ringkasan, rincian bulan, kalkulator.
+- **Tes**: smoke rekap 2024 (hanya keluar) + kalkulator; e2e panel, navigasi tahun, kalkulator. Tanpa perubahan data.
+
 ## [2.52.27]
 - **Kategori Zakat, Sedekah, THR & Bonus (src/db.ts)**: default baru + migrasi satu kali untuk DB lama; keyword thr/bonus dipindah dari Gaji agar tak ambigu.
 - **Zakat tidak mendistorsi (analytics.ts)**: zakat/sedekah/infak masuk kelompok Masa Depan, tidak dihitung pengeluaran hidup; tanpa anggaran otomatis.

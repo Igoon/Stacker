@@ -14,7 +14,8 @@ export const HELP =
   "  3 september jajan 20rb\n" +
   "  2026-09-03 jajan 20rb       (tanggal ISO)\n" +
   "  terima sedekah 1jt bsi      (arah masuk)\n" +
-  "  bsi sedekah 1jt             (arah keluar)\n\n" +
+  "  bsi sedekah 1jt             (arah keluar)\n" +
+  "  zakat 2,5jt                 (transaksi Zakat; THR/bonus masuk THR & Bonus)\n\n" +
   "Transfer:\n" +
   "  transfer 100rb bsi ke gopay\n" +
   "  transfer 100rb bsi ke gopay biaya 2,5rb\n\n" +
@@ -84,6 +85,8 @@ export const HELP =
   "  target Liburan 5jt [tempo 2027-06-01]   (target / sinking fund)\n" +
   "  target | target isi Liburan 500rb [@bsi] | target ambil Liburan 100rb | target hapus Liburan\n" +
   "  darurat | darurat aktif [bulan] | darurat target 6   (dana darurat dari pengeluaran nyata)\n" +
+  "  zakat | zakat 2026 | zakat rekap 2026   (rekap zakat & sedekah setahun)\n" +
+  "  zakat hitung 10jt            (kalkulator 2,5%; tidak mencatat transaksi)\n" +
   "  alokasi                     (panduan 50/30/20 bulan ini)\n" +
   "  skor [bulan]                (skor kesehatan finansial 0-100)\n" +
   "  pin                         (status kunci; atur lewat ☰ → Keamanan)\n" +

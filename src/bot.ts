@@ -111,6 +111,8 @@ import {
   dashboardData,
   emergencyFund,
   spentIn,
+  zakatCalc,
+  zakatRecap,
   type Alloc,
   type BudgetRow,
   type Health,
@@ -123,6 +125,8 @@ export {
   computeHealth,
   dashboardData,
   emergencyFund,
+  zakatCalc,
+  zakatRecap,
   type Alloc,
   type BudgetRow,
   type Health,
@@ -2305,6 +2309,64 @@ ${latest.join("\n")}`,
         `\n\nLangkah berikutnya: ${h.tip}`,
       pre: true,
     };
+  }
+
+  // `zakat 2,5jt` adalah transaksi biasa (kategori Zakat); hanya bentuk
+  // rekap/kalkulator yang ditangani sebagai perintah agar tidak menelan tx.
+  if (/^zakat(?:\s|$)/.test(low)) {
+    const arg = text.replace(/^\s*zakat\s*/i, "").trim();
+    if (/^(hitung|kalkulator)(?:\s|$)/i.test(arg)) {
+      const rawAmt = arg.replace(/^(hitung|kalkulator)\b/i, "").trim();
+      const base = rawAmt ? parseAmount(rawAmt) : undefined;
+      if (!base || base <= 0) return { text: "Format: `zakat hitung 10jt` (nominal dasar)." };
+      const z = zakatCalc(base);
+      return {
+        text:
+          `Zakat 2,5% dari ${rupiah(z.base)} = ${rupiah(z.amount)}\n` +
+          "Estimasi kalkulator 2,5%; bukan penetapan nisab/haul.",
+      };
+    }
+    const bareYear = arg.match(/^(\d{4})$/);
+    const rekap = /^rekap\b/i.test(arg) || arg === "" || !!bareYear;
+    if (rekap) {
+      let year = new Date().getFullYear();
+      if (bareYear) {
+        year = Number(bareYear[1]);
+      } else if (/^rekap\b/i.test(arg)) {
+        const yRaw = arg.replace(/^rekap\b/i, "").trim();
+        if (yRaw) {
+          if (!/^\d{4}$/.test(yRaw)) {
+            return { text: "Format: `zakat rekap 2026` atau `zakat 2026`." };
+          }
+          year = Number(yRaw);
+        }
+      }
+      if (year < 2000 || year > 2100) {
+        return { text: "Tahun harus 4 digit (2000-2100). Contoh: `zakat 2026`." };
+      }
+      const rec = zakatRecap(year);
+      const monthLines = rec.months
+        .filter((m) => m.count > 0)
+        .map((m) => {
+          const parts: string[] = [];
+          if (m.zakat > 0) parts.push(`Zakat ${rupiah(m.zakat)}`);
+          if (m.sedekah > 0) parts.push(`Sedekah ${rupiah(m.sedekah)}`);
+          return `  ${m.label}: ${parts.join(" · ")}`;
+        });
+      return {
+        text:
+          `Rekap zakat & sedekah ${rec.year} (transaksi keluar berkategori Zakat/Sedekah)\n` +
+          `Zakat   : ${rupiah(rec.totalZakat)} (${rec.zakatCount} transaksi)\n` +
+          `Sedekah : ${rupiah(rec.totalSedekah)} (${rec.sedekahCount} transaksi)\n` +
+          `Total   : ${rupiah(rec.total)} (${rec.count} transaksi)\n` +
+          (monthLines.length
+            ? `\nPer bulan:\n${monthLines.join("\n")}`
+            : "\nBelum ada transaksi Zakat/Sedekah tahun ini.") +
+          "\n\nCatatan: transaksi lama yang masih berkategori Lainnya tidak dihitung otomatis.\n" +
+          "Kalkulator: `zakat hitung 10jt` · Catat: `zakat 2,5jt`",
+        pre: true,
+      };
+    }
   }
 
   if (low === "alokasi" || low === "50/30/20" || low === "503020") {
