@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.31]
+- **Proyeksi net rutin (analytics.ts, main.ts)**: THR/bonus tidak lagi masuk proyeksi bulanan; kartu jadi "Proyeksi net rutin"; total Masuk tetap aktual.
+- **Alokasi 50/30/20 pakai pemasukan rutin (analytics.ts, bot.ts, main.ts)**: target & persentase dari pemasukan rutin; THR/bonus terpisah di luar alokasi; fallback ke total bila rutin nol.
+- **Tes**: smoke & e2e alokasi/proyeksi dengan THR/bonus; regresi alokasi tanpa windfall tetap. Tanpa perubahan data.
+
 ## [2.52.30]
 - **Rekap zakat kosong konsisten (src/bot.ts)**: `zakat rekap <tahun>` selalu mencetak 12 baris Jan–Des `Rp0` termasuk saat belum ada transaksi; catatan "Belum ada transaksi" tetap menyertai.
 - **Tes**: smoke & e2e tahun kosong 12 baris Jan–Des `Rp0`; regresi rekap berdata tetap. Tanpa perubahan data.

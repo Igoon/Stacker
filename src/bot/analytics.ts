@@ -101,6 +101,10 @@ export function isWindfallCategory(nama: string): boolean {
 
 export interface Alloc {
   income: number;
+  windfall: number;
+  routineIncome: number;
+  baseIncome: number;
+  usingWindfallBase: boolean;
   needs: number;
   wants: number;
   savings: number;
@@ -192,6 +196,13 @@ export function computeAlloc(periodArg = ""): Alloc {
   const rows = per ? ringkasRange(per.from, per.to) : [];
   const groupMap = buildGroupMap();
   const income = rows.filter((r) => r.tipe === "masuk").reduce((a, b) => a + b.total, 0);
+  // THR/bonus bukan dasar alokasi rutin; bila hanya ada windfall, pakai total.
+  const windfall = rows
+    .filter((r) => r.tipe === "masuk" && isWindfallCategory(r.kategori))
+    .reduce((a, b) => a + b.total, 0);
+  const routineIncome = Math.max(0, income - windfall);
+  const baseIncome = routineIncome > 0 ? routineIncome : income;
+  const usingWindfallBase = routineIncome <= 0 && income > 0;
   let needs = 0;
   let wants = 0;
   let savings = 0;
@@ -202,16 +213,20 @@ export function computeAlloc(periodArg = ""): Alloc {
     else if (g === "savings") savings += r.total;
     else wants += r.total;
   }
-  const unallocated = income - needs - wants - savings;
+  const unallocated = baseIncome - needs - wants - savings;
   return {
     income,
+    windfall,
+    routineIncome,
+    baseIncome,
+    usingWindfallBase,
     needs,
     wants,
     savings,
     unallocated,
-    targetNeeds: Math.round(income * 0.5),
-    targetWants: Math.round(income * 0.3),
-    targetSavings: Math.round(income * 0.2),
+    targetNeeds: Math.round(baseIncome * 0.5),
+    targetWants: Math.round(baseIncome * 0.3),
+    targetSavings: Math.round(baseIncome * 0.2),
   };
 }
 
@@ -793,15 +808,17 @@ export function dashboardData(periodArg = ""): {
   const nets = lastMonths(4).slice(0, 3).map(routineNet);
   const avg3Net = nets.length ? Math.round(nets.reduce((a, b) => a + b, 0) / nets.length) : 0;
 
-  // Proyeksi net hanya untuk bulan berjalan (mulai hari ke-3 agar tidak melonjak 30x di tgl 1).
+  // Proyeksi net rutin: THR/bonus dikecualikan; proyeksi hanya bulan berjalan
+  // mulai hari ke-3 agar tidak melonjak 30x di tanggal 1.
   const iso = isoLocal();
   const curYm = iso.slice(0, 7);
   const dayN = Number(iso.slice(8, 10)) || 1;
   const dim = per ? Number(per.to.slice(8, 10)) || 31 : 31;
+  const routineMonthNet = masukRutin - keluar;
   const projNet =
     ym === curYm && dayN >= 3
-      ? Math.round(((masuk - keluar) / dayN) * dim)
-      : masuk - keluar;
+      ? Math.round((routineMonthNet / dayN) * dim)
+      : routineMonthNet;
 
   return {
     ym,

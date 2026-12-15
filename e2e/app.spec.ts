@@ -1388,7 +1388,7 @@ test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await page.locator("#info").click();
   await page.locator("#openDash").click();
   await expect(page.locator("#dashBody")).toContainText("Net worth");
-  await expect(page.locator("#dashBody")).toContainText("Proyeksi net bulan");
+  await expect(page.locator("#dashBody")).toContainText("Proyeksi net rutin");
   await expect(page.locator("#dashBody")).toContainText("Kesehatan finansial");
   await expect(page.locator("#dashBody")).toContainText("Tren 6 bulan");
   await expect(page.locator("#dashBody svg")).toHaveCount(2);
@@ -1599,6 +1599,22 @@ test("edit transaksi: bubble ringkasan & undo memperbarui kartu", async ({ page 
     page.locator("#chat .bubble").filter({ hasText: /^Dibatalkan\./ }).last()
   ).toBeVisible();
   await expect(page.locator("#chat .tx .tx-amt").last()).toContainText("Rp13.000");
+});
+
+test("alokasi & proyeksi: THR/Bonus di luar basis rutin", async ({ page }) => {
+  await boot(page);
+  await chat(page, "gaji 10jt");
+  await chat(page, "makan 3jt");
+  await chat(page, "thr 5jt");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Proyeksi net rutin");
+  await expect(page.locator("#allocNote")).toContainText("Pemasukan rutin Rp10.000.000");
+  await expect(page.locator("#allocNote")).toContainText("THR/Bonus di luar alokasi Rp5.000.000");
+  const needsRow = page.locator("#dashBody .dr").filter({ hasText: "Kebutuhan (50%)" });
+  await expect(needsRow).toContainText("Rp3.000.000 (30%)");
+  await expect(needsRow).not.toContainText("(20%)");
+  await expect(page.locator("#dashBody")).not.toContainText("Rp7.500.000");
 });
 
 test("Ringkasan: alokasi 50/30/20 tampil", async ({ page }) => {

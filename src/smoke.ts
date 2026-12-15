@@ -1741,5 +1741,31 @@ await check("zakat: rekap tahunan & kalkulator 2,5%", async () => {
   assert(badY.text.includes("Format"), "tahun rekap invalid ditolak");
 });
 
+await check("alokasi & proyeksi: THR/bonus di luar pemasukan rutin", async () => {
+  const p0 = dashboardData().projNet;
+  await handleMessage("bonus 3jt");
+  const p1 = dashboardData().projNet;
+  assert.equal(p1, p0, "bonus tidak mengubah proyeksi net rutin");
+
+  await handleMessage("gaji 1jt");
+  const b = dashboardData().alloc;
+  await handleMessage("gaji 4jt");
+  await handleMessage("thr 6jt");
+  const a = dashboardData().alloc;
+  assert.equal(a.routineIncome - b.routineIncome, 4_000_000, "gaji menambah pemasukan rutin");
+  assert.equal(a.windfall - b.windfall, 6_000_000, "THR menambah windfall");
+  assert.equal(a.income - b.income, 10_000_000, "total masuk tetap aktual");
+  assert.equal(a.income, a.routineIncome + a.windfall, "income = routine + windfall");
+  assert.equal(a.targetNeeds - b.targetNeeds, 2_000_000, "target 50% hanya dari rutin (+4jt)");
+  assert.equal(a.targetWants - b.targetWants, 1_200_000, "target 30% hanya dari rutin");
+  assert.equal(a.targetSavings - b.targetSavings, 800_000, "target 20% hanya dari rutin");
+  assert.equal(a.unallocated - b.unallocated, 4_000_000, "sisa alokasi hanya bertambah rutin");
+  assert.equal(a.targetNeeds, Math.round(a.baseIncome * 0.5), "target memakai baseIncome");
+  const al = await handleMessage("alokasi");
+  assert(al.text.includes("THR/Bonus (di luar alokasi rutin)"), "perintah alokasi tampilkan THR/Bonus terpisah");
+  assert(al.text.includes("Pemasukan rutin:"), "perintah alokasi pakai pemasukan rutin");
+  assert(al.text.includes("Dasar alokasi:"), "perintah alokasi tampilkan dasar");
+});
+
 console.log(`\n${pass} ok, ${fail} fail`);
 if (fail > 0) process.exit(1);

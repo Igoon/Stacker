@@ -2373,15 +2373,32 @@ ${latest.join("\n")}`,
     if (a.income <= 0) {
       return { text: "Belum ada pemasukan bulan ini. Catat dulu, mis. `gaji 5jt`." };
     }
-    const pctOf = (v: number) => Math.round((v / a.income) * 100);
+    const base = a.baseIncome;
+    const pctOf = (v: number) => (base > 0 ? Math.round((v / base) * 100) : 0);
     const row = (label: string, v: number, target: number) =>
       `  ${label} ${rupiah(v)} (${pctOf(v)}%) · target ${rupiah(target)}`;
+    const header = [
+      "Alokasi 50/30/20 (bulan ini)",
+      `Pemasukan rutin: ${rupiah(a.routineIncome)}`,
+      ...(a.windfall > 0
+        ? [`THR/Bonus (di luar alokasi rutin): ${rupiah(a.windfall)}`]
+        : []),
+      ...(a.usingWindfallBase
+        ? ["Belum ada pemasukan rutin; alokasi memakai total pemasukan."]
+        : []),
+      `Dasar alokasi: ${rupiah(base)}`,
+      "",
+    ].join("\n");
     return {
       text:
-        `Alokasi 50/30/20 (bulan ini)\nPemasukan: ${rupiah(a.income)}\n\n` +
-        row("Kebutuhan ", a.needs, a.targetNeeds) + "\n" +
-        row("Keinginan ", a.wants, a.targetWants) + "\n" +
-        row("Masa Depan", a.savings, a.targetSavings) + "\n" +
+        header +
+        "\n" +
+        row("Kebutuhan ", a.needs, a.targetNeeds) +
+        "\n" +
+        row("Keinginan ", a.wants, a.targetWants) +
+        "\n" +
+        row("Masa Depan", a.savings, a.targetSavings) +
+        "\n" +
         `  Sisa       ${rupiahSigned(a.unallocated)} (${pctOf(a.unallocated)}%) · belum dialokasikan\n\n` +
         "Panduan: kebutuhan ≤50%, keinginan ≤30%, masa depan ≥20%.",
       pre: true,

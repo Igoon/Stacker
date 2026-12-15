@@ -3788,7 +3788,7 @@ async function renderDash(): Promise<void> {
     card("Net", signed(net), true, signSem(net)),
     card("Utang", fmtRp(utang)),
     card("Piutang", fmtRp(piutang)),
-    card("Proyeksi net bulan", signed(projNet), true, signSem(projNet)),
+    card("Proyeksi net rutin", signed(projNet), true, signSem(projNet)),
     card("Rata-rata net rutin 3 bln", signed(avg3Net), true, signSem(avg3Net)),
     card(
       `Hari ini · ${todayCount} transaksi`,
@@ -4135,6 +4135,10 @@ async function renderDash(): Promise<void> {
 
   const alloc = (r.alloc ?? {}) as {
     income?: number;
+    windfall?: number;
+    routineIncome?: number;
+    baseIncome?: number;
+    usingWindfallBase?: boolean;
     needs?: number;
     wants?: number;
     savings?: number;
@@ -4143,11 +4147,20 @@ async function renderDash(): Promise<void> {
     targetWants?: number;
     targetSavings?: number;
   };
-  const allocIncome = Number(alloc.income ?? 0);
+  const allocIncome = Number(alloc.baseIncome ?? alloc.income ?? 0);
+  const allocRoutine = Number(alloc.routineIncome ?? alloc.income ?? 0);
+  const allocWindfall = Number(alloc.windfall ?? 0);
   if (allocIncome > 0) {
     const title = document.createElement("div");
     title.className = "dash-title";
     title.textContent = "Alokasi 50/30/20";
+    const note = document.createElement("div");
+    note.className = "info-note";
+    note.id = "allocNote";
+    note.textContent =
+      `Pemasukan rutin ${fmtRp(allocRoutine)}` +
+      (allocWindfall > 0 ? ` · THR/Bonus di luar alokasi ${fmtRp(allocWindfall)}` : "") +
+      (alloc.usingWindfallBase ? " · belum ada pemasukan rutin, memakai total" : "");
     const list = document.createElement("div");
     list.className = "dash-list";
     const rows3: [string, number, number, boolean][] = [
@@ -4182,7 +4195,7 @@ async function renderDash(): Promise<void> {
     uB.textContent = `${signed(unalloc)} (${uPct}%)`;
     uRow.append(uA, uB);
     list.appendChild(uRow);
-    dashBodyEl.append(title, list);
+    dashBodyEl.append(title, note, list);
   }
 
   const top = (Array.isArray(r.top) ? r.top : []) as { kategori: string; total: number }[];
