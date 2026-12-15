@@ -25,6 +25,7 @@ const { PARSER_CASES } = await import("./parser-cases");
 const { hashPin, safeEqual, encryptJson, decryptJson, isEncrypted, PIN_ITER } = await import(
   "./crypto"
 );
+const { healthReadiness } = await import("./bot/analytics");
 
 let pass = 0;
 let fail = 0;
@@ -43,6 +44,28 @@ async function check(name: string, fn: () => Promise<void>): Promise<void> {
 const last = (r: { txs?: { tipe: string; kategori: string; akun?: string | null; id: number }[] }) =>
   r.txs?.[0];
 const count = () => dbmod.listAll().length;
+
+await check("kesehatan: menunggu data saat kosong & ambang kesiapan", async () => {
+  const h = dashboardData().health;
+  assert.equal(h.readiness, "empty", "tanpa transaksi = belum cukup data");
+  assert.equal(h.score, null, "tidak ada skor angka saat kosong");
+  assert.equal(h.tier, "Menunggu Data", "tier menunggu data");
+  assert.equal(h.badge, "Belum Cukup Data", "badge belum cukup data");
+  assert.equal(h.factors.length, 4, "4 pilar");
+  assert.deepEqual(h.factors.map((f) => f.key), ["cashflow", "budget", "debt", "buffer"]);
+  const check3 = h.checklist.find((c) => c.label.includes("3 transaksi"))!;
+  assert.equal(check3.done, false, "checklist 3 transaksi belum selesai");
+  const r = await handleMessage("skor");
+  assert(r.text.includes("Menunggu Data"), "perintah skor menampilkan Menunggu Data");
+  assert(!r.text.includes("/100"), "tidak ada angka /100 saat data belum cukup");
+
+  assert.equal(healthReadiness(0, 0, true, true), "empty");
+  assert.equal(healthReadiness(2, 2, true, true), "empty");
+  assert.equal(healthReadiness(3, 1, true, true), "early");
+  assert.equal(healthReadiness(15, 1, true, true), "mature");
+  assert.equal(healthReadiness(3, 2, true, true), "mature");
+  assert.equal(healthReadiness(15, 2, false, true), "empty");
+});
 
 await check("pendapatan gaji masuk ke BSI", async () => {
   const t = last(await handleMessage("gaji 100rb bsi"));
@@ -1218,28 +1241,37 @@ await check("kategori ikon kustom terbaca di transaksi", async () => {
 
 await check("skor kesehatan 0-100 & faktor", async () => {
   const h = dashboardData().health;
-  assert(h.score >= 0 && h.score <= 100, "skor dalam 0-100");
-  assert.equal(h.factors.length, 5, "5 faktor");
+  assert(h.score != null && h.score >= 0 && h.score <= 100, "skor dalam 0-100");
+  assert.equal(h.factors.length, 4, "4 pilar");
   assert(h.tier.length > 0, "tier terisi");
   assert(h.period.length > 0, "label periode terisi");
+  assert(h.readiness !== "empty", "data smoke sudah cukup");
+  const active = h.factors.filter((f) => f.active);
+  assert(active.length > 0, "ada komponen aktif");
+  assert(active.every((f) => f.weight > 0), "komponen aktif punya bobot");
+  const wsum = active.reduce((a, f) => a + f.weight, 0);
+  const expected = Math.round(active.reduce((a, f) => a + f.score * f.weight, 0) / wsum);
+  assert.equal(h.score, expected, "skor = rata-rata berbobot komponen aktif (redistribusi)");
   const r = await handleMessage("skor");
   assert(r.text.includes("/100"), "perintah skor jalan");
+  assert(!r.text.includes("Cukup"), "label lama Cukup tidak dipakai lagi");
 });
 
 await check("skor kesehatan per periode & tanpa pemasukan", async () => {
   const h = dashboardData("2020-01").health;
   assert(h.period.toLowerCase().includes("2020"), "label periode mengikuti argumen");
-  const savings = h.factors.find((f) => f.key === "savings")!;
-  assert.equal(savings.weight, 0, "rasio tabungan tak dinilai tanpa pemasukan");
-  assert(savings.score === 0, "skor tabungan nol tanpa pemasukan");
+  const cf = h.factors.find((f) => f.key === "cashflow")!;
+  assert.equal(cf.weight, 0, "arus kas tak dinilai tanpa aktivitas");
+  assert.equal(cf.active, false, "arus kas nonaktif tanpa aktivitas");
+  assert.equal(cf.score, 0, "skor arus kas nol saat tidak dinilai");
   const r = await handleMessage("skor 2020-01");
   assert(r.text.includes("2020"), "perintah skor menerima periode");
 });
 
-await check("skor lampau memakai posisi akhir periode", async () => {
+await check("skor lampau: periode tanpa data & saldoAsOf", async () => {
   const h = dashboardData("2020-01").health;
-  const cons = h.factors.find((f) => f.key === "consistency")!;
-  assert(cons.detail.endsWith("/31"), "jendela Januari 2020 = 31 hari");
+  const cf = h.factors.find((f) => f.key === "cashflow")!;
+  assert.equal(cf.status, "Belum ada aktivitas", "status arus kas tanpa aktivitas");
   assert.equal(dbmod.activeDaysBetween("2020-01-01", "2020-01-31"), 0, "tanpa aktivitas 2020");
   assert.equal(dbmod.saldoAsOf("2999-12-31"), dbmod.saldo(), "saldoAsOf(akhir) = saldo sekarang");
 });

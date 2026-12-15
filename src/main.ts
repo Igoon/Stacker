@@ -3863,69 +3863,221 @@ async function renderDash(): Promise<void> {
   }
 
   const health = (r.health ?? {}) as {
-    score?: number;
+    score?: number | null;
     tier?: string;
+    badge?: string;
+    readiness?: "empty" | "early" | "mature";
     period?: string;
     tip?: string;
-    factors?: { label: string; score: number; detail: string }[];
+    tipAction?: string;
+    summary?: string;
+    checklist?: { label: string; done: boolean; hint?: string }[];
+    factors?: {
+      key?: string;
+      label: string;
+      score: number;
+      weight: number;
+      active?: boolean;
+      status?: string;
+      detail: string;
+      action?: string;
+    }[];
   };
-  if (typeof health.score === "number" && Array.isArray(health.factors)) {
-    const hTitle = document.createElement("div");
-    hTitle.className = "dash-title";
-    hTitle.textContent = "Skor kesehatan finansial" + (health.period ? " · " + health.period : "");
-    const box = document.createElement("div");
-    box.className = "health";
-    const score = Number(health.score);
-    const color =
-      score >= 80
+  if (Array.isArray(health.factors) && health.factors.length > 0) {
+    const runHealthAction = (action: string | undefined): void => {
+      if (!action) return;
+      if (action === "budget") {
+        (document.getElementById("openBudget") as HTMLButtonElement | null)?.click();
+      } else if (action === "goal") {
+        (document.getElementById("openGoal") as HTMLButtonElement | null)?.click();
+      } else if (action === "record") {
+        closeInfoSheets();
+        input.focus();
+      } else if (action === "pay") {
+        closeInfoSheets();
+        input.value = "bayar ";
+        input.focus();
+      }
+    };
+    const actionLabels: Record<string, string> = {
+      budget: "Atur anggaran",
+      goal: "Atur target",
+      pay: "Catat pembayaran",
+      record: "Catat transaksi",
+    };
+
+    const empty = health.readiness === "empty" || health.score == null;
+    const score = empty ? 0 : Number(health.score);
+    const color = empty
+      ? "var(--border)"
+      : score >= 80
         ? "var(--accent)"
         : score >= 60
           ? "var(--accent-2)"
           : score >= 40
             ? "var(--warning)"
             : "var(--danger)";
+
+    const hHead = document.createElement("div");
+    hHead.className = "health-head";
+    const hTitle = document.createElement("div");
+    hTitle.className = "dash-title";
+    hTitle.id = "healthTitle";
+    hTitle.textContent = "Kesehatan finansial" + (health.period ? " · " + health.period : "");
+    const badge = document.createElement("span");
+    badge.id = "healthBadge";
+    badge.className = "health-badge " + String(health.readiness ?? (empty ? "empty" : ""));
+    badge.textContent = String(health.badge ?? (empty ? "Belum Cukup Data" : ""));
+    hHead.append(hTitle, badge);
+
+    const box = document.createElement("div");
+    box.className = "health" + (empty ? " health-empty" : "");
+    box.id = "healthCard";
     const ring = document.createElement("div");
     ring.className = "health-ring";
-    ring.style.background = `conic-gradient(${color} 0 ${score}%, var(--surface-3) ${score}% 100%)`;
+    ring.id = "healthRing";
+    ring.style.background = empty
+      ? "var(--surface-3)"
+      : `conic-gradient(${color} 0 ${score}%, var(--surface-3) ${score}% 100%)`;
     const hole = document.createElement("div");
     hole.className = "health-hole";
-    hole.textContent = String(score);
+    const scoreEl = document.createElement("div");
+    scoreEl.className = "health-score";
+    scoreEl.id = "healthScore";
+    scoreEl.textContent = empty ? "—" : String(score);
+    const tierEl = document.createElement("div");
+    tierEl.className = "health-tier";
+    tierEl.id = "healthTier";
+    tierEl.textContent = empty ? "Menunggu" : String(health.tier ?? "");
+    hole.append(scoreEl, tierEl);
     ring.appendChild(hole);
+
     const meta = document.createElement("div");
     meta.className = "health-meta";
-    const tier = document.createElement("div");
-    tier.className = "health-tier";
-    tier.textContent = String(health.tier ?? "");
-    const tip = document.createElement("div");
-    tip.className = "health-tip";
-    tip.textContent = health.tip ? "Saran: " + String(health.tip) : "";
-    meta.append(tier, tip);
+    if (empty) {
+      const st = document.createElement("div");
+      st.className = "health-status";
+      st.id = "healthStatus";
+      st.textContent = "Menunggu Data";
+      meta.appendChild(st);
+    } else if (health.readiness === "early") {
+      const note = document.createElement("div");
+      note.className = "health-note";
+      note.id = "healthNote";
+      note.textContent = "Skor awal (estimasi) · data masih terbatas";
+      meta.appendChild(note);
+    }
+    const summary = document.createElement("div");
+    summary.className = "health-summary";
+    summary.id = "healthSummary";
+    summary.textContent = String(health.summary ?? "");
+    meta.appendChild(summary);
     box.append(ring, meta);
-    dashBodyEl.append(hTitle, box);
+    dashBodyEl.append(hHead, box);
+
+    if (empty && Array.isArray(health.checklist) && health.checklist.length > 0) {
+      const list = document.createElement("div");
+      list.className = "health-checklist";
+      list.id = "healthChecklist";
+      for (const item of health.checklist) {
+        const row = document.createElement("div");
+        row.className = "health-check" + (item.done ? " done" : "");
+        const mark = document.createElement("span");
+        mark.className = "health-check-mark";
+        mark.textContent = item.done ? "✓" : "○";
+        mark.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent =
+          item.label + (item.hint && !item.done ? ` (${item.hint})` : "");
+        row.append(mark, label);
+        list.appendChild(row);
+      }
+      dashBodyEl.appendChild(list);
+    }
+
     const flist = document.createElement("div");
-    flist.className = "dash-list";
+    flist.className = "health-pillars";
+    flist.id = "healthPillars";
     for (const f of health.factors) {
-      const row = document.createElement("div");
-      row.className = "dr";
-      const a = document.createElement("span");
-      a.textContent = f.label;
-      const b = document.createElement("span");
-      b.textContent = `${f.score}/100`;
-      row.append(a, b);
+      const active = f.active !== false && Number(f.weight ?? 0) > 0;
+      const wrap = document.createElement("div");
+      wrap.className = "health-pillar-wrap";
+      wrap.dataset.key = String(f.key ?? "");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "health-pillar";
+      btn.setAttribute("aria-expanded", "false");
+      const head = document.createElement("div");
+      head.className = "health-pillar-head";
+      const name = document.createElement("span");
+      name.className = "health-pillar-name";
+      name.textContent = f.label;
+      const st = document.createElement("span");
+      st.className = "health-pillar-status";
+      st.textContent = f.status ?? (active ? `${Math.round(Number(f.score))}/100` : "Belum diatur");
+      head.append(name, st);
       const bar = document.createElement("div");
-      bar.className = "bar";
+      bar.className = "health-pillar-bar";
       const fill = document.createElement("span");
-      fill.style.width = Math.max(0, Math.min(100, Number(f.score))) + "%";
+      fill.style.width =
+        (active ? Math.max(0, Math.min(100, Number(f.score))) : 0) + "%";
       bar.appendChild(fill);
-      flist.append(row, bar);
+      btn.append(head, bar);
+
+      const detail = document.createElement("div");
+      detail.className = "health-pillar-detail";
+      detail.hidden = true;
+      const info = document.createElement("div");
+      info.textContent = active
+        ? `Bobot ${Number(f.weight)}% · skor ${Math.round(Number(f.score))}/100 · ${f.detail}`
+        : `Tidak dinilai (bobot dialihkan) · ${f.detail}`;
+      detail.appendChild(info);
+      if (f.action) {
+        const act = document.createElement("button");
+        act.type = "button";
+        act.className = "health-pillar-action";
+        act.textContent = actionLabels[f.action] ?? "Buka";
+        act.onclick = () => runHealthAction(f.action);
+        detail.appendChild(act);
+      }
+      btn.onclick = () => {
+        detail.hidden = !detail.hidden;
+        btn.setAttribute("aria-expanded", String(!detail.hidden));
+      };
+      wrap.append(btn, detail);
+      flist.appendChild(wrap);
     }
     dashBodyEl.appendChild(flist);
+
+    if (health.tip) {
+      const next = document.createElement("div");
+      next.className = "health-next-box";
+      const lab = document.createElement("div");
+      lab.className = "health-next-label";
+      lab.textContent = "Langkah berikutnya";
+      next.appendChild(lab);
+      if (health.tipAction) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.id = "healthNextBtn";
+        b.className = "health-next-btn";
+        b.textContent = String(health.tip);
+        b.onclick = () => runHealthAction(health.tipAction);
+        next.appendChild(b);
+      } else {
+        const p = document.createElement("div");
+        p.id = "healthNextBtn";
+        p.className = "health-next-text";
+        p.textContent = String(health.tip);
+        next.appendChild(p);
+      }
+      dashBodyEl.appendChild(next);
+    }
+
     const hNote = document.createElement("div");
     hNote.className = "hint";
     hNote.textContent =
-      dashYm < currentYm()
-        ? "Dana darurat & konsistensi dihitung sampai akhir bulan terpilih."
-        : "Dana darurat & konsistensi memakai kondisi saat ini.";
+      "Komponen tanpa data tidak dinilai; bobotnya dialihkan proporsional ke komponen aktif.";
     dashBodyEl.appendChild(hNote);
   }
 

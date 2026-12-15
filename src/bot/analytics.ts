@@ -1,12 +1,12 @@
 // bot/analytics.ts — kalkulasi anggaran, alokasi 50/30/20, skor kesehatan, & data dashboard.
 import {
   accountBalances,
-  activeDaysBetween,
-  activeDaysSince,
   debtTotals,
   getBudget,
   getGoalByName,
   getSetting,
+  listAccounts,
+  listAll,
   listBudgets,
   listCategories,
   listGoals,
@@ -204,22 +204,53 @@ export function computeAlloc(periodArg = ""): Alloc {
   };
 }
 
+export type HealthReadiness = "empty" | "early" | "mature";
+export type HealthAction = "budget" | "goal" | "record" | "pay" | "";
+
 export interface HealthFactor {
   key: string;
   label: string;
   score: number;
   weight: number;
+  active: boolean;
+  status: string;
   detail: string;
+  action?: HealthAction;
+}
+export interface HealthChecklistItem {
+  label: string;
+  done: boolean;
+  hint?: string;
 }
 export interface Health {
-  score: number;
+  score: number | null;
   tier: string;
+  badge: string;
+  readiness: HealthReadiness;
+  readinessLabel: string;
   period: string;
   factors: HealthFactor[];
   tip: string;
+  tipAction: HealthAction;
+  summary: string;
+  checklist: HealthChecklistItem[];
+  totalTx: number;
+}
+
+export function healthReadiness(
+  totalTx: number,
+  activeMonths: number,
+  hasAccounts: boolean,
+  hasCategories: boolean
+): HealthReadiness {
+  if (totalTx < 3 || !hasAccounts || !hasCategories) return "empty";
+  if (totalTx >= 15 || activeMonths >= 2) return "mature";
+  return "early";
 }
 
 // Skor kesehatan finansial 0-100 (rule-based, lokal, tanpa AI).
+// Komponen tanpa data tidak dinilai (bobot 0) dan bobotnya dialihkan ke
+// komponen aktif: skor = sum(w*s) / sum(w).
 export function computeHealth(periodArg = ""): Health {
   const per = parsePeriod(periodArg) ?? parsePeriod("");
   const rows = per ? ringkasRange(per.from, per.to) : [];
@@ -230,31 +261,69 @@ export function computeHealth(periodArg = ""): Health {
     .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
     .reduce((a, b) => a + b.total, 0);
   const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-
-  // 1) Rasio tabungan (target >= 30%). Tanpa pemasukan, faktor ini tidak dinilai.
-  const hasIncome = income > 0;
-  const rate = hasIncome ? (income - livingExpenses) / income : 0;
-  const savingsScore = hasIncome ? clamp((rate / 0.3) * 100) : 0;
-  const savingsDetail = hasIncome ? `${Math.round(rate * 100)}% dari pemasukan` : "belum ada pemasukan";
-
-  // 2) Kepatuhan anggaran. Untuk bulan lampau, hanya anggaran bulanan yang relevan.
   const cur = parsePeriod("");
+
+  const allTx = listAll();
+  const totalTx = allTx.length;
+  const activeMonths = new Set(
+    allTx.map((t) => (t.tanggal ?? "").slice(0, 7)).filter(Boolean)
+  ).size;
+  const accounts = listAccounts();
+  const categories = listCategories();
+  const hasAccounts = accounts.length > 0;
+  const hasCategories = categories.length > 0;
+  const readiness = healthReadiness(totalTx, activeMonths, hasAccounts, hasCategories);
+  const readinessLabel =
+    readiness === "empty" ? "Belum Cukup Data" : readiness === "early" ? "Data Awal" : "Data Matang";
+  const goals = listGoals();
+
+  // 1) Arus kas bersih (35%). Komponen aktif jika ada pemasukan/pengeluaran hidup.
+  const cashflowActive = income > 0 || livingExpenses > 0;
+  const net = income - livingExpenses;
+  const rate = income > 0 ? net / income : 0;
+  const ratePct = Math.round(Math.abs(rate) * 100);
+  const cashflowScore = !cashflowActive
+    ? 0
+    : income > 0
+      ? clamp((rate / 0.3) * 100)
+      : 0;
+  const flowWord = income > 0 ? (rate > 0 ? "Surplus" : rate < 0 ? "Defisit" : "Impas") : "Tanpa pemasukan";
+  const cashflowStatus = !cashflowActive ? "Belum ada aktivitas" : flowWord === "Tanpa pemasukan" ? flowWord : `${flowWord} ${ratePct}%`;
+  const cashflowDetail = !cashflowActive
+    ? "Belum ada pemasukan/pengeluaran di periode ini."
+    : income > 0
+      ? `net ${net < 0 ? "-" : ""}${rupiah(Math.abs(net))} (${rate === 0 ? "impas" : `${ratePct}% ${flowWord.toLowerCase()} dari pemasukan`})`
+      : `pengeluaran ${rupiah(livingExpenses)} tanpa pemasukan`;
+
+  // 2) Kepatuhan anggaran (25%). Tanpa anggaran aktif, komponen tidak dinilai.
   const allBudgets = budgetOverview(per);
   const budgets =
     per && cur && per.from !== cur.from
       ? allBudgets.filter((b) => b.periode !== "mingguan")
       : allBudgets;
+  const budgetActive = budgets.length > 0;
   const inBudget = budgets.filter((b) => b.pct <= 100).length;
-  const budgetScore = budgets.length ? clamp((inBudget / budgets.length) * 100) : 60;
-  const budgetDetail = budgets.length ? `${inBudget}/${budgets.length} kategori dalam batas` : "belum ada anggaran";
+  const budgetScore = budgetActive ? clamp((inBudget / budgets.length) * 100) : 0;
+  const budgetStatus = budgetActive ? `${inBudget}/${budgets.length} dalam batas` : "Belum diatur";
+  const budgetDetail = budgetActive
+    ? `${inBudget}/${budgets.length} kategori dalam batas`
+    : "Belum ada anggaran aktif; komponen ini tidak dinilai.";
 
-  // 3) Beban utang (debt-to-income).
-  const { utang } = debtTotals();
-  const dti = income > 0 ? utang / income : utang > 0 ? 1 : 0;
+  // 3) Beban utang/piutang (20%). Tanpa utang = 100 (sehat).
+  const { utang, piutang } = debtTotals();
+  const dti = utang > 0 ? (income > 0 ? utang / income : 1) : 0;
   const debtScore = clamp((1 - dti) * 100);
-  const debtDetail = utang > 0 ? `utang ${rupiah(utang)}` : "tanpa utang";
+  const dtiPct = Math.round(dti * 100);
+  const debtStatus =
+    utang > 0 ? (income > 0 ? `Utang ${dtiPct}% pemasukan` : "Ada utang") : "Tanpa utang";
+  const debtDetail =
+    utang > 0
+      ? `utang ${rupiah(utang)}${income > 0 ? ` (${dtiPct}% pemasukan)` : " tanpa pemasukan bulan ini"}${
+          piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""
+        }`
+      : `tanpa utang${piutang > 0 ? ` · piutang ${rupiah(piutang)}` : ""}`;
 
-  // 4) Dana darurat (bulan biaya). Bulan lampau memakai saldo akhir bulan itu.
+  // 4) Cadangan & target (20%). Bulan lampau memakai saldo akhir bulan itu.
   const isCurrent = !!per && !!cur && per.from === cur.from && per.to === cur.to;
   const livingIn = (p: Period): number =>
     ringkasRange(p.from, p.to)
@@ -263,7 +332,10 @@ export function computeHealth(periodArg = ""): Health {
   let baseExpense: number;
   let saldoRef: number;
   if (isCurrent) {
-    const pastExp = lastMonths(4).slice(0, 3).map(livingIn).filter((x) => x > 0);
+    const pastExp = lastMonths(4)
+      .slice(0, 3)
+      .map(livingIn)
+      .filter((x) => x > 0);
     baseExpense =
       pastExp.length > 0 ? pastExp.reduce((a, b) => a + b, 0) / pastExp.length : livingExpenses;
     saldoRef = saldo();
@@ -282,64 +354,220 @@ export function computeHealth(periodArg = ""): Health {
     baseExpense = livingExpenses;
     saldoRef = saldo();
   }
+  const em = emergencyFund();
+  if (isCurrent && em.active) saldoRef = em.terkumpul;
   const hasBase = baseExpense > 0;
-  // Jika Dana Darurat aktif, skor buffer memakai dana yang benar-benar
-  // disisihkan, bukan seluruh saldo akun (agar tidak 100 saat goal Rp0).
-  if (isCurrent) {
-    const em = emergencyFund();
-    if (em.active) saldoRef = em.terkumpul;
-  }
   const months = hasBase ? saldoRef / baseExpense : 0;
-  const bufferScore = hasBase ? clamp((months / 3) * 100) : saldoRef > 0 ? 50 : 0;
-  const bufferDetail = hasBase ? `${months.toFixed(1)}× biaya bulanan` : "belum ada data biaya";
-
-  // 5) Konsistensi mencatat. Bulan lampau: hari aktif di bulan itu.
-  let windowDays = 30;
-  let days: number;
-  if (isCurrent) {
-    const firstUse = getSetting("first_use_at");
-    if (firstUse) {
-      const t0 = new Date(firstUse).getTime();
-      if (Number.isFinite(t0)) {
-        const elapsed = Math.floor((Date.now() - t0) / 86_400_000) + 1;
-        if (elapsed > 0 && elapsed < 30) windowDays = elapsed;
-      }
+  const emScore = hasBase ? clamp((months / 3) * 100) : saldoRef > 0 ? 50 : 0;
+  const otherGoals = goals.filter((g) => g.id !== em.goalId);
+  const goalTargets = otherGoals.filter((g) => g.target > 0);
+  const goalProgress = goalTargets.length
+    ? clamp(
+        (goalTargets.reduce((a, g) => a + Math.min(1, g.terkumpul / g.target), 0) /
+          goalTargets.length) *
+          100
+      )
+    : 0;
+  const bufferActive = em.active || goalTargets.length > 0;
+  let bufferScore = 0;
+  let bufferStatus = "Belum diatur";
+  let bufferDetail = "Belum ada dana darurat/target aktif; komponen ini tidak dinilai.";
+  if (bufferActive) {
+    const parts: number[] = [];
+    const details: string[] = [];
+    if (em.active) {
+      parts.push(emScore);
+      details.push(
+        hasBase
+          ? `dana darurat ${months.toFixed(1).replace(".", ",")}× biaya bulanan`
+          : "dana darurat butuh data biaya bulanan"
+      );
     }
-    const from = isoLocal(new Date(Date.now() - (windowDays - 1) * 86_400_000));
-    days = activeDaysSince(from);
-  } else if (per) {
-    const [fy, fm, fd] = per.from.split("-").map(Number);
-    const [ty, tm, td] = per.to.split("-").map(Number);
-    windowDays =
-      Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000) + 1;
-    days = activeDaysBetween(per.from, per.to);
-  } else {
-    days = 0;
+    if (goalTargets.length > 0) {
+      parts.push(goalProgress);
+      details.push(`${goalTargets.length} target rata-rata ${goalProgress}%`);
+    }
+    bufferScore = clamp(parts.reduce((a, b) => a + b, 0) / Math.max(1, parts.length));
+    bufferDetail = details.join(" · ");
+    bufferStatus = em.active
+      ? hasBase
+        ? `Cakupan ${months.toFixed(1).replace(".", ",")} bln`
+        : "Butuh data biaya"
+      : `Target ${goalProgress}%`;
   }
-  const consistencyScore = clamp((days / windowDays) * 100);
-  const consistencyDetail = `${days} hari aktif/${windowDays}`;
 
   const factors: HealthFactor[] = [
-    { key: "savings", label: "Rasio tabungan", score: savingsScore, weight: hasIncome ? 30 : 0, detail: savingsDetail },
-    { key: "budget", label: "Kepatuhan anggaran", score: budgetScore, weight: 20, detail: budgetDetail },
-    { key: "debt", label: "Beban utang", score: debtScore, weight: 20, detail: debtDetail },
-    { key: "buffer", label: "Dana darurat", score: bufferScore, weight: 15, detail: bufferDetail },
-    { key: "consistency", label: "Konsistensi mencatat", score: consistencyScore, weight: 15, detail: consistencyDetail },
+    {
+      key: "cashflow",
+      label: "Arus kas bersih",
+      score: cashflowScore,
+      weight: cashflowActive ? 35 : 0,
+      active: cashflowActive,
+      status: cashflowStatus,
+      detail: cashflowDetail,
+      action: "record",
+    },
+    {
+      key: "budget",
+      label: "Kepatuhan anggaran",
+      score: budgetScore,
+      weight: budgetActive ? 25 : 0,
+      active: budgetActive,
+      status: budgetStatus,
+      detail: budgetDetail,
+      action: "budget",
+    },
+    {
+      key: "debt",
+      label: "Utang & piutang",
+      score: debtScore,
+      weight: 20,
+      active: true,
+      status: debtStatus,
+      detail: debtDetail,
+      action: utang > 0 ? "pay" : "",
+    },
+    {
+      key: "buffer",
+      label: "Cadangan & target",
+      score: bufferScore,
+      weight: bufferActive ? 20 : 0,
+      active: bufferActive,
+      status: bufferStatus,
+      detail: bufferDetail,
+      action: "goal",
+    },
   ];
-  const totalWeight = factors.reduce((a, f) => a + f.weight, 0) || 1;
-  const score = Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / totalWeight);
-  const tier = score >= 80 ? "Sehat" : score >= 60 ? "Baik" : score >= 40 ? "Cukup" : "Perlu perhatian";
-  const tipFor: Record<string, string> = {
-    savings: "Tingkatkan rasio tabungan (target ≥30% dari pemasukan).",
-    budget: "Jaga kategori tetap di bawah batas anggaran.",
-    debt: "Kurangi atau lunasi utang untuk menurunkan beban.",
-    buffer: "Kumpulkan dana darurat (idealnya 3× biaya bulanan).",
-    consistency: "Catat transaksi tiap hari agar konsisten.",
+  const totalWeight = factors.reduce((a, f) => a + f.weight, 0);
+  const weighted =
+    totalWeight > 0
+      ? Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / totalWeight)
+      : 0;
+  const score = readiness === "empty" ? null : weighted;
+  const tier =
+    score == null
+      ? "Menunggu Data"
+      : score >= 80
+        ? "Sangat Sehat"
+        : score >= 60
+          ? "Sehat"
+          : score >= 40
+            ? "Perlu Perhatian"
+            : "Waspada";
+
+  const worstBudget = [...budgets].sort((a, b) => b.pct - a.pct)[0];
+  let summary: string;
+  if (readiness === "empty") {
+    summary =
+      totalTx === 0
+        ? "Belum ada transaksi. Catat minimal 3 transaksi untuk mulai menilai."
+        : `Baru ${totalTx} transaksi. Catat minimal 3 transaksi untuk mulai menilai.`;
+  } else if (worstBudget && worstBudget.pct >= 80) {
+    const aman = cashflowActive && cashflowScore >= 60;
+    summary = `${aman ? "Pemasukan aman, tapi " : ""}kategori ${worstBudget.kategori} sudah ${worstBudget.pct}% dari anggaran.`;
+  } else if (!cashflowActive) {
+    summary = "Belum ada aktivitas bulan ini; komponen kosong tidak dinilai.";
+  } else if (cashflowScore < 60) {
+    summary =
+      income <= 0
+        ? "Ada pengeluaran tanpa pemasukan bulan ini."
+        : net < 0
+          ? `Pengeluaran melebihi pemasukan (${ratePct}%).`
+          : `Arus kas masih tipis (surplus ${ratePct}% dari pemasukan).`;
+  } else if (debtScore < 60) {
+    summary =
+      utang > 0 && income <= 0
+        ? "Ada utang tanpa pemasukan bulan ini."
+        : `Utang setara ${dtiPct}% pemasukan bulan ini.`;
+  } else if (bufferActive && (em.active ? emScore : goalProgress) < 60) {
+    summary =
+      em.active && hasBase
+        ? `Dana darurat baru mencakup ${months.toFixed(1).replace(".", ",")} bulan biaya.`
+        : !em.active
+          ? `Progres target rata-rata baru ${goalProgress}%.`
+          : "Cadangan/target masih di bawah 60%.";
+  } else if (!bufferActive) {
+    summary =
+      cashflowScore >= 60
+        ? "Arus kas aman; dana darurat/target belum diatur."
+        : "Atur dana darurat atau target agar cadangan terukur.";
+  } else {
+    summary = "Arus kas positif dan kewajiban terkendali.";
+  }
+
+  let tip = "Pertahankan arus kas positif dan kewajiban terkendali.";
+  let tipAction: HealthAction = "";
+  const worstActive = [...factors]
+    .filter((f) => f.active)
+    .sort((a, b) => b.weight * (100 - b.score) - a.weight * (100 - a.score))[0];
+  if (readiness === "empty") {
+    if (totalTx < 3) {
+      tip = totalTx === 0 ? "Catat transaksi pertama" : `Catat ${3 - totalTx} transaksi lagi`;
+      tipAction = "record";
+    } else if (!hasAccounts) {
+      tip = "Tambah akun terlebih dahulu";
+    } else if (!hasCategories) {
+      tip = "Tambah kategori terlebih dahulu";
+    } else {
+      tip = "Atur anggaran atau target";
+      tipAction = "budget";
+    }
+  } else if (worstBudget && worstBudget.pct >= 80) {
+    tip = `Tinjau kategori ${worstBudget.kategori} (${worstBudget.pct}%)`;
+    tipAction = "budget";
+  } else if (worstActive && worstActive.score < 60) {
+    if (worstActive.key === "cashflow") {
+      tip = "Tambah pemasukan atau tekan pengeluaran (target surplus ≥30%)";
+      tipAction = "record";
+    } else if (worstActive.key === "debt") {
+      tip = "Kurangi atau lunasi utang untuk menurunkan beban";
+      tipAction = "pay";
+    } else if (worstActive.key === "buffer") {
+      tip = em.active ? "Lengkapi dana darurat hingga 3× biaya bulanan" : "Atur target dana darurat 3 bulan";
+      tipAction = "goal";
+    } else {
+      tip = "Jaga kategori tetap di bawah batas anggaran";
+      tipAction = "budget";
+    }
+  } else if (!bufferActive) {
+    tip = "Atur target dana darurat 3 bulan";
+    tipAction = "goal";
+  } else if (!budgetActive) {
+    tip = "Atur anggaran kategori utama";
+    tipAction = "budget";
+  } else if (!cashflowActive) {
+    tip = "Catat pemasukan/pengeluaran bulan ini";
+    tipAction = "record";
+  } else if (worstActive) {
+    const generic: Record<string, string> = {
+      cashflow: "Pertahankan surplus bulanan minimal 30% dari pemasukan.",
+      budget: "Jaga kategori tetap di bawah batas anggaran.",
+      debt: "Pertahankan utang tetap terkendali.",
+      buffer: "Pertahankan dana darurat minimal 3× biaya bulanan.",
+    };
+    tip = generic[worstActive.key] ?? tip;
+  }
+
+  const checklist: HealthChecklistItem[] = [
+    { label: "Tambah akun", done: hasAccounts },
+    { label: "Catat ≥ 3 transaksi", done: totalTx >= 3, hint: `${Math.min(totalTx, 3)}/3` },
+    { label: "Atur anggaran/target", done: budgets.length > 0 || goals.length > 0 },
+  ];
+
+  return {
+    score,
+    tier,
+    badge: readinessLabel,
+    readiness,
+    readinessLabel,
+    period: per?.label ?? "bulan ini",
+    factors,
+    tip,
+    tipAction,
+    summary,
+    checklist,
+    totalTx,
   };
-  const worst = [...factors].sort(
-    (a, b) => b.weight * (100 - b.score) - a.weight * (100 - a.score)
-  )[0];
-  return { score, tier, period: per?.label ?? "bulan ini", factors, tip: tipFor[worst.key] ?? "" };
 }
 
 export function dashboardData(periodArg = ""): {

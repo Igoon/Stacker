@@ -2271,12 +2271,27 @@ ${latest.join("\n")}`,
   if (low === "skor" || low === "kesehatan" || /^(skor|kesehatan)\s+/i.test(text)) {
     const arg = text.replace(/^(skor|kesehatan)\s*/i, "").trim();
     const h = computeHealth(arg);
-    const lines = h.factors.map((f) => `  ${f.label}: ${f.score}/100 (${f.detail})`);
+    if (h.readiness === "empty" || h.score == null) {
+      const checks = h.checklist
+        .map((c) => `  ${c.done ? "[x]" : "[ ]"} ${c.label}${c.hint && !c.done ? ` (${c.hint})` : ""}`)
+        .join("\n");
+      return {
+        text:
+          `Kesehatan finansial · ${h.period}: Menunggu Data\n` +
+          `Belum cukup data untuk memberi skor.\nChecklist:\n${checks}\n\n` +
+          `Langkah berikutnya: ${h.tip}`,
+        pre: true,
+      };
+    }
+    const lines = h.factors.map((f) =>
+      f.active ? `  ${f.label}: ${f.score}/100 (${f.detail})` : `  ${f.label}: ${f.status} (tidak dinilai)`
+    );
+    const head =
+      h.readiness === "early"
+        ? `Skor awal (estimasi) · ${h.period}: ${h.score}/100 — ${h.tier} [${h.badge}]`
+        : `Skor kesehatan finansial · ${h.period}: ${h.score}/100 — ${h.tier}`;
     return {
-      text:
-        `Skor kesehatan finansial · ${h.period}: ${h.score}/100 — ${h.tier}\n` +
-        lines.join("\n") +
-        `\n\nSaran: ${h.tip}`,
+      text: head + "\n" + lines.join("\n") + `\n\nLangkah berikutnya: ${h.tip}`,
       pre: true,
     };
   }

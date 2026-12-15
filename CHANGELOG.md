@@ -3,6 +3,13 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.23]
+- **Skor adil saat data kosong (analytics.ts, main.ts)**: belum cukup data = Menunggu Data tanpa angka + checklist; Data Awal (estimasi) lalu Data Matang.
+- **Empat pilar berbobot**: Arus kas 35%, Anggaran 25%, Utang & piutang 20%, Cadangan & target 20%; bobot komponen kosong dialihkan proporsional.
+- **Kartu Ringkasan baru (main.ts, style.css)**: badge kesiapan, donut skor/tier, ringkasan otomatis, pilar bisa diketuk, satu langkah berikutnya.
+- **Label skor baru**: Sangat Sehat (80+), Sehat (60-79), Perlu Perhatian (40-59), Waspada (<40), Menunggu Data.
+- **Tes**: smoke & e2e kesiapan data, redistribusi bobot, dan pilar interaktif. Tanpa perubahan data.
+
 ## [2.52.22]
 - **Quick actions satu baris (index.html, src/style.css)**: pil Kunci jadi ikon gembok; semua tombol utama muat sebaris di layar 360px.
 - **Kembali dari Cari/Ringkasan (src/main.ts)**: dari quick actions "Kembali" langsung menutup panel ke chat; dari menu Info tetap kembali ke panel Info.
