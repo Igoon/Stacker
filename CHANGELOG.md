@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.26]
+- **Grafik batang kategori (src/chart.ts)**: panjang bar kini dihitung dari total pengeluaran/pemasukan (bukan kategori terbesar), 10 sel dengan setengah blok (resolusi 5%); bar dan persentase sejajar.
+- **Tes**: smoke memastikan 50/30/20% menghasilkan bar 5/3/2 sel dari 10. Tanpa perubahan data.
+
 ## [2.52.25]
 - **Kontras teks sekunder & badge (themes.ts, chart.ts, style.css)**: token muted diperkuat, label grafik diperjelas; diuji min 4,5:1 di permukaan utama.
 - **Warna semantik konsisten (main.ts, style.css)**: hijau = Masuk/Net positif/sehat, coral = Keluar/Net negatif/lewat batas, amber = Data Awal/Belum diatur.

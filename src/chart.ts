@@ -49,10 +49,15 @@ function daysBetween(from: string, to: string): string[] {
   return out;
 }
 
-function bar(value: number, max: number, width: number): string {
-  if (max <= 0) return "░".repeat(width);
-  const filled = Math.max(value > 0 ? 1 : 0, Math.round((value / max) * width));
-  return "█".repeat(filled) + "░".repeat(Math.max(0, width - filled));
+function bar(value: number, total: number, width: number): string {
+  if (total <= 0) return "░".repeat(width);
+  // Skala terhadap TOTAL (bukan kategori terbesar), dengan setengah blok (5% per sel).
+  const halfUnits =
+    value > 0 ? Math.min(width * 2, Math.max(1, Math.round((value / total) * width * 2))) : 0;
+  const full = Math.floor(halfUnits / 2);
+  const half = halfUnits % 2;
+  const empty = Math.max(0, width - full - (half ? 1 : 0));
+  return "█".repeat(full) + (half ? "▌" : "") + "░".repeat(empty);
 }
 
 function catSection(title: string, cats: CatAgg[], barWidth: number, maxCats: number): string[] {
@@ -63,13 +68,12 @@ function catSection(title: string, cats: CatAgg[], barWidth: number, maxCats: nu
   const restSum = sorted.slice(maxCats).reduce((a, c) => a + c.total, 0);
   if (restSum > 0) top.push({ kategori: "Lainnya", total: restSum });
 
-  const max = Math.max(...top.map((c) => c.total), 1);
   const labelW = Math.min(9, Math.max(...top.map((c) => c.kategori.length)));
   const lines = [`${title}  ${shortRp(total)}`];
   for (const c of top) {
     const pct = total > 0 ? Math.round((c.total / total) * 100) : 0;
     const name = c.kategori.length > labelW ? c.kategori.slice(0, labelW) : c.kategori.padEnd(labelW);
-    lines.push(`${name}  ${bar(c.total, max, barWidth)} ${shortRp(c.total)} ${pct}%`);
+    lines.push(`${name}  ${bar(c.total, total, barWidth)} ${shortRp(c.total)} ${pct}%`);
   }
   return lines;
 }
@@ -97,7 +101,7 @@ function sparkLine(daily: { tanggal: string; keluar: number }[]): string[] {
 }
 
 export function buildGrafik(g: GrafikInput): string {
-  const barWidth = g.barWidth ?? 9;
+  const barWidth = g.barWidth ?? 10;
   const maxCats = g.maxCats ?? 8;
   const out: string[] = [];
 

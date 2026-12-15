@@ -16,7 +16,7 @@ const { handleMessage, deleteTxWithUndo, importCsvWithUndo, importJsonWithUndo, 
   await import("./bot");
 const dbmod = await import("./db");
 const { parseLocal } = await import("./parser");
-const { shortRp } = await import("./chart");
+const { buildGrafik, shortRp } = await import("./chart");
 const { addHistoryEntry } = await import("./history");
 const { THEMES, themeVars } = await import("./themes");
 const { folderAction, folderButtonLabel, folderPermission } = await import("./folder");
@@ -870,6 +870,38 @@ await check("laporan / grafik / cari tidak kosong", async () => {
   assert((await handleMessage("laporan")).text.length > 0);
   assert((await handleMessage("grafik")).text.length > 0);
   assert((await handleMessage("cari kopi")).text.length > 0);
+});
+
+await check("grafik bar kategori mengikuti persentase total", async () => {
+  const out = buildGrafik({
+    label: "uji",
+    masuk: 0,
+    keluar: 100000,
+    keluarCats: [
+      { kategori: "A", total: 50000 },
+      { kategori: "B", total: 30000 },
+      { kategori: "C", total: 20000 },
+    ],
+    masukCats: [],
+    daily: [],
+  });
+  const lines = out.split("\n");
+  const getLine = (name: string) => {
+    const l = lines.find((x) => x.startsWith(name + " "));
+    assert(l, "baris kategori " + name);
+    return l!;
+  };
+  const frac = (name: string) => {
+    const m = getLine(name).match(/[█▌░]{10}/);
+    assert(m, "bar 10 sel untuk " + name);
+    return (m![0].match(/█/g)?.length ?? 0) / 10 + (m![0].match(/▌/g)?.length ?? 0) * 0.05;
+  };
+  assert.equal(frac("A"), 0.5, "A 50% = setengah bar, bukan penuh");
+  assert.equal(frac("B"), 0.3, "B 30% = 3 sel");
+  assert.equal(frac("C"), 0.2, "C 20% = 2 sel");
+  assert(getLine("A").includes("50%"), "label persen A 50%");
+  assert(getLine("B").includes("30%"), "label persen B 30%");
+  assert(getLine("C").includes("20%"), "label persen C 20%");
 });
 
 await check("laporan paket: banding, arus kas, top, akun", async () => {
