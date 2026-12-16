@@ -443,6 +443,9 @@ test("modal info ringkas + sub-modal (storage & tentang)", async ({ page }) => {
   await expect(page.locator("#infoModal")).toBeVisible();
   await expect(page.locator("#infoSummary")).toContainText(/v\d/);
   await expect(page.locator("#infoSummary")).toContainText("transaksi");
+  await expect(page.locator("#openGuide")).toHaveAttribute("href", "guidebook.html");
+  await expect(page.locator("#openGuide")).toHaveAttribute("target", "_blank");
+  await expect(page.locator("#openGuide")).toContainText("Buku panduan");
 
   await page.locator("#openStorage").click();
   await expect(page.locator("#storeModal")).toBeVisible();
@@ -484,6 +487,45 @@ test("modal info ringkas + sub-modal (storage & tentang)", async ({ page }) => {
   await page.locator("#info").click();
   await page.locator("#infoClose").click();
   await expect(page.locator("#infoModal")).toBeHidden();
+});
+
+test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/guidebook.html");
+  await expect(page).toHaveTitle("Buku Panduan Stacker");
+  await expect(page.locator("h1")).toContainText("Belajar Stacker");
+  await expect(page.locator(".toc-mobile")).toBeVisible();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator("#tocMobile a")).toHaveCount(14);
+  for (const id of [
+    "quickstart",
+    "konsep",
+    "instalasi",
+    "setup",
+    "transaksi",
+    "harian",
+    "anggaran",
+    "utang",
+    "zakat",
+    "ringkasan",
+    "backup",
+    "explorer",
+    "referensi",
+    "faq",
+  ]) {
+    await expect(page.locator("#" + id)).toBeVisible();
+  }
+  expect(await page.locator(".copy-btn").count()).toBeGreaterThanOrEqual(10);
+  await expect(page.locator("#quickChecklist input[type=checkbox]")).toHaveCount(5);
+  await page.locator("#qs3").check();
+  await expect(page.locator("#checkText")).toContainText("1 / 5");
+  const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  await page.locator("#themeToggle").click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme")))
+    .not.toBe(before);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(page.locator(".sidebar")).toBeVisible();
 });
 
 test("tombol Undo & Redo mengubah saldo", async ({ page }) => {

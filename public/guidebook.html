@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Buku Panduan Stacker</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f2f6f5;
+    --surface: #ffffff;
+    --surface-2: #eaf1ef;
+    --border: #d5e2de;
+    --text: #10201b;
+    --muted: #4c625b;
+    --accent: #007a63;
+    --accent-2: #0369a1;
+    --accent-soft: rgba(0, 122, 99, 0.1);
+    --warning: #92400e;
+    --warning-bg: #fff4df;
+    --danger: #be123c;
+    --danger-bg: #ffe9ee;
+    --code-bg: #f2f7f5;
+    --shadow: 0 10px 30px rgba(15, 40, 35, 0.08);
+    --radius: 14px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #081218;
+      --surface: #111f26;
+      --surface-2: #162932;
+      --border: #28404a;
+      --text: #edf4f2;
+      --muted: #a9bdb8;
+      --accent: #00c49a;
+      --accent-2: #56c7f5;
+      --accent-soft: rgba(0, 196, 154, 0.13);
+      --warning: #ffc857;
+      --warning-bg: rgba(255, 188, 59, 0.12);
+      --danger: #ff8b9b;
+      --danger-bg: rgba(255, 133, 147, 0.12);
+      --code-bg: #0b171e;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+    }
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #081218;
+    --surface: #111f26;
+    --surface-2: #162932;
+    --border: #28404a;
+    --text: #edf4f2;
+    --muted: #a9bdb8;
+    --accent: #00c49a;
+    --accent-2: #56c7f5;
+    --accent-soft: rgba(0, 196, 154, 0.13);
+    --warning: #ffc857;
+    --warning-bg: rgba(255, 188, 59, 0.12);
+    --danger: #ff8b9b;
+    --danger-bg: rgba(255, 133, 147, 0.12);
+    --code-bg: #0b171e;
+    --shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  a:hover { text-decoration-thickness: 2px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    overflow-wrap: anywhere;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand .logo {
+    width: 34px; height: 34px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #04120f;
+    font-weight: 800;
+  }
+  .brand b { font-size: 15px; display: block; line-height: 1.2; }
+  .brand small { color: var(--muted); font-size: 11.5px; }
+  .top-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #04120f; }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11.5px; font-weight: 700;
+  }
+  .badge.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 28px;
+    padding: 22px 18px 60px;
+  }
+  .sidebar {
+    position: sticky;
+    top: 68px;
+    align-self: start;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .sidebar h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+  .toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .toc a {
+    display: block;
+    padding: 7px 9px;
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .toc a:hover { background: var(--surface-2); color: var(--text); }
+  .toc a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .toc .num { display: inline-block; width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toc a.active .num { color: var(--accent); }
+  .sidebar-note { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .toc-mobile { display: none; margin-bottom: 14px; }
+  .toc-mobile summary {
+    cursor: pointer;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-weight: 700;
+  }
+  .toc-mobile .toc { margin-top: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  main { min-width: 0; }
+  .hero {
+    padding: 28px 26px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(80% 90% at 100% 0%, var(--accent-soft), transparent 60%),
+      var(--surface);
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+  }
+  .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .lead { font-size: 16.5px; color: var(--muted); max-width: 65ch; margin: 0; }
+  .hero .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chapter {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    scroll-margin-top: 78px;
+  }
+  .chapter-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .chapter-num {
+    flex: 0 0 auto;
+    min-width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .chapter h2 { margin: 0; font-size: clamp(21px, 3vw, 26px); line-height: 1.2; letter-spacing: -0.015em; }
+  .chapter h3 { margin: 20px 0 8px; font-size: 17px; }
+  .chapter h4 { margin: 16px 0 6px; font-size: 14.5px; }
+  .chapter p { margin: 8px 0; }
+  .chapter > .chapter-head + p { margin-top: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13.5px; }
+  .grid { display: grid; gap: 12px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    min-width: 0;
+  }
+  .card h3, .card h4 { margin-top: 0; }
+  .note, .warn, .tip {
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin: 12px 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .note { background: var(--accent-soft); border-color: transparent; }
+  .warn { background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 35%, var(--border)); }
+  .tip { background: var(--surface-2); }
+  .note strong, .warn strong, .tip strong { color: var(--text); }
+  .code {
+    position: relative;
+    margin: 10px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+  .code pre {
+    margin: 0;
+    padding: 11px 74px 11px 12px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre;
+  }
+  .code pre code { border: 0; background: transparent; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  .copy-btn {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  .checklist { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+  .checklist input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: 0 0 auto; }
+  .checklist label { cursor: pointer; font-size: 14px; }
+  .checklist li.done { opacity: 0.72; }
+  .checklist li.done label { text-decoration: line-through; }
+  .progress-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .progress { flex: 1 1 140px; height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width 0.2s ease; }
+  .steps { margin: 10px 0; padding-left: 22px; }
+  .steps li { margin: 7px 0; }
+  .table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th { background: var(--surface-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  td code { white-space: nowrap; }
+  details.faq {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    padding: 0 12px;
+    margin: 8px 0;
+  }
+  details.faq summary { cursor: pointer; padding: 10px 0; font-weight: 700; font-size: 14px; }
+  details.faq[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  details.faq p:last-child { margin-bottom: 10px; }
+  .pillars { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pillars td, .pillars th { padding: 7px 9px; }
+  .pillars td:first-child { white-space: nowrap; font-weight: 700; }
+  footer.page-foot { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; text-align: center; }
+  @media (max-width: 900px) {
+    .layout { display: block; padding: 14px 12px 45px; }
+    .sidebar { display: none; }
+    .toc-mobile { display: block; }
+    .chapter { padding: 17px 14px; }
+    .hero { padding: 20px 16px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .topbar { padding: 8px 10px; flex-wrap: wrap; }
+    .top-actions .hide-mobile { display: none; }
+  }
+  @media (max-width: 520px) {
+    .brand small { display: none; }
+    .brand b { font-size: 14px; }
+    .btn { padding: 7px 10px; font-size: 12px; }
+    .chapter-num { min-width: 30px; height: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  @media print {
+    .topbar, .sidebar, .toc-mobile, .hero-actions, .copy-btn, .progress-row { display: none !important; }
+    body { background: #fff; color: #111; }
+    .layout { display: block; max-width: 100%; padding: 0; }
+    .hero, .chapter { box-shadow: none; border-color: #bbb; break-inside: avoid; }
+    .chapter { padding: 14px 0; border: 0; border-bottom: 1px solid #ccc; border-radius: 0; }
+    :root { --surface: #fff; --surface-2: #f6f6f6; --border: #ccc; --text: #111; --muted: #444; --accent: #005f4d; --code-bg: #f4f4f4; }
+    a { color: #111; text-decoration: underline; }
+    .code pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">S</div>
+    <div>
+      <b>Buku Panduan Stacker</b>
+      <small>Dari setup awal sampai explorer fitur</small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="badge on">v2.52.34</span>
+    <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
+    <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
+    <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
+    <a class="btn primary" href="./">Buka aplikasi</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Daftar isi">
+    <h2>Daftar isi</h2>
+    <ul class="toc" id="tocMain">
+      <li><a href="#quickstart"><span class="num">1</span>Mulai di sini</a></li>
+      <li><a href="#konsep"><span class="num">2</span>Kenali cara kerja</a></li>
+      <li><a href="#instalasi"><span class="num">3</span>Instalasi &amp; membuka</a></li>
+      <li><a href="#setup"><span class="num">4</span>Setup awal</a></li>
+      <li><a href="#transaksi"><span class="num">5</span>Transaksi pertama</a></li>
+      <li><a href="#harian"><span class="num">6</span>Kebiasaan harian</a></li>
+      <li><a href="#anggaran"><span class="num">7</span>Anggaran, target &amp; darurat</a></li>
+      <li><a href="#utang"><span class="num">8</span>Utang, patungan &amp; langganan</a></li>
+      <li><a href="#zakat"><span class="num">9</span>Zakat, sedekah &amp; THR/bonus</a></li>
+      <li><a href="#ringkasan"><span class="num">10</span>Ringkasan, grafik &amp; skor</a></li>
+      <li><a href="#backup"><span class="num">11</span>Keamanan &amp; backup</a></li>
+      <li><a href="#explorer"><span class="num">12</span>Explorer fitur</a></li>
+      <li><a href="#referensi"><span class="num">13</span>Referensi perintah</a></li>
+      <li><a href="#faq"><span class="num">14</span>FAQ &amp; troubleshooting</a></li>
+    </ul>
+    <div class="sidebar-note">
+      Panduan ini berjalan offline di browser. Data keuangan Anda tidak pernah dikirim ke mana pun.
+    </div>
+  </aside>
+
+  <main>
+    <details class="toc-mobile">
+      <summary>Daftar isi</summary>
+      <ul class="toc" id="tocMobile">
+        <li><a href="#quickstart"><span class="num">1</span>Mulai di sini</a></li>
+        <li><a href="#konsep"><span class="num">2</span>Kenali cara kerja</a></li>
+        <li><a href="#instalasi"><span class="num">3</span>Instalasi &amp; membuka</a></li>
+        <li><a href="#setup"><span class="num">4</span>Setup awal</a></li>
+        <li><a href="#transaksi"><span class="num">5</span>Transaksi pertama</a></li>
+        <li><a href="#harian"><span class="num">6</span>Kebiasaan harian</a></li>
+        <li><a href="#anggaran"><span class="num">7</span>Anggaran, target &amp; darurat</a></li>
+        <li><a href="#utang"><span class="num">8</span>Utang, patungan &amp; langganan</a></li>
+        <li><a href="#zakat"><span class="num">9</span>Zakat, sedekah &amp; THR/bonus</a></li>
+        <li><a href="#ringkasan"><span class="num">10</span>Ringkasan, grafik &amp; skor</a></li>
+        <li><a href="#backup"><span class="num">11</span>Keamanan &amp; backup</a></li>
+        <li><a href="#explorer"><span class="num">12</span>Explorer fitur</a></li>
+        <li><a href="#referensi"><span class="num">13</span>Referensi perintah</a></li>
+        <li><a href="#faq"><span class="num">14</span>FAQ &amp; troubleshooting</a></li>
+      </ul>
+    </details>
+
+    <section class="hero">
+      <p class="eyebrow">Buku Panduan Pengguna · v2.52.34</p>
+      <h1>Belajar Stacker dari nol sampai explorer</h1>
+      <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
+      <div class="chips">
+        <span class="badge on">SQLite lokal</span>
+        <span class="badge">Offline</span>
+        <span class="badge">PWA</span>
+        <span class="badge">AI opsional</span>
+        <span class="badge">Tanpa server</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn primary" href="#quickstart">Mulai dari langkah pertama</a>
+        <a class="btn" href="#referensi">Lihat referensi perintah</a>
+      </div>
+    </section>
+
+    <section class="chapter" id="quickstart">
+      <div class="chapter-head"><div class="chapter-num">1</div><h2>Mulai di sini: 5 langkah pertama</h2></div>
+      <p>Anda <strong>tidak wajib</strong> membuat akun, kategori, atau anggaran dulu. Stacker sudah menyiapkan akun dan kategori default. Ikuti lima langkah ini untuk mencoba alur inti dalam beberapa menit.</p>
+      <ul class="checklist" id="quickChecklist">
+        <li><input type="checkbox" id="qs1" /><label for="qs1"><strong>Buka aplikasi</strong> di <code>https://igoon.github.io/Stacker/</code>. Untuk pengalaman seperti aplikasi, pasang sebagai PWA (lihat <a href="#instalasi">bab 3</a>).</label></li>
+        <li><input type="checkbox" id="qs2" /><label for="qs2"><strong>Biarkan akun &amp; kategori default</strong> — opsional atur saldo awal salah satu akun, misalnya BSI.</label></li>
+        <li><input type="checkbox" id="qs3" /><label for="qs3"><strong>Catat transaksi pertama</strong> di kolom chat. Perhatikan bar pratinjau parse di atas input sebelum menekan Enter.</label></li>
+        <li><input type="checkbox" id="qs4" /><label for="qs4"><strong>Lihat kartu transaksi</strong> yang muncul, lalu coba catat pemasukan pertama Anda.</label></li>
+        <li><input type="checkbox" id="qs5" /><label for="qs5"><strong>Buka Ringkasan</strong> (menu ☰ → Ringkasan), lihat kartu Kesehatan finansial, lalu atur PIN dan backup.</label></li>
+      </ul>
+      <div class="progress-row">
+        <div class="progress" aria-hidden="true"><span id="checkProgress"></span></div>
+        <span id="checkText">0 / 5 langkah</span>
+        <button class="btn" type="button" id="resetChecklist">Reset centang</button>
+      </div>
+      <div class="grid grid-2" style="margin-top:12px">
+        <div>
+          <h4>Contoh saldo awal (opsional)</h4>
+          <div class="code"><pre><code>saldo awal bsi 5.000.000</code></pre></div>
+        </div>
+        <div>
+          <h4>Transaksi pertama</h4>
+          <div class="code"><pre><code>makan siang 50rb</code></pre></div>
+        </div>
+      </div>
+      <div class="note"><strong>Tips:</strong> setelah mencatat, coba <code>undo</code> lalu <code>redo</code> untuk melihat kartu dan riwayat ikut tersinkron. Semua data tersimpan lokal di perangkat ini.</div>
+    </section>
+
+    <section class="chapter" id="konsep">
+      <div class="chapter-head"><div class="chapter-num">2</div><h2>Kenali cara kerja Stacker</h2></div>
+      <p>Stacker dibuat dengan prinsip <strong>local-first</strong>: data keuangan tersimpan di perangkat Anda, bukan di server.</p>
+      <div class="grid grid-3">
+        <div class="card"><h4>Data di perangkat</h4><p class="small">SQLite WASM + OPFS di browser. Tidak ada server, akun, atau sinkronisasi cloud.</p></div>
+        <div class="card"><h4>Chat untuk mencatat</h4><p class="small">Ketik perintah natural; parser lokal mengenali nominal, arah, kategori, akun, dan tanggal.</p></div>
+        <div class="card"><h4>Menu untuk mengelola</h4><p class="small">Tombol ☰ membuka Info: Akun, Kategori, Anggaran, Target, Utang, Zakat &amp; rekap, Tema, Backup, dan lainnya.</p></div>
+      </div>
+      <div class="warn"><strong>Penting:</strong> buka hanya <strong>satu tab Stacker</strong> dalam satu waktu. Penyimpanan OPFS hanya mengizinkan satu tab membuka database; tab kedua akan gagal membuka database. Tutup tab lama sebelum membuka tab baru.</div>
+      <p class="small muted">Karena data tersimpan per browser, profil, dan perangkat, gunakan <strong>Backup</strong> untuk pindah perangkat atau menyimpan cadangan. AI bersifat opsional dan default-nya mati; tanpa konfigurasi AI, tidak ada data yang dikirim ke pihak ketiga.</p>
+    </section>
+
+    <section class="chapter" id="instalasi">
+      <div class="chapter-head"><div class="chapter-num">3</div><h2>Instalasi &amp; membuka aplikasi</h2></div>
+      <p>Alamat resmi: <a href="https://igoon.github.io/Stacker/">https://igoon.github.io/Stacker/</a>. Gunakan HTTPS atau localhost — OPFS membutuhkan secure context.</p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Android &amp; desktop</h3>
+          <ol class="steps">
+            <li>Buka alamat Stacker di <strong>Chrome/Edge</strong>.</li>
+            <li>Jika muncul banner “Tambahkan Stacker ke layar utama”, terima. Jika tidak, buka menu browser lalu pilih <strong>Install app / Tambahkan ke layar utama</strong>.</li>
+            <li>Di dalam aplikasi, menu <strong>☰ → Tentang</strong> juga bisa menampilkan tombol <strong>Pasang aplikasi</strong> bila browser mengizinkan.</li>
+            <li>Di Samsung Internet/Firefox: menu browser → <strong>Tambahkan ke layar utama / Install</strong>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>iPhone / iPad</h3>
+          <ol class="steps">
+            <li>Buka di <strong>Safari</strong> (iOS/iPadOS 16.4+). Chrome iOS tidak dapat memasang PWA.</li>
+            <li>Ketuk <strong>Bagikan</strong> → <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>.</li>
+            <li>Sebaiknya <strong>pasang dulu</strong>, baru masukkan data: storage ikon Home Screen bisa terpisah dari tab Safari.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="tip"><strong>Tab vs aplikasi terpasang:</strong> di Android Chrome dan desktop Chrome/Edge, tab dan aplikasi terpasang biasanya memakai storage yang sama. Di iOS, data tab Safari dan ikon Home Screen bisa berbeda — pindahkan dengan backup/restore bila perlu.</div>
+      <p class="small muted">Bila muncul bar “Versi baru tersedia”, ketuk <strong>Muat ulang</strong>. Data tidak hilang; aplikasi sengaja tidak memuat ulang otomatis agar ketikan Anda tidak terputus.</p>
+    </section>
+
+    <section class="chapter" id="setup">
+      <div class="chapter-head"><div class="chapter-num">4</div><h2>Setup awal (5–10 menit)</h2></div>
+      <p>Setup awal Stacker ringan karena akun dan kategori sudah tersedia. Sesuaikan hanya bagian yang Anda perlukan.</p>
+
+      <h3>4.1 Akun &amp; saldo awal</h3>
+      <p>Akun default: <strong>Cash, BSI, Jago, GoPay, OVO, DANA, ShopeePay, Flip</strong>. Anda bisa langsung memakai salah satunya atau menambah akun baru lewat menu <strong>☰ → Akun</strong>.</p>
+      <div class="grid grid-2">
+        <div class="code"><pre><code>saldo awal bsi 5.000.000
+sesuaikan bsi 100jt
+akun tambah Seabank bank saldo 1jt
+akun</code></pre></div>
+        <div class="card small">
+          <p><strong>Saldo awal</strong> menetapkan titik mulai akun. <strong>Sesuaikan</strong> memaksa saldo saat ini agar cocok dengan nilai nyata.</p>
+          <p>Menghapus akun tidak menghapus transaksi; transaksinya dipindah ke <strong>Cash</strong>. Akun juga bisa digabung lewat menu Akun.</p>
+        </div>
+      </div>
+
+      <h3>4.2 Kategori &amp; kelompok 50/30/20</h3>
+      <p>Kategori default (10): <strong>Makanan, Transportasi, Belanja, Tagihan, Kesehatan, Hiburan, Gaji, THR &amp; Bonus, Zakat, Sedekah</strong>. Kata kunci tiap kategori dipakai parser untuk menebak kategori dan arah transaksi.</p>
+      <div class="grid grid-2">
+        <div class="code"><pre><code>kategori
+kategori tambah keluar Jimpitan | jimpitan, infak
+kategori kelompok Zakat masa-depan
+kategori ubah Sedekah | sedekah, donasi, infak</code></pre></div>
+        <div class="card small">
+          <p>Kelompok 50/30/20: <strong>kebutuhan</strong>, <strong>keinginan</strong>, <strong>masa depan</strong> (tabungan/investasi/zakat/sedekah/donasi), atau <code>auto</code>.</p>
+          <p>Zakat dan sedekah masuk kelompok Masa Depan sehingga tidak dihitung sebagai pengeluaran hidup atau gaya hidup. Zakat/sedekah juga tidak membuat anggaran otomatis.</p>
+        </div>
+      </div>
+
+      <h3>4.3 Tema, privasi layar &amp; aksesibilitas</h3>
+      <p>Buka <strong>☰ → Tema &amp; tampilan</strong>. Ada 10 tema (termasuk Glass Light/Glass Dark), wallpaper preset, dan gambar sendiri yang disimpan lokal.</p>
+      <ul class="steps">
+        <li><strong>Samarkan saldo di header</strong> aktif secara default; ketuk pil saldo untuk melihat sementara.</li>
+        <li>Gambar sendiri: atur <strong>kegelapan overlay 35%–75%</strong> (default 45%) agar teks tetap terbaca di atas foto terang atau gelap.</li>
+        <li><strong>Panic blur</strong> dapat menyamarkan layar saat aplikasi ditinggalkan.</li>
+        <li>Bunyi pengingat dan getar bersifat opsional. Gerakan menghormati preferensi <em>reduced motion</em> sistem.</li>
+      </ul>
+
+      <h3>4.4 PIN, penyimpanan &amp; backup</h3>
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Keamanan</h4>
+          <p class="small">Atur PIN lewat <strong>☰ → Keamanan &amp; PIN</strong>. Kunci cepat: ikon gembok di baris pintasan (saat PIN aktif), menu <strong>Kunci sekarang</strong>, atau <code>Shift+L</code>.</p>
+          <p class="small">PIN mengunci tampilan, bukan mengenkripsi database. Jangan lupa PIN; backup tetap cara memulihkan data.</p>
+        </div>
+        <div class="card">
+          <h4>Backup &amp; penyimpanan</h4>
+          <p class="small">Di <strong>☰ → Backup &amp; penyimpanan</strong>: unduh backup JSON, backup terenkripsi, restore, atur auto-backup folder (Chrome/Edge/Android), dan minta penyimpanan permanen.</p>
+          <p class="small">Strip status proteksi di Info menampilkan status PIN, auto-backup, backup terakhir, dan penyimpanan permanen.</p>
+        </div>
+      </div>
+      <div class="note"><strong>Backup rutin adalah kebiasaan wajib.</strong> Data lokal bisa hilang bila data situs dibersihkan, storage penuh, atau ganti perangkat. Simpan file backup di tempat aman.</div>
+    </section>
+
+    <section class="chapter" id="transaksi">
+      <div class="chapter-head"><div class="chapter-num">5</div><h2>Transaksi pertama lewat chat</h2></div>
+      <p>Semua transaksi dimulai dari kolom chat di bagian bawah layar.</p>
+      <ol class="steps">
+        <li>Ketik contoh berikut lalu perhatikan <strong>bar pratinjau parse</strong> di atas input: nominal, arah, kategori, dan akun.</li>
+        <li>Jika sudah benar, tekan Enter. Bot membalas dengan kartu transaksi dan saldo diperbarui.</li>
+        <li>Kartu transaksi bisa langsung <strong>diubah</strong> atau <strong>dihapus</strong>. Salah catat? Ketik <code>undo</code> atau tekan tombol Undo.</li>
+      </ol>
+      <div class="code"><pre><code>makan siang 50rb
+gaji 5jt
+gopay makan 50rb
+makan 50rb @bca</code></pre></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Format yang dikenali</h4>
+          <ul class="steps">
+            <li>Nominal: <code>50rb</code>, <code>1,5jt</code>, <code>50000</code>, <code>45.001.889</code>, atau kata seperti <code>lima ribu</code>.</li>
+            <li>Akun di depan (<code>gopay makan 50rb</code>) atau <code>@akun</code>.</li>
+            <li>Tanggal relatif (<code>kemarin</code>, <code>tgl 3</code>, <code>3 september</code>) atau ISO (<code>2026-09-03</code>).</li>
+            <li>Beberapa transaksi: <code>parkir 5rb sama kopi 18rb</code>.</li>
+            <li>Arah: <code>terima</code>, <code>masuk</code>, <code>dapat</code>, <code>gaji</code>, <code>bunga</code> = masuk; selain itu default keluar.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Contoh khusus</h4>
+          <div class="code"><pre><code>terima sedekah 1jt bsi
+zakat 2,5jt
+thr 5jt
+bonus 2jt</code></pre></div>
+          <p class="small"><code>zakat</code> → kategori <strong>Zakat</strong> (keluar), <code>sedekah</code> → <strong>Sedekah</strong> dua arah, <code>thr</code>/<code>bonus</code> → <strong>THR &amp; Bonus</strong> (masuk), bukan Gaji.</p>
+        </div>
+      </div>
+      <div class="warn"><strong>Pratinjau kuning:</strong> peringatan muncul untuk multi-transaksi, transfer/patungan/split, nominal ambigu, atau keyakinan rendah. Bila kategori tidak dikenali, transaksi tetap tercatat di <strong>Lainnya</strong>; tambahkan kata kunci kategori bila sering terjadi.</div>
+      <p class="small muted">Di layar kosong, chip contoh di atas input bisa diketuk untuk mengisi kolom. Tombol riwayat di kiri input menyimpan perintah sebelumnya.</p>
+    </section>
+
+    <section class="chapter" id="harian">
+      <div class="chapter-head"><div class="chapter-num">6</div><h2>Kebiasaan harian: tag, cari, koreksi &amp; transfer</h2></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Tag &amp; pencarian</h3>
+          <div class="code"><pre><code>makan 50rb #liburan
+tag
+tag #liburan
+cari kopi
+cari jimpitan bsi
+riwayat 30
+lihat 12</code></pre></div>
+          <p class="small">Tag bersifat lintas kategori dan bukan pengganti kategori. Cari bisa memfilter akun, kategori, tanggal, dan nominal lewat menu <strong>Cari</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Koreksi &amp; riwayat aksi</h3>
+          <div class="code"><pre><code>ubah 3 jadi 60rb
+ubah 3 kategori Makanan
+hapus 3
+ubah 24 25 kategori Makanan
+undo
+redo</code></pre></div>
+          <p class="small">Undo/redo mencakup hingga 20 langkah dan menyinkronkan kartu di chat serta riwayat tersimpan. Edit massal bisa untuk kategori, akun, dan tag.</p>
+        </div>
+      </div>
+      <h3>Transfer antar akun</h3>
+      <div class="code"><pre><code>transfer 100rb bsi ke gopay
+transfer 100rb bsi ke gopay biaya 2,5rb</code></pre></div>
+      <p class="small muted">Transfer dicatat dua sisi dan tidak dihitung sebagai pemasukan/pengeluaran laporan. Biaya admin menjadi pengeluaran terpisah dari akun asal.</p>
+      <p class="small muted">Perintah <code>duplikat</code> membantu meninjau transaksi yang mirip; <code>alias tf transfer</code> membuat singkatan perintah.</p>
+    </section>
+
+    <section class="chapter" id="anggaran">
+      <div class="chapter-head"><div class="chapter-num">7</div><h2>Anggaran, target &amp; dana darurat</h2></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Anggaran</h3>
+          <div class="code"><pre><code>anggaran Makanan 2jt
+anggaran Makanan 500rb mingguan
+anggaran rollover Makanan
+anggaran no-rollover Makanan
+anggaran</code></pre></div>
+          <p class="small">Peringatan otomatis muncul saat pemakaian 80% (kuning) dan saat tembus 100% (merah). Rollover membawa sisa/kekurangan periode sebelumnya; satu kategori memakai satu anggaran (bulanan atau mingguan).</p>
+        </div>
+        <div class="card">
+          <h3>Target &amp; dana darurat</h3>
+          <div class="code"><pre><code>target Liburan 5jt tempo 2027-06-01
+target isi Liburan 500rb @bsi
+target ambil Liburan 100rb
+darurat
+darurat aktif 6
+darurat target 3</code></pre></div>
+          <p class="small">Dana darurat dihitung dari dana terkumpul dibanding rata-rata pengeluaran hidup 3 bulan selesai terakhir. Target 1–24 bulan (default 6). Bila goal lama sudah ada, <code>darurat aktif</code> tidak menimpa targetnya.</p>
+        </div>
+      </div>
+      <h3>Alokasi 50/30/20 memakai pemasukan rutin</h3>
+      <p><code>alokasi</code> menampilkan panduan 50% kebutuhan, 30% keinginan, 20% masa depan. Persentase dan target dihitung dari <strong>pemasukan rutin</strong>; THR/bonus ditampilkan terpisah di luar alokasi. Jika belum ada pemasukan rutin sama sekali, alokasi memakai total pemasukan dengan catatan.</p>
+      <div class="note">Proyeksi net dan kartu <strong>Rata-rata net rutin 3 bln</strong> juga mengecualikan THR/bonus. Kartu <strong>Masuk</strong> tetap menampilkan total aktual.</div>
+    </section>
+
+    <section class="chapter" id="utang">
+      <div class="chapter-head"><div class="chapter-num">8</div><h2>Utang, piutang, patungan &amp; langganan</h2></div>
+      <div class="code"><pre><code>utang 100rb ke budi
+piutang 50rb dari andi
+bayar utang budi 50rb @bsi
+bayar piutang andi 50rb
+utang
+piutang</code></pre></div>
+      <p>Ledger utang/piutang terpisah dari saldo akun: mencatat utang tidak mengubah saldo; pembayaran dengan <code>@akun</code> mencatat pengeluaran/penerimaan sekaligus. Pembayaran mengalokasikan ke catatan tertua lebih dulu.</p>
+      <div class="code"><pre><code>patungan makan 100rb @bsi dengan budi, andi
+patungan makan 100rb @bsi budi 35rb, andi 25rb</code></pre></div>
+      <p class="small">Patungan otomatis membuat piutang untuk porsi teman. Kelola utang/piutang lewat <strong>☰ → Utang/Piutang</strong>.</p>
+      <p class="small">Transaksi berulang: <code>berulang listrik 350rb tiap 5</code>; daftar dan ubah lewat <strong>☰ → Berulang</strong>. Deteksi langganan menemukan pola nominal sama tiap bulan dan menawarkan menjadikannya berulang.</p>
+    </section>
+
+    <section class="chapter" id="zakat">
+      <div class="chapter-head"><div class="chapter-num">9</div><h2>Zakat, sedekah &amp; THR/bonus</h2></div>
+      <p>Stacker memisahkan zakat/sedekah dari pengeluaran gaya hidup, dan memisahkan THR/bonus dari pemasukan rutin.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ketik</th><th>Hasil</th></tr></thead>
+          <tbody>
+            <tr><td><code>zakat 2,5jt</code></td><td>Transaksi kategori Zakat (keluar), masuk kelompok Masa Depan; bukan pengeluaran hidup.</td></tr>
+            <tr><td><code>sedekah 100rb</code> / <code>terima sedekah 1jt</code></td><td>Kategori Sedekah dua arah (keluar/masuk).</td></tr>
+            <tr><td><code>thr 5jt</code> / <code>bonus 2jt</code></td><td>Kategori THR &amp; Bonus (masuk), bukan Gaji.</td></tr>
+            <tr><td><code>zakat rekap 2026</code></td><td>Rekap tahunan 12 bulan Jan–Des; hanya transaksi keluar Zakat/Sedekah. Bulan kosong tetap tampil sebagai <code>Rp0</code>.</td></tr>
+            <tr><td><code>zakat hitung 10jt</code></td><td>Kalkulator 2,5% = Rp250.000; tidak mencatat transaksi.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Panel Zakat &amp; rekap</h3>
+      <p>Buka <strong>☰ → Zakat &amp; rekap</strong>. Panel menampilkan navigasi tahun, kartu total Zakat, Sedekah, Total, dan jumlah transaksi, rincian 12 bulan (bulan kosong = <code>Rp0</code>), serta kalkulator 2,5%.</p>
+      <div class="warn"><strong>Catatan zakat:</strong> kalkulator 2,5% adalah estimasi nominal, bukan penetapan nisab/haul. Stacker tidak melacak emas atau aset lain. Rekap hanya menghitung transaksi yang berkategori Zakat/Sedekah; transaksi lama di kategori <strong>Lainnya</strong> tidak otomatis dihitung — reklasifikasi manual bila perlu. Sedekah masuk (diterima) tidak dihitung sebagai zakat yang dibayarkan.</div>
+      <h3>THR/bonus tidak mengaburkan angka rutin</h3>
+      <ul class="steps">
+        <li><strong>Ringkasan:</strong> kartu THR/Bonus terpisah; <strong>Rata-rata net rutin 3 bln</strong> dan <strong>Proyeksi net rutin</strong> mengecualikan THR/bonus.</li>
+        <li><strong>Alokasi 50/30/20:</strong> target dan persentase dari pemasukan rutin; THR/bonus di luar alokasi.</li>
+        <li><strong>Kesehatan finansial:</strong> skor arus kas memakai pemasukan rutin; detail menyebut THR/bonus di luar skor.</li>
+        <li><strong>Laporan tahunan:</strong> menampilkan Total Pemasukan, <strong>Pemasukan Rutin</strong>, dan <strong>THR/Bonus</strong> terpisah.</li>
+      </ul>
+      <p class="small muted">Migrasi database lama menambahkan kategori Zakat, Sedekah, THR &amp; Bonus bila belum ada, dan memindahkan keyword <code>thr</code>/<code>bonus</code> dari Gaji agar tidak ambigu. Kategori buatan pengguna tidak ditimpa.</p>
+    </section>
+
+    <section class="chapter" id="ringkasan">
+      <div class="chapter-head"><div class="chapter-num">10</div><h2>Ringkasan, grafik &amp; skor kesehatan</h2></div>
+      <p>Buka <strong>☰ → Ringkasan</strong>. Navigasi bulan dengan tombol ‹ dan ›; bulan berjalan tidak bisa dilewati ke depan.</p>
+      <h3>Kartu Ringkasan</h3>
+      <p>Kartu menampilkan Saldo total, Net worth, Masuk (total aktual), THR/Bonus (bila ada), Keluar, Net, Utang, Piutang, Proyeksi net rutin, Rata-rata net rutin 3 bln, dan aktivitas hari ini. Grafik donut komposisi pengeluaran dan tren 6 bulan memakai SVG lokal.</p>
+      <h3>Kesehatan finansial yang jujur</h3>
+      <p>Skor tidak dihukum saat data masih sedikit. Ada tiga tahap kesiapan:</p>
+      <div class="grid grid-3">
+        <div class="card"><h4>Belum Cukup Data</h4><p class="small">&lt;3 transaksi atau belum ada akun/kategori. Tidak ada angka skor; tampil <strong>Menunggu Data</strong> + checklist.</p></div>
+        <div class="card"><h4>Data Awal</h4><p class="small">3–14 transaksi. Skor berupa estimasi: skor komponen ditarik 50% ke netral; tidak ada 100 dari data tipis.</p></div>
+        <div class="card"><h4>Data Matang</h4><p class="small">≥15 transaksi atau ≥2 bulan aktif <em>dan</em> minimal 1 bulan pengeluaran selesai. Skor penuh.</p></div>
+      </div>
+      <h3>Empat pilar berbobot</h3>
+      <div class="table-wrap">
+        <table class="pillars">
+          <thead><tr><th>Pilar</th><th>Bobot</th><th>Aturan</th></tr></thead>
+          <tbody>
+            <tr><td>Arus kas bersih</td><td>35%</td><td>Dasar pemasukan rutin; THR/bonus di luar skor. Bila belum ada pemasukan rutin, memakai total dengan catatan.</td></tr>
+            <tr><td>Kepatuhan anggaran</td><td>25%</td><td>Hanya dinilai jika ada anggaran aktif; kategori dalam batas / total kategori.</td></tr>
+            <tr><td>Utang &amp; piutang</td><td>20%</td><td>Hanya dinilai jika ada utang tercatat. “Tidak ada utang” bukan otomatis 100.</td></tr>
+            <tr><td>Cadangan &amp; target</td><td>20%</td><td>Cakupan dana darurat memakai sumber yang sama dengan perintah <code>darurat</code>; bila belum bisa dihitung, tampil “Butuh data bulan selesai”.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Komponen kosong tidak dinilai dan bobotnya dialihkan proporsional ke komponen aktif. Bobot efektif tiap pilar ditampilkan dan totalnya 100%. Label skor: <strong>Sangat Sehat</strong> 80+, <strong>Sehat</strong> 60–79, <strong>Perlu Perhatian</strong> 40–59, <strong>Waspada</strong> &lt;40, <strong>Menunggu Data</strong> saat kosong.</p>
+      <p>Ketuk tiap pilar untuk melihat detail perhitungan dan aksi cepat (Atur anggaran, Atur target, Catat transaksi/pembayaran). Tombol <strong>Langkah berikutnya</strong> memberi satu rekomendasi paling berdampak.</p>
+      <h3>Laporan &amp; grafik</h3>
+      <div class="code"><pre><code>laporan
+laporan tahunan 2026
+laporan banding
+laporan arus kas 6
+laporan top 10
+grafik
+grafik komposisi
+grafik tren 6
+csv</code></pre></div>
+      <p class="small">Grafik batang kategori mengikuti persentase total (10 sel, resolusi setengah blok). Laporan tahunan punya tombol cetak/PDF. Perintah <code>grafik</code> tidak mengirim data ke luar perangkat.</p>
+    </section>
+
+    <section class="chapter" id="backup">
+      <div class="chapter-head"><div class="chapter-num">11</div><h2>Keamanan &amp; backup</h2></div>
+      <h3>PIN &amp; kunci layar</h3>
+      <ul class="steps">
+        <li>Atur/ubah/hapus PIN di <strong>☰ → Keamanan &amp; PIN</strong>. PIN tidak pernah diketik di chat.</li>
+        <li>Auto-lock tersedia 30 detik–15 menit atau nonaktif; PIN juga diminta saat aplikasi dibuka ulang.</li>
+        <li>Kunci cepat: ikon gembok di baris pintasan, menu <strong>Kunci sekarang</strong>, atau <code>Shift+L</code>.</li>
+        <li>Salah PIN beberapa kali akan menunda percobaan berikutnya. PIN hanya mengunci tampilan, bukan enkripsi database.</li>
+      </ul>
+      <h3>Backup &amp; restore</h3>
+      <div class="code"><pre><code>backup
+backup kunci sandi-rahasia-panjang</code></pre></div>
+      <div class="grid grid-2">
+        <div class="card"><h4>Backup</h4><p class="small"><strong>Backup JSON</strong> mengunduh seluruh data. <code>backup kunci &lt;sandi&gt;</code> membuat backup terenkripsi AES-GCM 256 + PBKDF2 (min. 8 karakter). Simpan kata sandi; tanpa itu file tidak bisa dibuka.</p></div>
+        <div class="card"><h4>Restore</h4><p class="small">Di <strong>☰ → Backup &amp; penyimpanan → Restore dari file JSON</strong>. Aplikasi menampilkan ringkasan isi file lalu meminta konfirmasi; restore bisa dibatalkan dengan <code>undo</code>. API key AI tidak ikut backup.</p></div>
+      </div>
+      <h3>Auto-backup folder &amp; pengingat</h3>
+      <p class="small">Di Chrome/Edge/Android, pilih folder auto-backup sekali. Aplikasi menulis file JSON saat dibuka (sekali per hari) atau lewat tombol backup. Pengingat backup di chat muncul setelah 5 transaksi tanpa backup, diulang saat +5 transaksi atau 7 hari, dan tombol <strong>Nanti</strong> menunda 72 jam.</p>
+      <div class="warn"><strong>Reset &amp; hapus data:</strong> reset dilakukan lewat <strong>☰ → Reset data</strong> dan otomatis mengunduh backup pra-reset. <strong>Hapus semua data</strong> menghapus database, cache, PIN, izin folder, dan localStorage — lakukan setelah backup dan sebelum uninstall aplikasi.</div>
+    </section>
+
+    <section class="chapter" id="explorer">
+      <div class="chapter-head"><div class="chapter-num">12</div><h2>Explorer fitur lanjutan</h2></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Tema, wallpaper &amp; kontras</h4>
+          <p class="small">10 tema: Default, Teal, Hutan, Laut, Glass Light, Glass Dark, Plum, Pasir, Malam, Rose. Overlay gambar kustom 35–75% (default 45%), tersimpan di localStorage. Warna semantik: hijau untuk masuk/net positif/sehat, coral untuk keluar/net negatif/lewat batas, amber untuk Data Awal/Belum diatur. Kontras teks sekunder diuji minimal 4,5:1.</p>
+        </div>
+        <div class="card">
+          <h4>Gerakan &amp; umpan balik</h4>
+          <p class="small">Transisi panel 150–220 ms; animasi baris berulang diringankan. Preferensi <code>prefers-reduced-motion</code> mematikan animasi/transisi. Getar dan bunyi pengingat opsional; tidak ada efek berlebihan di chip atau daftar transaksi.</p>
+        </div>
+        <div class="card">
+          <h4>AI opsional (default mati)</h4>
+          <p class="small">Buka <strong>☰ → AI</strong>. Pilih Gemini (isi API key) atau OpenAI-compatible untuk Ollama/LM Studio lokal. CSP hanya mengizinkan Gemini dan localhost/127.0.0.1. Parser lokal tetap menangani sebagian besar input tanpa AI.</p>
+        </div>
+        <div class="card">
+          <h4>Integrasi &amp; produktivitas</h4>
+          <p class="small">Bagikan teks dari aplikasi lain ke Stacker (Android/desktop Chrome), app shortcuts (Catat cepat/Ringkasan/Cari), badge ikon untuk anggaran tembus/berulang jatuh tempo, ekspor CSV, alias perintah, dan riwayat perintah.</p>
+        </div>
+      </div>
+      <div class="tip"><strong>Akses cepat:</strong> baris utama berisi Dashboard, Saldo, Transfer, dan <strong>⋯ Lainnya</strong> (Kunci ikon gembok muncul bila PIN aktif). Tombol Lainnya membuka baris sekunder Cari/Target/Berulang; setelah memilih salah satu, baris menutup otomatis. Semua tombol utama muat satu baris di layar 360px.</div>
+    </section>
+
+    <section class="chapter" id="referensi">
+      <div class="chapter-head"><div class="chapter-num">13</div><h2>Referensi perintah</h2></div>
+      <p class="small muted">Ketik <code>help</code> di aplikasi untuk daftar singkat; <code>riwayat</code> untuk transaksi terakhir. Semua nominal menerima format seperti <code>50rb</code>, <code>1,5jt</code>, atau <code>50000</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Perintah</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr><td><code>saldo</code> / <code>saldo bsi</code></td><td>Total semua akun / saldo satu akun</td></tr>
+            <tr><td><code>saldo awal bsi 5jt</code></td><td>Tetapkan saldo awal akun</td></tr>
+            <tr><td><code>akun tambah Seabank bank saldo 1jt</code></td><td>Tambah akun baru</td></tr>
+            <tr><td><code>transfer 100rb bsi ke gopay</code></td><td>Transfer antar akun (dua sisi)</td></tr>
+            <tr><td><code>transfer ... biaya 2,5rb</code></td><td>Transfer + biaya admin</td></tr>
+            <tr><td><code>makan 50rb</code>, <code>gaji 5jt</code></td><td>Catat pengeluaran / pemasukan</td></tr>
+            <tr><td><code>zakat 2,5jt</code>, <code>thr 5jt</code>, <code>bonus 2jt</code></td><td>Zakat keluar / THR &amp; Bonus masuk</td></tr>
+            <tr><td><code>tag</code>, <code>cari kopi</code>, <code>riwayat 30</code></td><td>Rekap tag, cari transaksi, riwayat</td></tr>
+            <tr><td><code>ubah 3 jadi 60rb</code>, <code>hapus 3</code></td><td>Koreksi / hapus transaksi</td></tr>
+            <tr><td><code>undo</code>, <code>redo</code></td><td>Batalkan / ulangi aksi (maks. 20)</td></tr>
+            <tr><td><code>anggaran Makanan 2jt</code></td><td>Anggaran bulanan; tambah <code>mingguan</code> untuk mingguan</td></tr>
+            <tr><td><code>alokasi</code></td><td>Panduan 50/30/20 dari pemasukan rutin</td></tr>
+            <tr><td><code>skor</code> / <code>skor september</code></td><td>Skor kesehatan 4 pilar</td></tr>
+            <tr><td><code>target Liburan 5jt</code></td><td>Buat target / sinking fund</td></tr>
+            <tr><td><code>darurat</code>, <code>darurat aktif 6</code>, <code>darurat target 3</code></td><td>Status / aktifkan / target dana darurat</td></tr>
+            <tr><td><code>utang 100rb ke budi</code>, <code>piutang 50rb dari andi</code></td><td>Ledger utang / piutang</td></tr>
+            <tr><td><code>bayar utang budi 50rb @bsi</code></td><td>Bayar utang + catat transaksi</td></tr>
+            <tr><td><code>patungan makan 100rb @bsi dengan budi, andi</code></td><td>Bagi rata / split bill</td></tr>
+            <tr><td><code>berulang listrik 350rb tiap 5</code></td><td>Transaksi berulang bulanan</td></tr>
+            <tr><td><code>laporan</code>, <code>laporan tahunan 2026</code>, <code>laporan banding</code></td><td>Ringkasan bulanan/tahunan/banding</td></tr>
+            <tr><td><code>grafik komposisi</code>, <code>grafik tren 6</code></td><td>Donut komposisi &amp; tren 6 bulan</td></tr>
+            <tr><td><code>zakat rekap 2026</code>, <code>zakat hitung 10jt</code></td><td>Rekap 12 bulan / kalkulator 2,5%</td></tr>
+            <tr><td><code>backup</code>, <code>backup kunci &lt;sandi&gt;</code></td><td>Backup JSON / terenkripsi</td></tr>
+            <tr><td><code>pin</code>, <code>versi</code>, <code>cls</code>, <code>help</code></td><td>Status kunci, versi, bersihkan layar, bantuan</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chapter" id="faq">
+      <div class="chapter-head"><div class="chapter-num">14</div><h2>FAQ &amp; troubleshooting</h2></div>
+      <details class="faq"><summary>Kenapa tab kedua tidak bisa dibuka?</summary><p>Stacker memakai OPFS sahpool yang hanya mengizinkan satu tab membuka database. Tutup tab Stacker lain, lalu muat ulang.</p></details>
+      <details class="faq"><summary>Apakah data saya dikirim ke server?</summary><p>Tidak. Semua data keuangan tersimpan lokal di browser (SQLite WASM + OPFS). Tidak ada server, akun, atau sinkronisasi cloud. AI hanya aktif jika Anda mengisi konfigurasi sendiri.</p></details>
+      <details class="faq"><summary>Kenapa skor kesehatan belum muncul atau masih “Data Awal”?</summary><p>Skor butuh minimal 3 transaksi dan akun/kategori. Status <strong>Data Awal</strong> tetap tampil hingga ada minimal 1 bulan pengeluaran selesai dan total ≥15 transaksi atau ≥2 bulan aktif. Komponen tanpa data dijelaskan di checklist.</p></details>
+      <details class="faq"><summary>Kenapa THR/bonus tidak menaikkan skor arus kas?</summary><p>Skor arus kas memakai pemasukan rutin agar bonus sekali waktu tidak mengaburkan penilaian. THR/bonus tetap tercatat di total Masuk, kartu THR/Bonus, laporan tahunan, dan arus kas aktual.</p></details>
+      <details class="faq"><summary>Kenapa bulan kosong di rekap zakat tetap muncul Rp0?</summary><p>Agar rekap selalu konsisten 12 bulan Jan–Des, baik di panel maupun perintah <code>zakat rekap</code> — termasuk saat tahun tersebut belum ada transaksi.</p></details>
+      <details class="faq"><summary>Apakah zakat dihitung sebagai pengeluaran hidup?</summary><p>Tidak. Zakat dan sedekah masuk kelompok Masa Depan pada alokasi 50/30/20 dan tidak dihitung dalam pengeluaran hidup/skor arus kas. Keduanya tidak membuat anggaran otomatis.</p></details>
+      <details class="faq"><summary>Kenapa data hilang setelah lama tidak dibuka atau ganti perangkat?</summary><p>Data terikat pada browser, profil, dan perangkat yang sama. Gunakan <strong>Backup JSON</strong> lalu <strong>Restore</strong> untuk pindah perangkat. Di iOS, pasang ke Home Screen dan backup rutin karena storage dapat dibersihkan sistem.</p></details>
+      <details class="faq"><summary>Auto-backup folder tidak berjalan?</summary><p>Fitur ini butuh Chrome/Edge/Android. Buka <strong>☰ → Backup &amp; penyimpanan</strong>, pilih folder sekali, dan beri izin ulang bila browser mencabutnya. Tombol <strong>Backup ke folder sekarang</strong> memaksa penulisan.</p></details>
+      <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
+      <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
+      <footer class="page-foot">
+        Buku Panduan Stacker v2.52.34 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Dokumen lokal-first; tidak mengirim data ke mana pun.
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+
+  // Copy buttons untuk semua blok .code
+  function addCopyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll(".code"), function (box) {
+      var pre = box.querySelector("pre");
+      if (!pre) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Salin";
+      btn.setAttribute("aria-label", "Salin perintah");
+      btn.addEventListener("click", function () {
+        var text = (pre.innerText || pre.textContent || "").replace(/\n+$/, "");
+        function done() {
+          btn.textContent = "Tersalin";
+          window.setTimeout(function () { btn.textContent = "Salin"; }, 1400);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+          fallback();
+        }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  // Tema: ikuti preferensi sistem sampai pengguna memilih manual
+  var THEME_KEY = "stacker-guidebook-theme";
+  var themeBtn = document.getElementById("themeToggle");
+  function effectiveTheme() {
+    var attr = root.getAttribute("data-theme");
+    if (attr === "dark" || attr === "light") return attr;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    if (themeBtn) themeBtn.textContent = theme === "dark" ? "Terang" : "Gelap";
+  }
+  try {
+    var saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") applyTheme(saved);
+    else applyTheme(effectiveTheme());
+  } catch (e) { applyTheme(effectiveTheme()); }
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = effectiveTheme() === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    });
+  }
+  var printBtn = document.getElementById("printBtn");
+  if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+
+  // Checklist quick start dengan progres lokal
+  var KEY = "stacker-guidebook-progress";
+  var items = Array.prototype.slice.call(document.querySelectorAll("#quickChecklist input[type=checkbox]"));
+  var progressBar = document.getElementById("checkProgress");
+  var progressText = document.getElementById("checkText");
+  function readProgress() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveProgress(map) {
+    try { localStorage.setItem(KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function updateProgress() {
+    var done = 0;
+    items.forEach(function (cb) {
+      var li = cb.closest("li");
+      if (li) li.classList.toggle("done", cb.checked);
+      if (cb.checked) done++;
+    });
+    if (progressBar) progressBar.style.width = (items.length ? (done / items.length) * 100 : 0) + "%";
+    if (progressText) progressText.textContent = done + " / " + items.length + " langkah";
+  }
+  if (items.length) {
+    var map = readProgress();
+    items.forEach(function (cb) {
+      cb.checked = !!map[cb.id];
+      cb.addEventListener("change", function () {
+        var current = readProgress();
+        current[cb.id] = cb.checked;
+        saveProgress(current);
+        updateProgress();
+      });
+    });
+    updateProgress();
+    var resetBtn = document.getElementById("resetChecklist");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        items.forEach(function (cb) { cb.checked = false; });
+        saveProgress({});
+        updateProgress();
+      });
+    }
+  }
+
+  // Scrollspy sederhana untuk TOC
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  var sections = tocLinks.map(function (a) { return document.querySelector(a.getAttribute("href")); }).filter(Boolean);
+  function setActive(id) {
+    tocLinks.forEach(function (a) {
+      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+    });
+  }
+  if (sections.length && "IntersectionObserver" in window) {
+    var obs = new IntersectionObserver(function (entries) {
+      var visible = entries.filter(function (e) { return e.isIntersecting; });
+      if (visible.length) setActive(visible[0].target.id);
+    }, { rootMargin: "-15% 0px -70% 0px", threshold: 0 });
+    sections.forEach(function (s) { obs.observe(s); });
+  }
+
+  addCopyButtons();
+})();
+</script>
+</body>
+</html>

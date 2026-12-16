@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.34]
+- **Buku Panduan Stacker (public/guidebook.html)**: panduan web mandiri 14 bab — setup, transaksi pertama, explorer, referensi, FAQ; TOC mobile/desktop, checklist progres, salin, tema, cetak/PDF.
+- **Akses dari aplikasi & presentasi (index.html, style.css, presentasi.html)**: menu Info > Buku panduan (tab baru) + tautan di cover presentasi; dokumen v2.52.34.
+- **Tes**: e2e halaman panduan (14 bab, TOC, checklist, salin, mobile) + tautan menu. Tanpa perubahan data.
+
 ## [2.52.33]
 - **Presentasi diperbarui (public/presentasi.html, Presentasi-Stacker)**: v2.52.33; panduan 23 slide + deck ringkas 12 slide (Desktop/Stacker-Presentasi.html ikut disinkronkan).
 - **Konten baru**: slide Kesehatan finansial, Zakat/Sedekah/THR & rekap 12 bulan, pengalaman/aksesibilitas; quick actions, preview, tema, motion.
