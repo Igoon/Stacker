@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.38]
+- **Kalender heatmap di Ringkasan**: grid bulanan pengeluaran hidup, 5 level coral, ketuk tanggal untuk detail, hari ini outline, empty state.
+- **Data harian worker (analytics.ts)**: `dashboardData` menyertakan `dailySpending` (keluar tanpa transfer & Masa Depan, total, jumlah transaksi, kategori teratas) bulan terpilih.
+- **Tes**: smoke dailySpending + e2e kalender (level, detail, total, empty state, navigasi bulan); Guide Book diperbarui. Dokumen v2.52.38.
+
 ## [2.52.37]
 - **Bab Setup awal dua jalur (public/guidebook.html)**: format Jalur utama (Menu) vs Jalur cepat (Chat) untuk akun/saldo awal, kategori, dan backup; PIN/tema ditandai khusus menu.
 - **Komponen dual-path**: kartu jalur utama/jalur cepat, tombol salin, catatan hasil/validasi/audit/undo bersama, responsif mobile; sub-bab jadi 4.4 PIN & 4.5 Backup.

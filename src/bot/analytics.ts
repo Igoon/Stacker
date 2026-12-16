@@ -10,6 +10,7 @@ import {
   listBudgets,
   listCategories,
   listGoals,
+  listRange,
   ringkasRange,
   rupiah,
   saldo,
@@ -745,6 +746,14 @@ export function zakatCalc(base: number): { base: number; amount: number; rate: n
   return { base: b, amount: Math.round(b * 0.025), rate: 2.5 };
 }
 
+export interface DailySpendingDay {
+  date: string;
+  total: number;
+  count: number;
+  topKategori: string;
+  topTotal: number;
+}
+
 export function dashboardData(periodArg = ""): {
   ym: string;
   label: string;
@@ -759,6 +768,7 @@ export function dashboardData(periodArg = ""): {
   avg3Net: number;
   windfall: number;
   masukRutin: number;
+  dailySpending: DailySpendingDay[];
   top: { kategori: string; total: number }[];
   accounts: { nama: string; saldo: number }[];
   today: { keluar: number; masuk: number; count: number };
@@ -787,6 +797,38 @@ export function dashboardData(periodArg = ""): {
   const masukRutin = masuk - windfall;
   const top = [...keluarCats].sort((a, b) => b.total - a.total).slice(0, 5);
   const svg = keluarCats.length ? buildDonutSvg(keluarCats, { maxCats: 5, centerLabel: "keluar" }) : "";
+  // Pengeluaran hidup harian untuk kalender heatmap: keluar, tanpa transfer,
+  // tanpa kelompok Masa Depan (tabungan/investasi/zakat/sedekah/donasi).
+  const dailyGroupMap = buildGroupMap();
+  const dailyMap = new Map<
+    string,
+    { total: number; count: number; cats: Map<string, number> }
+  >();
+  if (per) {
+    for (const t of listRange(per.from, per.to)) {
+      if (t.transfer_id || t.tipe !== "keluar") continue;
+      if (catGroup(t.kategori, dailyGroupMap) === "savings") continue;
+      const day = t.tanggal.slice(0, 10);
+      if (!day) continue;
+      const entry = dailyMap.get(day) ?? { total: 0, count: 0, cats: new Map<string, number>() };
+      entry.total += t.jumlah;
+      entry.count += 1;
+      entry.cats.set(t.kategori, (entry.cats.get(t.kategori) ?? 0) + t.jumlah);
+      dailyMap.set(day, entry);
+    }
+  }
+  const dailySpending: DailySpendingDay[] = [...dailyMap.entries()]
+    .map(([date, e]) => {
+      const topCat = [...e.cats.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      return {
+        date,
+        total: e.total,
+        count: e.count,
+        topKategori: topCat?.[0] ?? "",
+        topTotal: topCat?.[1] ?? 0,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
   const accounts = accountBalances()
     .filter((a) => (a.saldo ?? 0) !== 0)
     .map((a) => ({ nama: a.nama, saldo: a.saldo ?? 0 }));
@@ -855,6 +897,7 @@ export function dashboardData(periodArg = ""): {
     avg3Net,
     windfall,
     masukRutin,
+    dailySpending,
     top,
     accounts,
     today,

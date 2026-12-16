@@ -4232,6 +4232,202 @@ async function renderDash(): Promise<void> {
     wrap.innerHTML = r.trendSvg;
     dashBodyEl.append(t, wrap);
   }
+
+  // Kalender heatmap pengeluaran hidup untuk bulan yang dipilih.
+  {
+    const dailyRaw = (Array.isArray(r.dailySpending) ? r.dailySpending : []) as {
+      date?: string;
+      total?: number;
+      count?: number;
+      topKategori?: string;
+      topTotal?: number;
+    }[];
+    const [yy, mm] = dashYm.split("-").map(Number);
+    const year = Number.isFinite(yy) && yy > 0 ? yy : new Date().getFullYear();
+    const month = Number.isFinite(mm) && mm >= 1 && mm <= 12 ? mm : new Date().getMonth() + 1;
+    const ym = `${year}-${String(month).padStart(2, "0")}`;
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const firstDow = new Date(year, month - 1, 1).getDay();
+    const offset = (firstDow + 6) % 7;
+    const dayMap = new Map<
+      string,
+      { total: number; count: number; topKategori: string; topTotal: number }
+    >();
+    for (const d of dailyRaw) {
+      if (typeof d.date !== "string") continue;
+      dayMap.set(d.date, {
+        total: Number(d.total ?? 0),
+        count: Number(d.count ?? 0),
+        topKategori: String(d.topKategori ?? ""),
+        topTotal: Number(d.topTotal ?? 0),
+      });
+    }
+    const activeTotals = [...dayMap.values()].map((v) => v.total).filter((v) => v > 0);
+    const totalSpend = activeTotals.reduce((a, b) => a + b, 0);
+    const activeDays = activeTotals.length;
+    const avg = activeDays > 0 ? totalSpend / activeDays : 0;
+    const t1 = avg * 0.5;
+    const t2 = avg;
+    const t3 = avg * 1.5;
+    const levelOf = (v: number): number =>
+      v <= 0 ? 0 : v <= t1 ? 1 : v <= t2 ? 2 : v <= t3 ? 3 : 4;
+
+    let highestDate = "";
+    let highestTotal = 0;
+    for (const [date, v] of dayMap) {
+      if (v.total > highestTotal) {
+        highestDate = date;
+        highestTotal = v.total;
+      }
+    }
+
+    const title = document.createElement("div");
+    title.className = "dash-title";
+    title.textContent = "Kalender pengeluaran" + (r.label ? " · " + String(r.label) : "");
+    const card = document.createElement("div");
+    card.className = "heat-card";
+    card.id = "heatCard";
+    const note = document.createElement("div");
+    note.className = "heat-note";
+    note.textContent = "Pengeluaran hidup · tanpa transfer & Masa Depan";
+    const stats = document.createElement("div");
+    stats.className = "heat-stats";
+    stats.id = "heatSummary";
+    const addStat = (label: string, value: string): void => {
+      const box = document.createElement("div");
+      box.className = "heat-stat";
+      const l = document.createElement("span");
+      l.textContent = label;
+      const v = document.createElement("strong");
+      v.textContent = value;
+      box.append(l, v);
+      stats.appendChild(box);
+    };
+    addStat("Total hidup", fmtRp(totalSpend));
+    addStat("Hari aktif", `${activeDays}/${daysInMonth}`);
+    addStat("Rata-rata/hari aktif", fmtRp(Math.round(avg)));
+    if (highestTotal > 0) addStat("Hari tertinggi", `${fmtRp(highestTotal)} · ${fmtDate(highestDate)}`);
+    card.appendChild(note);
+    card.appendChild(stats);
+
+    if (totalSpend <= 0) {
+      const empty = document.createElement("div");
+      empty.className = "heat-empty";
+      empty.id = "heatEmpty";
+      empty.textContent = "Belum ada pengeluaran hidup bulan ini.";
+      card.appendChild(empty);
+    }
+
+    const weekdayShort = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+    const weekdayFull = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+    const grid = document.createElement("div");
+    grid.className = "heat-grid";
+    grid.id = "heatGrid";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", `Kalender pengeluaran ${String(r.label ?? ym)}`);
+    for (const w of weekdayShort) {
+      const wd = document.createElement("div");
+      wd.className = "heat-weekday";
+      wd.textContent = w;
+      wd.setAttribute("aria-hidden", "true");
+      grid.appendChild(wd);
+    }
+    for (let i = 0; i < offset; i++) {
+      const b = document.createElement("div");
+      b.className = "heat-blank";
+      b.setAttribute("aria-hidden", "true");
+      grid.appendChild(b);
+    }
+
+    const detail = document.createElement("div");
+    detail.className = "heat-detail";
+    detail.id = "heatDetail";
+    detail.setAttribute("aria-live", "polite");
+    detail.textContent =
+      totalSpend > 0
+        ? "Ketuk tanggal untuk melihat detail pengeluaran harian."
+        : "Belum ada pengeluaran hidup bulan ini.";
+    const today = todayStr();
+    let selectedBtn: HTMLButtonElement | null = null;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = `${ym}-${String(day).padStart(2, "0")}`;
+      const info = dayMap.get(date);
+      const total = info?.total ?? 0;
+      const count = info?.count ?? 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `heat-day level-${levelOf(total)}`;
+      btn.dataset.date = date;
+      btn.dataset.total = String(total);
+      btn.dataset.count = String(count);
+      if (date > today) {
+        btn.disabled = true;
+        btn.classList.add("future");
+      }
+      if (date === today) btn.classList.add("today");
+      const wd = weekdayFull[(offset + day - 1) % 7];
+      const desc =
+        total > 0
+          ? `${fmtRp(total)} pengeluaran hidup, ${count} transaksi${
+              info?.topKategori
+                ? `, terutama ${info.topKategori} (${fmtRp(info.topTotal ?? 0)})`
+                : ""
+            }`
+          : "tidak ada pengeluaran hidup";
+      btn.setAttribute("aria-label", `${wd}, ${fmtDate(date)}: ${desc}`);
+      btn.title = `${fmtDate(date)}: ${desc}`;
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = String(day);
+      btn.onclick = () => {
+        if (selectedBtn) {
+          selectedBtn.classList.remove("selected");
+          selectedBtn.setAttribute("aria-pressed", "false");
+        }
+        selectedBtn = btn;
+        btn.classList.add("selected");
+        btn.setAttribute("aria-pressed", "true");
+        detail.textContent =
+          total > 0
+            ? `${wd}, ${fmtDate(date)} · ${fmtRp(total)} · ${count} transaksi${
+                info?.topKategori
+                  ? ` · terutama ${info.topKategori} (${fmtRp(info.topTotal ?? 0)})`
+                  : ""
+              }`
+            : `${wd}, ${fmtDate(date)} · tidak ada pengeluaran hidup.`;
+      };
+      grid.appendChild(btn);
+    }
+    card.appendChild(grid);
+
+    const legend = document.createElement("div");
+    legend.className = "heat-legend";
+    legend.id = "heatLegend";
+    legend.setAttribute("aria-label", "Legenda warna pengeluaran hidup");
+    const legendItems: [number, string][] =
+      activeDays === 0
+        ? [[0, "Rp0"]]
+        : [
+            [0, "Rp0"],
+            [1, `≤ ${fmtRp(Math.round(t1))}`],
+            [2, `≤ ${fmtRp(Math.round(t2))}`],
+            [3, `≤ ${fmtRp(Math.round(t3))}`],
+            [4, `> ${fmtRp(Math.round(t3))}`],
+          ];
+    for (const [level, label] of legendItems) {
+      const item = document.createElement("span");
+      item.className = "heat-legend-item";
+      const sw = document.createElement("span");
+      sw.className = `heat-swatch level-${level}`;
+      sw.setAttribute("aria-hidden", "true");
+      const txt = document.createElement("span");
+      txt.textContent = label;
+      item.append(sw, txt);
+      legend.appendChild(item);
+    }
+    card.append(legend, detail);
+    dashBodyEl.append(title, card);
+  }
+
   const accounts = (Array.isArray(r.accounts) ? r.accounts : []) as { nama: string; saldo: number }[];
   if (accounts.length) {
     const t = document.createElement("div");

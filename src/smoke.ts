@@ -1793,5 +1793,20 @@ await check("laporan tahunan: pemasukan rutin vs THR/bonus", async () => {
   assert(rr.text.includes("Rutin") && rr.text.includes("THR/Bonus"), "perintah sebut rutin & THR/Bonus");
 });
 
+await check("dashboard: dailySpending pengeluaran hidup", async () => {
+  await handleMessage("2018-03-10 makan 50rb");
+  await handleMessage("2018-03-10 transport 20rb");
+  await handleMessage("2018-03-11 zakat 1jt");
+  await handleMessage("2018-03-12 transfer 100rb bsi ke gopay");
+  const d = dashboardData("2018-03");
+  assert.equal(d.dailySpending.length, 1, "hanya hari dengan pengeluaran hidup");
+  const day = d.dailySpending[0];
+  assert.equal(day.date, "2018-03-10", "tanggal harian");
+  assert.equal(day.total, 70_000, "total harian 70rb");
+  assert.equal(day.count, 2, "2 transaksi hidup");
+  assert.equal(day.topKategori, "Makanan", "kategori teratas harian");
+  assert.equal(day.topTotal, 50_000, "total kategori teratas");
+});
+
 console.log(`\n${pass} ok, ${fail} fail`);
 if (fail > 0) process.exit(1);

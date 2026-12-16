@@ -1484,6 +1484,40 @@ test("Ringkasan++: net worth, proyeksi, tren 6 bulan", async ({ page }) => {
   await page.locator("#dashBack").click();
 });
 
+test("Ringkasan: kalender heatmap pengeluaran bulanan", async ({ page }) => {
+  await boot(page);
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const ym = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+  const day1 = `${ym}-01`;
+  const day2 = `${ym}-02`;
+  const day3 = `${ym}-03`;
+  const daysInMonth = new Date(prev.getFullYear(), prev.getMonth() + 1, 0).getDate();
+  await chat(page, `${day1} makan 50rb`);
+  await chat(page, `${day1} transport 20rb`);
+  await chat(page, `${day2} makan 200rb`);
+  await chat(page, `${day2} nonton 100rb`);
+  await chat(page, `${day3} zakat 1jt`);
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await page.locator("#dashPrev").click();
+  await expect(page.locator("#heatCard")).toBeVisible();
+  await expect(page.locator("#dashBody")).toContainText("Kalender pengeluaran");
+  await expect(page.locator("#heatGrid .heat-day")).toHaveCount(daysInMonth);
+  await expect(page.locator(`#heatGrid .heat-day[data-date="${day1}"]`)).toHaveClass(/level-1/);
+  await expect(page.locator(`#heatGrid .heat-day[data-date="${day2}"]`)).toHaveClass(/level-4/);
+  await expect(page.locator(`#heatGrid .heat-day[data-date="${day3}"]`)).toHaveClass(/level-0/);
+  await expect(page.locator("#heatSummary")).toContainText("Rp370.000");
+  await expect(page.locator("#heatSummary")).toContainText(`2/${daysInMonth}`);
+  await page.locator(`#heatGrid .heat-day[data-date="${day2}"]`).click();
+  await expect(page.locator("#heatDetail")).toContainText("Rp300.000");
+  await expect(page.locator("#heatDetail")).toContainText("2 transaksi");
+  await expect(page.locator("#heatDetail")).toContainText("terutama Makanan");
+  await page.locator("#dashPrev").click();
+  await expect(page.locator("#heatEmpty")).toBeVisible();
+  await expect(page.locator("#heatEmpty")).toContainText("Belum ada pengeluaran hidup");
+});
+
 test("Kesehatan finansial: menunggu data saat kosong", async ({ page }) => {
   await boot(page);
   await page.locator("#info").click();
