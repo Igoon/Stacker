@@ -533,6 +533,19 @@ test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) =>
         .evaluate((el) => (el as HTMLImageElement).naturalWidth)
     )
     .toBeGreaterThan(0);
+  await expect(page.locator(".hero-phone img")).toHaveCount(1);
+  await expect(page.locator(".hero-phone img")).toHaveAttribute("loading", "eager");
+  await expect(page.locator(".hero-phone img")).toHaveAttribute("alt", /Pratinjau layar utama/);
+  await expect
+    .poll(() =>
+      page
+        .locator(".hero-phone img")
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth)
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
+  ).toBe(true);
   const figures = page.locator("figure.figure img");
   for (let i = 0; i < 3; i++) {
     await figures.nth(i).scrollIntoViewIfNeeded();

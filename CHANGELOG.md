@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.36]
+- **Hero Guide Book (public/guidebook.html, style)**: mockup HP berisi screenshot layar utama + pratinjau parse di samping judul/CTA (desktop) dan di bawah CTA (mobile); loading eager + fetchpriority high.
+- **Responsif & aksesibilitas**: max-height 340px di mobile, alt deskriptif, bingkai mengikuti tema, tanpa overflow; dokumen diselaraskan v2.52.36.
+- **Tes**: e2e gambar hero termuat + layout mobile tanpa overflow; gambar/logo/diagram tetap. Tanpa perubahan data.
+
 ## [2.52.35]
 - **Visual Guide Book**: logo resmi Stacker, diagram alur lokal-first, 3 screenshot UI terkini WebP (parse preview, Ringkasan/Kesehatan, Zakat).
 - **Aksesibilitas & ukuran**: alt text, figcaption, bingkai mengikuti tema, diagram responsif; gambar 41–47 KB, logo SVG 4,6 KB.

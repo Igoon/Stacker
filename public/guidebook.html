@@ -183,6 +183,10 @@
   .toc-mobile .toc { margin-top: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
   main { min-width: 0; }
   .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(190px, 0.82fr);
+    align-items: center;
+    gap: 24px;
     padding: 28px 26px;
     border-radius: var(--radius);
     border: 1px solid var(--border);
@@ -191,6 +195,27 @@
       var(--surface);
     box-shadow: var(--shadow);
     margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .hero-copy { min-width: 0; }
+  .hero-phone {
+    margin: 0;
+    justify-self: end;
+    width: min(100%, 228px);
+    padding: 7px;
+    border-radius: 30px;
+    background: #0b141a;
+    border: 1px solid color-mix(in srgb, var(--border) 70%, #ffffff 12%);
+    box-shadow:
+      0 24px 48px rgba(0, 0, 0, 0.32),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    transform: rotate(1.2deg);
+  }
+  .hero-phone img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 23px;
   }
   .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
   h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 10px; }
@@ -382,6 +407,22 @@
     .topbar { padding: 8px 10px; flex-wrap: wrap; }
     .top-actions .hide-mobile { display: none; }
   }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; gap: 10px; }
+    .hero-phone {
+      justify-self: center;
+      width: auto;
+      padding: 6px;
+      border-radius: 26px;
+      transform: none;
+    }
+    .hero-phone img {
+      width: auto;
+      max-width: 100%;
+      height: 340px;
+      border-radius: 20px;
+    }
+  }
   @media (max-width: 520px) {
     .brand small { display: none; }
     .brand b { font-size: 14px; }
@@ -393,7 +434,7 @@
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
   @media print {
-    .topbar, .sidebar, .toc-mobile, .hero-actions, .copy-btn, .progress-row { display: none !important; }
+    .topbar, .sidebar, .toc-mobile, .hero-actions, .hero-phone, .copy-btn, .progress-row { display: none !important; }
     body { background: #fff; color: #111; }
     .layout { display: block; max-width: 100%; padding: 0; }
     .hero, .chapter { box-shadow: none; border-color: #bbb; break-inside: avoid; }
@@ -414,7 +455,7 @@
     </div>
   </div>
   <div class="top-actions">
-    <span class="badge on">v2.52.35</span>
+    <span class="badge on">v2.52.36</span>
     <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
     <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
     <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
@@ -468,23 +509,28 @@
     </details>
 
     <section class="hero">
-      <div class="hero-brand">
-        <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
-        <p class="eyebrow">Buku Panduan Pengguna · v2.52.35</p>
+      <div class="hero-copy">
+        <div class="hero-brand">
+          <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
+          <p class="eyebrow">Buku Panduan Pengguna · v2.52.36</p>
+        </div>
+        <h1>Belajar Stacker dari nol sampai explorer</h1>
+        <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
+        <div class="chips">
+          <span class="badge on">SQLite lokal</span>
+          <span class="badge">Offline</span>
+          <span class="badge">PWA</span>
+          <span class="badge">AI opsional</span>
+          <span class="badge">Tanpa server</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn primary" href="#quickstart">Mulai dari langkah pertama</a>
+          <a class="btn" href="#referensi">Lihat referensi perintah</a>
+        </div>
       </div>
-      <h1>Belajar Stacker dari nol sampai explorer</h1>
-      <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
-      <div class="chips">
-        <span class="badge on">SQLite lokal</span>
-        <span class="badge">Offline</span>
-        <span class="badge">PWA</span>
-        <span class="badge">AI opsional</span>
-        <span class="badge">Tanpa server</span>
-      </div>
-      <div class="hero-actions">
-        <a class="btn primary" href="#quickstart">Mulai dari langkah pertama</a>
-        <a class="btn" href="#referensi">Lihat referensi perintah</a>
-      </div>
+      <figure class="hero-phone">
+        <img src="guide/main-parse.webp" width="780" height="1688" loading="eager" fetchpriority="high" alt="Pratinjau layar utama Stacker: chat transaksi, tombol akses cepat, dan bar pratinjau parse di atas input." />
+      </figure>
     </section>
 
     <section class="chapter" id="quickstart">
@@ -902,7 +948,7 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
       <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
       <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
       <footer class="page-foot">
-        Buku Panduan Stacker v2.52.35 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Buku Panduan Stacker v2.52.36 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
         Dokumen lokal-first; tidak mengirim data ke mana pun.
       </footer>
     </section>
