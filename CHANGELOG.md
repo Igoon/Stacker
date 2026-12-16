@@ -5,7 +5,7 @@ versi MAJOR relatif terhadap jalur desktop.
 
 ## [2.52.33]
 - **Presentasi diperbarui (public/presentasi.html, Presentasi-Stacker)**: v2.52.33; panduan 23 slide + deck ringkas 12 slide (Desktop/Stacker-Presentasi.html ikut disinkronkan).
-- **Konten baru**: slide Kesehatan finansial, Zakat/Sedekah/THR & rekap 12 bulan, pengalaman/aksesibilitas; pembaruan quick actions, pratinjau parse, tema/kontras, overlay 35–75%, reduced-motion, rutin vs THR/Bonus.
+- **Konten baru**: slide Kesehatan finansial, Zakat/Sedekah/THR & rekap 12 bulan, pengalaman/aksesibilitas; quick actions, preview, tema, motion.
 - **Tanpa perubahan kode aplikasi.**
 
 ## [2.52.32]
