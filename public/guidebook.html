@@ -252,6 +252,36 @@
   .grid { display: grid; gap: 12px; }
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; margin: 12px 0; }
+  .path-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+  .path-card.primary {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: inset 0 0 0 1px var(--accent-soft);
+  }
+  .path-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .path-card.primary .path-label { color: var(--accent); }
+  .path-card h4 { margin: 0 0 6px; }
+  .path-card p { font-size: 13.5px; }
+  .path-card .code { margin: 8px 0 0; }
+  .path-card ol.steps { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; }
+  .path-card ol.steps li { margin: 6px 0; }
+  .path-result { margin: 10px 0 0; }
   .card {
     padding: 14px;
     border: 1px solid var(--border);
@@ -404,6 +434,7 @@
     .hero { padding: 20px 16px; }
     .grid-3 { grid-template-columns: 1fr; }
     .grid-2 { grid-template-columns: 1fr; }
+    .dual { grid-template-columns: 1fr; }
     .topbar { padding: 8px 10px; flex-wrap: wrap; }
     .top-actions .hide-mobile { display: none; }
   }
@@ -455,7 +486,7 @@
     </div>
   </div>
   <div class="top-actions">
-    <span class="badge on">v2.52.36</span>
+    <span class="badge on">v2.52.37</span>
     <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
     <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
     <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
@@ -512,7 +543,7 @@
       <div class="hero-copy">
         <div class="hero-brand">
           <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
-          <p class="eyebrow">Buku Panduan Pengguna · v2.52.36</p>
+          <p class="eyebrow">Buku Panduan Pengguna · v2.52.37</p>
         </div>
         <h1>Belajar Stacker dari nol sampai explorer</h1>
         <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
@@ -613,35 +644,60 @@
     <section class="chapter" id="setup">
       <div class="chapter-head"><div class="chapter-num">4</div><h2>Setup awal (5–10 menit)</h2></div>
       <p>Setup awal Stacker ringan karena akun dan kategori sudah tersedia. Sesuaikan hanya bagian yang Anda perlukan.</p>
+      <div class="note"><strong>Dua jalur, satu hasil:</strong> untuk setup dan pengelolaan, <strong>menu</strong> adalah jalur utama (lebih mudah ditemukan dan divalidasi); <strong>chat</strong> adalah jalur cepat untuk pengguna yang sudah hafal perintah. Keduanya memakai logika, validasi, audit, dan undo yang sama.</div>
 
       <h3>4.1 Akun &amp; saldo awal</h3>
-      <p>Akun default: <strong>Cash, BSI, Jago, GoPay, OVO, DANA, ShopeePay, Flip</strong>. Anda bisa langsung memakai salah satunya atau menambah akun baru lewat menu <strong>☰ → Akun</strong>.</p>
-      <div class="grid grid-2">
-        <div class="code"><pre><code>saldo awal bsi 5.000.000
+      <p>Akun default: <strong>Cash, BSI, Jago, GoPay, OVO, DANA, ShopeePay, Flip</strong>. Anda bisa langsung memakai salah satunya atau menambah akun baru.</p>
+      <div class="dual">
+        <div class="path-card primary">
+          <span class="path-label">Jalur utama · Menu (disarankan untuk pemula)</span>
+          <h4>Atur lewat ☰ → Akun</h4>
+          <ol class="steps">
+            <li>Buka <strong>☰ → Akun</strong> untuk melihat daftar akun, tipe, dan saldo.</li>
+            <li><strong>Akun baru:</strong> isi nama (boleh multi-kata), tipe, dan saldo awal, lalu simpan.</li>
+            <li><strong>Akun yang sudah ada:</strong> gunakan <strong>Sesuaikan</strong> agar saldo saat ini cocok dengan nilai nyata.</li>
+            <li>Gunakan <strong>Gabung</strong> untuk memindahkan transaksi ke akun lain, atau <strong>Hapus</strong> (transaksinya pindah ke Cash).</li>
+          </ol>
+        </div>
+        <div class="path-card">
+          <span class="path-label">Jalur cepat · Chat</span>
+          <h4>Ketik langsung</h4>
+          <div class="code"><pre><code>saldo awal bsi 5.000.000
 sesuaikan bsi 100jt
 akun tambah Seabank bank saldo 1jt
 akun</code></pre></div>
-        <div class="card small">
-          <p><strong>Saldo awal</strong> menetapkan titik mulai akun. <strong>Sesuaikan</strong> memaksa saldo saat ini agar cocok dengan nilai nyata.</p>
-          <p>Menghapus akun tidak menghapus transaksi; transaksinya dipindah ke <strong>Cash</strong>. Akun juga bisa digabung lewat menu Akun.</p>
+          <p class="small muted" style="margin-top:8px"><code>saldo awal</code> menetapkan titik mulai akun; <code>sesuaikan</code> mencocokkan saldo saat ini dengan nilai nyata; <code>akun</code> menampilkan daftar akun.</p>
         </div>
       </div>
+      <div class="note path-result"><strong>Hasil yang sama:</strong> saldo awal dan penyesuaian saldo mengubah data akun yang sama, tercatat di audit, dan bisa di-undo. Menghapus akun tidak menghapus transaksi; transaksinya dipindah ke <strong>Cash</strong>.</div>
 
       <h3>4.2 Kategori &amp; kelompok 50/30/20</h3>
       <p>Kategori default (10): <strong>Makanan, Transportasi, Belanja, Tagihan, Kesehatan, Hiburan, Gaji, THR &amp; Bonus, Zakat, Sedekah</strong>. Kata kunci tiap kategori dipakai parser untuk menebak kategori dan arah transaksi.</p>
-      <div class="grid grid-2">
-        <div class="code"><pre><code>kategori
+      <div class="dual">
+        <div class="path-card primary">
+          <span class="path-label">Jalur utama · Menu (disarankan untuk pemula)</span>
+          <h4>Kelola lewat ☰ → Kategori</h4>
+          <ol class="steps">
+            <li>Buka <strong>☰ → Kategori</strong> untuk melihat nama, sisi, kelompok, dan kata kunci.</li>
+            <li>Tambahkan kategori baru lewat form: nama, sisi (masuk/keluar/keduanya), kelompok 50/30/20, ikon, dan kata kunci dipisah koma.</li>
+            <li>Gunakan <strong>Ubah</strong> untuk mengedit, <strong>Gabung</strong> untuk memindahkan transaksi ke kategori lain, atau <strong>Hapus</strong>.</li>
+            <li>Untuk Zakat/Sedekah, pastikan kelompoknya <strong>Masa Depan</strong> agar tidak dihitung sebagai pengeluaran hidup.</li>
+          </ol>
+        </div>
+        <div class="path-card">
+          <span class="path-label">Jalur cepat · Chat</span>
+          <h4>Ketik langsung</h4>
+          <div class="code"><pre><code>kategori
 kategori tambah keluar Jimpitan | jimpitan, infak
 kategori kelompok Zakat masa-depan
 kategori ubah Sedekah | sedekah, donasi, infak</code></pre></div>
-        <div class="card small">
-          <p>Kelompok 50/30/20: <strong>kebutuhan</strong>, <strong>keinginan</strong>, <strong>masa depan</strong> (tabungan/investasi/zakat/sedekah/donasi), atau <code>auto</code>.</p>
-          <p>Zakat dan sedekah masuk kelompok Masa Depan sehingga tidak dihitung sebagai pengeluaran hidup atau gaya hidup. Zakat/sedekah juga tidak membuat anggaran otomatis.</p>
+          <p class="small muted" style="margin-top:8px">Kelompok 50/30/20: <strong>kebutuhan</strong>, <strong>keinginan</strong>, <strong>masa depan</strong> (tabungan/investasi/zakat/sedekah/donasi), atau <code>auto</code>.</p>
         </div>
       </div>
+      <div class="note path-result"><strong>Hasil yang sama:</strong> kategori dan kata kunci tersimpan sama, berlaku untuk transaksi berikutnya, dan bisa di-undo. Zakat/sedekah masuk kelompok Masa Depan sehingga tidak dihitung sebagai pengeluaran hidup; keduanya juga tidak membuat anggaran otomatis.</div>
 
       <h3>4.3 Tema, privasi layar &amp; aksesibilitas</h3>
-      <p>Buka <strong>☰ → Tema &amp; tampilan</strong>. Ada 10 tema (termasuk Glass Light/Glass Dark), wallpaper preset, dan gambar sendiri yang disimpan lokal.</p>
+      <p>Buka <strong>☰ → Tema &amp; tampilan</strong>. Ada 10 tema (termasuk Glass Light/Glass Dark), wallpaper preset, dan gambar sendiri yang disimpan lokal. Pengaturan tampilan ini khusus lewat menu.</p>
       <ul class="steps">
         <li><strong>Samarkan saldo di header</strong> aktif secara default; ketuk pil saldo untuk melihat sementara.</li>
         <li>Gambar sendiri: atur <strong>kegelapan overlay 35%–75%</strong> (default 45%) agar teks tetap terbaca di atas foto terang atau gelap.</li>
@@ -649,17 +705,32 @@ kategori ubah Sedekah | sedekah, donasi, infak</code></pre></div>
         <li>Bunyi pengingat dan getar bersifat opsional. Gerakan menghormati preferensi <em>reduced motion</em> sistem.</li>
       </ul>
 
-      <h3>4.4 PIN, penyimpanan &amp; backup</h3>
-      <div class="grid grid-2">
-        <div class="card">
-          <h4>Keamanan</h4>
-          <p class="small">Atur PIN lewat <strong>☰ → Keamanan &amp; PIN</strong>. Kunci cepat: ikon gembok di baris pintasan (saat PIN aktif), menu <strong>Kunci sekarang</strong>, atau <code>Shift+L</code>.</p>
-          <p class="small">PIN mengunci tampilan, bukan mengenkripsi database. Jangan lupa PIN; backup tetap cara memulihkan data.</p>
+      <h3>4.4 Keamanan: PIN</h3>
+      <div class="path-card primary">
+        <span class="path-label">Jalur utama · Menu</span>
+        <h4>Atur lewat ☰ → Keamanan &amp; PIN</h4>
+        <p>Atur, ubah, atau hapus PIN lewat menu; pilih auto-lock 30 detik–15 menit atau nonaktif. Kunci cepat: ikon gembok di baris pintasan (saat PIN aktif), menu <strong>Kunci sekarang</strong>, atau <code>Shift+L</code>.</p>
+        <p class="small muted">PIN tidak diatur lewat chat; perintah <code>pin</code> hanya mengecek status kunci. PIN mengunci tampilan, bukan mengenkripsi database — backup tetap cara memulihkan data.</p>
+      </div>
+
+      <h3>4.5 Backup, restore &amp; penyimpanan</h3>
+      <div class="dual">
+        <div class="path-card primary">
+          <span class="path-label">Jalur utama · Menu</span>
+          <h4>Buka ☰ → Backup &amp; penyimpanan</h4>
+          <ol class="steps">
+            <li><strong>Backup JSON</strong> untuk mengunduh seluruh data, atau backup terenkripsi dengan kata sandi.</li>
+            <li><strong>Restore dari file JSON</strong> untuk mengembalikan data; aplikasi menampilkan ringkasan lalu meminta konfirmasi.</li>
+            <li>Atur <strong>auto-backup folder</strong> (Chrome/Edge/Android), minta <strong>penyimpanan permanen</strong>, dan lihat strip status proteksi di Info.</li>
+          </ol>
         </div>
-        <div class="card">
-          <h4>Backup &amp; penyimpanan</h4>
-          <p class="small">Di <strong>☰ → Backup &amp; penyimpanan</strong>: unduh backup JSON, backup terenkripsi, restore, atur auto-backup folder (Chrome/Edge/Android), dan minta penyimpanan permanen.</p>
-          <p class="small">Strip status proteksi di Info menampilkan status PIN, auto-backup, backup terakhir, dan penyimpanan permanen.</p>
+        <div class="path-card">
+          <span class="path-label">Jalur cepat · Chat</span>
+          <h4>Ketik langsung</h4>
+          <div class="code"><pre><code>backup
+backup kunci sandi-rahasia-panjang
+pin</code></pre></div>
+          <p class="small muted" style="margin-top:8px">Kedua perintah backup mengunduh file backup; restore dan auto-backup folder tetap lewat menu. Kata sandi backup minimal 8 karakter dan tidak bisa dipulihkan jika lupa.</p>
         </div>
       </div>
       <div class="note"><strong>Backup rutin adalah kebiasaan wajib.</strong> Data lokal bisa hilang bila data situs dibersihkan, storage penuh, atau ganti perangkat. Simpan file backup di tempat aman.</div>
@@ -948,7 +1019,7 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
       <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
       <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
       <footer class="page-foot">
-        Buku Panduan Stacker v2.52.36 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Buku Panduan Stacker v2.52.37 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
         Dokumen lokal-first; tidak mengirim data ke mana pun.
       </footer>
     </section>

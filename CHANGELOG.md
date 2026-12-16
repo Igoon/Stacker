@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.37]
+- **Bab Setup awal dua jalur (public/guidebook.html)**: format Jalur utama (Menu) vs Jalur cepat (Chat) untuk akun/saldo awal, kategori, dan backup; PIN/tema ditandai khusus menu.
+- **Komponen dual-path**: kartu jalur utama/jalur cepat, tombol salin, catatan hasil/validasi/audit/undo bersama, responsif mobile; sub-bab jadi 4.4 PIN & 4.5 Backup.
+- **Tes**: e2e struktur dual-path (3 dual, 7 kartu, 4 utama) + mobile tanpa overflow; dokumen v2.52.37. Tanpa perubahan data.
+
 ## [2.52.36]
 - **Hero Guide Book (public/guidebook.html, style)**: mockup HP berisi screenshot layar utama + pratinjau parse di samping judul/CTA (desktop) dan di bawah CTA (mobile); loading eager + fetchpriority high.
 - **Responsif & aksesibilitas**: max-height 340px di mobile, alt deskriptif, bingkai mengikuti tema, tanpa overflow; dokumen diselaraskan v2.52.36.

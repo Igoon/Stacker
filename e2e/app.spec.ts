@@ -518,6 +518,12 @@ test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) =>
   expect(await page.locator(".copy-btn").count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator("#quickChecklist input[type=checkbox]")).toHaveCount(5);
   expect(await page.locator("figure.figure img").count()).toBe(3);
+  await expect(page.locator("#setup .dual")).toHaveCount(3);
+  await expect(page.locator("#setup .path-card")).toHaveCount(7);
+  await expect(page.locator("#setup .path-card.primary")).toHaveCount(4);
+  await expect(page.locator("#setup")).toContainText("Dua jalur, satu hasil");
+  await expect(page.locator("#setup")).toContainText("Jalur utama · Menu");
+  await expect(page.locator("#setup")).toContainText("Jalur cepat · Chat");
   await expect(page.locator(".diagram .diagram-node")).toHaveCount(4);
   await expect
     .poll(() =>
