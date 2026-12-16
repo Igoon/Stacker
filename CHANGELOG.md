@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.40]
+- **Heatmap tahunan di chat (`grafik heatmap [tahun]`)**: SVG ala GitHub, 5 level coral, ringkasan total/hari aktif/tertinggi + Top 3 hari.
+- **Data tahunan (analytics.ts, chart.ts)**: `heatmapYear()` berbagi agregasi harian dengan kalender Ringkasan; transfer & Masa Depan dikecualikan.
+- **Tes**: smoke 366 sel kabisat + tahun kosong + format invalid; e2e perintah heatmap tahunan; help & Guide Book diperbarui. Dokumen v2.52.40.
+
 ## [2.52.39]
 - **Rolling number saldo header (src/main.ts)**: angka saldo bergulir 320 ms saat transaksi/undo/redo mengubah total atau saat sensor saldo dibuka; animasi diganti mulus bila ada perubahan cepat.
 - **Privasi & aksesibilitas**: tersamar langsung tanpa angka di DOM; aria-hidden selama animasi; prefers-reduced-motion langsung final.

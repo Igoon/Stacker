@@ -90,6 +90,7 @@ import {
   buildDailyRange,
   buildDonutSvg,
   buildGrafik,
+  buildHeatmapSvg,
   buildTrendSvg,
   shortRp,
   shortRpSigned,
@@ -110,6 +111,7 @@ import {
   computeHealth,
   dashboardData,
   emergencyFund,
+  heatmapYear,
   spentIn,
   zakatCalc,
   zakatRecap,
@@ -125,6 +127,7 @@ export {
   computeHealth,
   dashboardData,
   emergencyFund,
+  heatmapYear,
   zakatCalc,
   zakatRecap,
   type Alloc,
@@ -1804,6 +1807,45 @@ ${latest.join("\n")}`,
 
   if (/^(grafik|chart|dashboard)\b/.test(low)) {
     const arg = text.replace(/^\s*(grafik|chart|dashboard)\s*/i, "").trim();
+
+    if (/^heatmap\b/i.test(arg)) {
+      const rest = arg.replace(/^heatmap\s*/i, "").trim();
+      let year = new Date().getFullYear();
+      if (rest) {
+        if (!/^\d{4}$/.test(rest)) {
+          return { text: "Format: `grafik heatmap [tahun]`. Contoh: `grafik heatmap 2026`." };
+        }
+        year = Number(rest);
+        if (year < 2000 || year > 2100) {
+          return { text: "Tahun harus 4 digit (2000-2100). Contoh: `grafik heatmap 2026`." };
+        }
+      }
+      const h = heatmapYear(year);
+      const daysInYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+      const topLines = h.topDays
+        .map(
+          (d, i) =>
+            `  ${i + 1}. ${d.date}: ${rupiah(d.total)} (${d.count} trx, ${
+              d.topKategori || "-"
+            })`
+        )
+        .join("\n");
+      return {
+        text:
+          `Heatmap pengeluaran hidup ${year}\n` +
+          `Total ${rupiah(h.total)} · Hari aktif ${h.activeDays}/${daysInYear} · Rata-rata/hari aktif ${rupiah(
+            Math.round(h.avgActive)
+          )}\n` +
+          (h.highest
+            ? `Tertinggi: ${h.highest.date} · ${rupiah(h.highest.total)} (${h.highest.count} trx, ${
+                h.highest.topKategori || "-"
+              })\n`
+            : "Belum ada pengeluaran hidup tahun ini.\n") +
+          (topLines ? `\nTop 3 hari:\n${topLines}\n` : "") +
+          "\nWarna makin pekat = pengeluaran hidup makin tinggi (tanpa transfer & Masa Depan).",
+        svg: buildHeatmapSvg(year, h.daily),
+      };
+    }
 
     if (/^komposisi\b/i.test(arg)) {
       const rest = arg.replace(/^komposisi\s*/i, "").trim();

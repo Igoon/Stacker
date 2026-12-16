@@ -1434,6 +1434,16 @@ footer button.ghost {
   margin: 0 auto;
 }
 
+.heatmap-svg .hm-cell {
+  stroke: none;
+}
+
+.heatmap-svg .hm-0 { fill: color-mix(in srgb, var(--muted) 26%, var(--surface-3)); }
+.heatmap-svg .hm-1 { fill: color-mix(in srgb, var(--danger) 38%, var(--surface-3)); }
+.heatmap-svg .hm-2 { fill: color-mix(in srgb, var(--danger) 58%, var(--surface-3)); }
+.heatmap-svg .hm-3 { fill: color-mix(in srgb, var(--danger) 78%, var(--surface-3)); }
+.heatmap-svg .hm-4 { fill: var(--danger); }
+
 /* ---------- Skor Kesehatan Finansial ---------- */
 .health {
   display: flex;

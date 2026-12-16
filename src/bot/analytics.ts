@@ -754,6 +754,72 @@ export interface DailySpendingDay {
   topTotal: number;
 }
 
+// Pengeluaran hidup harian: keluar, tanpa transfer, tanpa kelompok Masa Depan
+// (tabungan/investasi/zakat/sedekah/donasi). Dipakai dashboard & heatmap tahunan.
+function collectDailyLiving(from: string, to: string): DailySpendingDay[] {
+  const groupMap = buildGroupMap();
+  const dailyMap = new Map<
+    string,
+    { total: number; count: number; cats: Map<string, number> }
+  >();
+  for (const t of listRange(from, to)) {
+    if (t.transfer_id || t.tipe !== "keluar") continue;
+    if (catGroup(t.kategori, groupMap) === "savings") continue;
+    const day = t.tanggal.slice(0, 10);
+    if (!day) continue;
+    const entry = dailyMap.get(day) ?? { total: 0, count: 0, cats: new Map<string, number>() };
+    entry.total += t.jumlah;
+    entry.count += 1;
+    entry.cats.set(t.kategori, (entry.cats.get(t.kategori) ?? 0) + t.jumlah);
+    dailyMap.set(day, entry);
+  }
+  return [...dailyMap.entries()]
+    .map(([date, e]) => {
+      const topCat = [...e.cats.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      return {
+        date,
+        total: e.total,
+        count: e.count,
+        topKategori: topCat?.[0] ?? "",
+        topTotal: topCat?.[1] ?? 0,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export interface HeatmapYear {
+  year: number;
+  total: number;
+  activeDays: number;
+  avgActive: number;
+  highest: DailySpendingDay | null;
+  topDays: DailySpendingDay[];
+  daily: DailySpendingDay[];
+}
+
+export function heatmapYear(yearArg?: number): HeatmapYear {
+  const now = new Date();
+  const year =
+    typeof yearArg === "number" && Number.isInteger(yearArg) && yearArg >= 2000 && yearArg <= 2100
+      ? yearArg
+      : now.getFullYear();
+  const daily = collectDailyLiving(`${year}-01-01`, `${year}-12-31`);
+  const total = daily.reduce((a, d) => a + d.total, 0);
+  const activeDays = daily.length;
+  const topDays = [...daily]
+    .sort((a, b) => b.total - a.total || a.date.localeCompare(b.date))
+    .slice(0, 3);
+  return {
+    year,
+    total,
+    activeDays,
+    avgActive: activeDays > 0 ? total / activeDays : 0,
+    highest: topDays[0] ?? null,
+    topDays,
+    daily,
+  };
+}
+
 export function dashboardData(periodArg = ""): {
   ym: string;
   label: string;
@@ -797,38 +863,8 @@ export function dashboardData(periodArg = ""): {
   const masukRutin = masuk - windfall;
   const top = [...keluarCats].sort((a, b) => b.total - a.total).slice(0, 5);
   const svg = keluarCats.length ? buildDonutSvg(keluarCats, { maxCats: 5, centerLabel: "keluar" }) : "";
-  // Pengeluaran hidup harian untuk kalender heatmap: keluar, tanpa transfer,
-  // tanpa kelompok Masa Depan (tabungan/investasi/zakat/sedekah/donasi).
-  const dailyGroupMap = buildGroupMap();
-  const dailyMap = new Map<
-    string,
-    { total: number; count: number; cats: Map<string, number> }
-  >();
-  if (per) {
-    for (const t of listRange(per.from, per.to)) {
-      if (t.transfer_id || t.tipe !== "keluar") continue;
-      if (catGroup(t.kategori, dailyGroupMap) === "savings") continue;
-      const day = t.tanggal.slice(0, 10);
-      if (!day) continue;
-      const entry = dailyMap.get(day) ?? { total: 0, count: 0, cats: new Map<string, number>() };
-      entry.total += t.jumlah;
-      entry.count += 1;
-      entry.cats.set(t.kategori, (entry.cats.get(t.kategori) ?? 0) + t.jumlah);
-      dailyMap.set(day, entry);
-    }
-  }
-  const dailySpending: DailySpendingDay[] = [...dailyMap.entries()]
-    .map(([date, e]) => {
-      const topCat = [...e.cats.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-      return {
-        date,
-        total: e.total,
-        count: e.count,
-        topKategori: topCat?.[0] ?? "",
-        topTotal: topCat?.[1] ?? 0,
-      };
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // Pengeluaran hidup harian untuk kalender heatmap (lihat collectDailyLiving).
+  const dailySpending = per ? collectDailyLiving(per.from, per.to) : [];
   const accounts = accountBalances()
     .filter((a) => (a.saldo ?? 0) !== 0)
     .map((a) => ({ nama: a.nama, saldo: a.saldo ?? 0 }));

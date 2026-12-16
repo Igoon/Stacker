@@ -25,7 +25,7 @@ const { PARSER_CASES } = await import("./parser-cases");
 const { hashPin, safeEqual, encryptJson, decryptJson, isEncrypted, PIN_ITER } = await import(
   "./crypto"
 );
-const { healthReadiness } = await import("./bot/analytics");
+const { healthReadiness, heatmapYear } = await import("./bot/analytics");
 
 let pass = 0;
 let fail = 0;
@@ -1806,6 +1806,31 @@ await check("dashboard: dailySpending pengeluaran hidup", async () => {
   assert.equal(day.count, 2, "2 transaksi hidup");
   assert.equal(day.topKategori, "Makanan", "kategori teratas harian");
   assert.equal(day.topTotal, 50_000, "total kategori teratas");
+});
+
+await check("grafik heatmap tahunan (SVG + data)", async () => {
+  await handleMessage("2016-02-29 makan 100rb");
+  await handleMessage("2016-06-15 makan 800rb");
+  await handleMessage("2016-06-15 zakat 1jt");
+  const h = heatmapYear(2016);
+  assert.equal(h.total, 900_000, "total pengeluaran hidup 2016");
+  assert.equal(h.activeDays, 2, "2 hari aktif");
+  assert.equal(h.highest?.date, "2016-06-15", "hari tertinggi");
+  assert.equal(h.highest?.total, 800_000, "nominal tertinggi");
+  assert.equal(h.highest?.topKategori, "Makanan", "kategori teratas");
+  const r = await handleMessage("grafik heatmap 2016");
+  assert(r.svg?.startsWith("<svg") && r.svg.endsWith("</svg>"), "svg heatmap valid");
+  assert((r.svg!.match(/class="hm-cell hm-[0-4]"/g) ?? []).length === 366, "366 sel kabisat");
+  assert(r.svg!.includes("hm-4"), "level tertinggi ada");
+  assert(!r.svg!.includes("NaN"), "tanpa NaN");
+  assert(r.svg!.length < 80_000, "svg muat riwayat chat");
+  assert(r.text.includes("Total Rp900.000"), "total teks");
+  assert(r.text.includes("Top 3 hari"), "top 3 hari");
+  assert(r.text.includes("2016-06-15"), "tanggal teratas");
+  const empty = await handleMessage("grafik heatmap 2017");
+  assert((empty.svg!.match(/class="hm-cell hm-0"/g) ?? []).length === 365, "tahun kosong sel level 0");
+  const bad = await handleMessage("grafik heatmap abc");
+  assert(bad.text.includes("Format:"), "format invalid ditolak");
 });
 
 console.log(`\n${pass} ok, ${fail} fail`);

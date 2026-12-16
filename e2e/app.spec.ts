@@ -1544,6 +1544,34 @@ test("Ringkasan: kalender heatmap pengeluaran bulanan", async ({ page }) => {
   await expect(page.locator("#heatEmpty")).toContainText("Belum ada pengeluaran hidup");
 });
 
+test("perintah grafik heatmap tahunan", async ({ page }) => {
+  await boot(page);
+  const y = await page.evaluate(() => new Date().getFullYear() - 1);
+  await chat(page, `${y}-01-10 makan 100rb`);
+  await chat(page, `${y}-03-15 makan 800rb`);
+  await chat(page, `${y}-03-15 nonton 200rb`);
+  await chat(page, `${y}-04-01 zakat 1jt`);
+  await chat(page, `grafik heatmap ${y}`);
+  const bubble = page
+    .locator("#chat .bubble")
+    .filter({ hasText: `Heatmap pengeluaran hidup ${y}` })
+    .last();
+  await expect(bubble).toBeVisible();
+  await expect(bubble).toContainText("Total Rp1.100.000");
+  await expect(bubble).toContainText("Hari aktif 2/");
+  await expect(bubble).toContainText("Top 3 hari");
+  await expect(bubble).toContainText(`${y}-03-15`);
+  await expect(bubble.locator(".chart svg")).toBeVisible();
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  await expect(bubble.locator(".chart svg rect.hm-cell")).toHaveCount(leap ? 366 : 365);
+  const overflow = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("#chat .bubble")).some(
+      (b) => (b as HTMLElement).scrollWidth > (b as HTMLElement).clientWidth + 1
+    )
+  );
+  expect(overflow).toBe(false);
+});
+
 test("Kesehatan finansial: menunggu data saat kosong", async ({ page }) => {
   await boot(page);
   await page.locator("#info").click();

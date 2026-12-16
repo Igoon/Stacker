@@ -52,6 +52,7 @@ export const HELP =
   "  laporan akun bsi [bulan]\n" +
   "  grafik | grafik september | grafik gopay\n" +
   "  grafik komposisi [bulan] | grafik tren 6\n" +
+  "  grafik heatmap [tahun]       (heatmap pengeluaran hidup setahun)\n" +
   "  csv | csv september | csv gopay\n\n" +
   "Anggaran:\n" +
   "  anggaran | anggaran Makanan 2jt | anggaran Makanan 500rb mingguan\n" +

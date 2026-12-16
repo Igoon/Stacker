@@ -213,6 +213,91 @@ export function buildDonutSvg(cats: CatAgg[], opts: DonutOpts = {}): string {
   return parts.join("");
 }
 
+export interface HeatmapSvgDay {
+  date: string;
+  total: number;
+}
+
+// Heatmap tahunan ala kontribusi GitHub; skala level dari rata-rata hari aktif.
+export function buildHeatmapSvg(year: number, days: HeatmapSvgDay[]): string {
+  const map = new Map<string, number>();
+  for (const d of days) {
+    if (typeof d.date === "string" && Number.isFinite(d.total) && d.total > 0) {
+      map.set(d.date, d.total);
+    }
+  }
+  const activeTotals = [...map.values()];
+  const totalSpend = activeTotals.reduce((a, b) => a + b, 0);
+  const activeDays = activeTotals.length;
+  const avg = activeDays > 0 ? totalSpend / activeDays : 0;
+  const levelOf = (v: number): number =>
+    v <= 0 ? 0 : v <= avg * 0.5 ? 1 : v <= avg ? 2 : v <= avg * 1.5 ? 3 : 4;
+
+  const jan1 = Date.UTC(year, 0, 1);
+  const dow = (new Date(jan1).getUTCDay() + 6) % 7; // Senin = 0
+  const gridStart = jan1 - dow * 86_400_000;
+  const end = Date.UTC(year, 11, 31);
+  const spanDays = Math.floor((end - gridStart) / 86_400_000) + 1;
+  const cols = Math.ceil(spanDays / 7);
+  const W = 340;
+  const left = 18;
+  const top = 16;
+  const right = 2;
+  const step = (W - left - right) / cols;
+  const cell = Math.max(4, step - 1.05);
+  const H = Math.ceil(top + 7 * step + 2);
+  const aria =
+    activeDays > 0
+      ? `Heatmap pengeluaran hidup ${year}: total ${shortRp(totalSpend)}, ${activeDays} hari aktif`
+      : `Heatmap pengeluaran hidup ${year}: belum ada pengeluaran hidup`;
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="heatmap-svg" role="img" aria-label="${escXml(aria)}">`,
+  ];
+
+  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  for (let m = 0; m < 12; m++) {
+    const first = Date.UTC(year, m, 1);
+    const idx = Math.floor((first - gridStart) / 86_400_000);
+    const col = Math.floor(idx / 7);
+    const x = left + col * step;
+    parts.push(
+      `<text x="${x.toFixed(1)}" y="10" font-size="8.2" fill="currentColor" opacity=".9">${months[m]}</text>`
+    );
+  }
+  const wdLabels: [number, string][] = [
+    [0, "Sen"],
+    [2, "Rab"],
+    [4, "Jum"],
+  ];
+  for (const [row, label] of wdLabels) {
+    const y = top + row * step + cell * 0.82;
+    parts.push(
+      `<text x="0" y="${y.toFixed(1)}" font-size="7.3" fill="currentColor" opacity=".9">${label}</text>`
+    );
+  }
+  for (let i = 0; i < spanDays; i++) {
+    const d = new Date(gridStart + i * 86_400_000);
+    if (d.getUTCFullYear() !== year) continue;
+    const date = `${year}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      d.getUTCDate()
+    ).padStart(2, "0")}`;
+    const v = map.get(date) ?? 0;
+    const level = levelOf(v);
+    const col = Math.floor(i / 7);
+    const row = i % 7;
+    const x = left + col * step;
+    const y = top + row * step;
+    const title = `${date}: ${v > 0 ? shortRp(v) : "Rp0"}`;
+    parts.push(
+      `<rect class="hm-cell hm-${level}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(
+        2
+      )}" height="${cell.toFixed(2)}" rx="1.2"><title>${escXml(title)}</title></rect>`
+    );
+  }
+  parts.push("</svg>");
+  return parts.join("");
+}
+
 export interface TrendMonth {
   label: string;
   masuk: number;
