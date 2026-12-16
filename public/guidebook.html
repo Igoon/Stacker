@@ -486,7 +486,7 @@
     </div>
   </div>
   <div class="top-actions">
-    <span class="badge on">v2.52.40</span>
+    <span class="badge on">v2.52.41</span>
     <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
     <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
     <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
@@ -543,7 +543,7 @@
       <div class="hero-copy">
         <div class="hero-brand">
           <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
-          <p class="eyebrow">Buku Panduan Pengguna · v2.52.40</p>
+          <p class="eyebrow">Buku Panduan Pengguna · v2.52.41</p>
         </div>
         <h1>Belajar Stacker dari nol sampai explorer</h1>
         <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
@@ -927,6 +927,10 @@ grafik tren 6
 grafik heatmap 2026
 csv</code></pre></div>
       <p class="small">Grafik batang kategori mengikuti persentase total (10 sel, resolusi setengah blok). <code>grafik heatmap [tahun]</code> menampilkan heatmap tahunan ala kontribusi GitHub untuk pengeluaran hidup (tanpa transfer &amp; Masa Depan), lengkap dengan total, hari aktif, hari tertinggi, dan 3 hari teratas. Laporan tahunan punya tombol cetak/PDF. Perintah <code>grafik</code> tidak mengirim data ke luar perangkat.</p>
+      <figure class="figure">
+        <img src="guide/heatmap-tahunan.webp" width="682" height="702" loading="lazy" alt="Balasan perintah grafik heatmap 2025 di chat: ringkasan total, hari aktif, hari tertinggi, Top 3 hari, dan grid heatmap tahunan warna coral." />
+        <figcaption>Gambar 10.2 — <code>grafik heatmap [tahun]</code>: pola pengeluaran hidup setahun penuh di chat; warna makin pekat = makin tinggi.</figcaption>
+      </figure>
     </section>
 
     <section class="chapter" id="backup">
@@ -1000,7 +1004,7 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
             <tr><td><code>patungan makan 100rb @bsi dengan budi, andi</code></td><td>Bagi rata / split bill</td></tr>
             <tr><td><code>berulang listrik 350rb tiap 5</code></td><td>Transaksi berulang bulanan</td></tr>
             <tr><td><code>laporan</code>, <code>laporan tahunan 2026</code>, <code>laporan banding</code></td><td>Ringkasan bulanan/tahunan/banding</td></tr>
-            <tr><td><code>grafik komposisi</code>, <code>grafik tren 6</code></td><td>Donut komposisi &amp; tren 6 bulan</td></tr>
+            <tr><td><code>grafik komposisi</code>, <code>grafik tren 6</code>, <code>grafik heatmap 2026</code></td><td>Donut, tren 6 bulan, heatmap tahunan</td></tr>
             <tr><td><code>zakat rekap 2026</code>, <code>zakat hitung 10jt</code></td><td>Rekap 12 bulan / kalkulator 2,5%</td></tr>
             <tr><td><code>backup</code>, <code>backup kunci &lt;sandi&gt;</code></td><td>Backup JSON / terenkripsi</td></tr>
             <tr><td><code>pin</code>, <code>versi</code>, <code>cls</code>, <code>help</code></td><td>Status kunci, versi, bersihkan layar, bantuan</td></tr>
@@ -1016,13 +1020,14 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
       <details class="faq"><summary>Kenapa skor kesehatan belum muncul atau masih “Data Awal”?</summary><p>Skor butuh minimal 3 transaksi dan akun/kategori. Status <strong>Data Awal</strong> tetap tampil hingga ada minimal 1 bulan pengeluaran selesai dan total ≥15 transaksi atau ≥2 bulan aktif. Komponen tanpa data dijelaskan di checklist.</p></details>
       <details class="faq"><summary>Kenapa THR/bonus tidak menaikkan skor arus kas?</summary><p>Skor arus kas memakai pemasukan rutin agar bonus sekali waktu tidak mengaburkan penilaian. THR/bonus tetap tercatat di total Masuk, kartu THR/Bonus, laporan tahunan, dan arus kas aktual.</p></details>
       <details class="faq"><summary>Kenapa bulan kosong di rekap zakat tetap muncul Rp0?</summary><p>Agar rekap selalu konsisten 12 bulan Jan–Des, baik di panel maupun perintah <code>zakat rekap</code> — termasuk saat tahun tersebut belum ada transaksi.</p></details>
+      <details class="faq"><summary>Apa bedanya kalender pengeluaran di Ringkasan dan grafik heatmap?</summary><p>Kalender di Ringkasan bersifat <strong>bulanan dan interaktif</strong> (ketuk tanggal untuk detail). <code>grafik heatmap [tahun]</code> di chat menampilkan pola <strong>setahun penuh</strong> ala kontribusi GitHub beserta Top 3 hari. Keduanya memakai definisi pengeluaran hidup yang sama: tanpa transfer dan tanpa kelompok Masa Depan.</p></details>
       <details class="faq"><summary>Apakah zakat dihitung sebagai pengeluaran hidup?</summary><p>Tidak. Zakat dan sedekah masuk kelompok Masa Depan pada alokasi 50/30/20 dan tidak dihitung dalam pengeluaran hidup/skor arus kas. Keduanya tidak membuat anggaran otomatis.</p></details>
       <details class="faq"><summary>Kenapa data hilang setelah lama tidak dibuka atau ganti perangkat?</summary><p>Data terikat pada browser, profil, dan perangkat yang sama. Gunakan <strong>Backup JSON</strong> lalu <strong>Restore</strong> untuk pindah perangkat. Di iOS, pasang ke Home Screen dan backup rutin karena storage dapat dibersihkan sistem.</p></details>
       <details class="faq"><summary>Auto-backup folder tidak berjalan?</summary><p>Fitur ini butuh Chrome/Edge/Android. Buka <strong>☰ → Backup &amp; penyimpanan</strong>, pilih folder sekali, dan beri izin ulang bila browser mencabutnya. Tombol <strong>Backup ke folder sekarang</strong> memaksa penulisan.</p></details>
       <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
       <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
       <footer class="page-foot">
-        Buku Panduan Stacker v2.52.40 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Buku Panduan Stacker v2.52.41 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
         Dokumen lokal-first; tidak mengirim data ke mana pun.
       </footer>
     </section>

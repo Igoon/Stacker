@@ -517,7 +517,7 @@ test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) =>
   }
   expect(await page.locator(".copy-btn").count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator("#quickChecklist input[type=checkbox]")).toHaveCount(5);
-  expect(await page.locator("figure.figure img").count()).toBe(3);
+  expect(await page.locator("figure.figure img").count()).toBe(4);
   await expect(page.locator("#setup .dual")).toHaveCount(3);
   await expect(page.locator("#setup .path-card")).toHaveCount(7);
   await expect(page.locator("#setup .path-card.primary")).toHaveCount(4);
@@ -553,7 +553,7 @@ test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) =>
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
   ).toBe(true);
   const figures = page.locator("figure.figure img");
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await figures.nth(i).scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
