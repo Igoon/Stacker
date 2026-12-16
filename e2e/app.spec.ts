@@ -517,6 +517,34 @@ test("buku panduan: 14 bab, TOC, checklist, salin & mobile", async ({ page }) =>
   }
   expect(await page.locator(".copy-btn").count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator("#quickChecklist input[type=checkbox]")).toHaveCount(5);
+  expect(await page.locator("figure.figure img").count()).toBe(3);
+  await expect(page.locator(".diagram .diagram-node")).toHaveCount(4);
+  await expect
+    .poll(() =>
+      page
+        .locator(".hero-brand img")
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth)
+    )
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('.brand img[src="guide/logo.svg"]')
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth)
+    )
+    .toBeGreaterThan(0);
+  const figures = page.locator("figure.figure img");
+  for (let i = 0; i < 3; i++) {
+    await figures.nth(i).scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        figures
+          .nth(i)
+          .evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)
+      )
+      .toBe(true);
+  }
+  await page.locator("#quickChecklist").scrollIntoViewIfNeeded();
   await page.locator("#qs3").check();
   await expect(page.locator("#checkText")).toContainText("1 / 5");
   const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));

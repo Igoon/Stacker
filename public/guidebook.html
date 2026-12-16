@@ -101,11 +101,8 @@
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand .logo {
     width: 34px; height: 34px; flex: 0 0 auto;
-    display: grid; place-items: center;
+    display: block;
     border-radius: 10px;
-    background: var(--accent);
-    color: #04120f;
-    font-weight: 800;
   }
   .brand b { font-size: 15px; display: block; line-height: 1.2; }
   .brand small { color: var(--muted); font-size: 11.5px; }
@@ -321,6 +318,58 @@
   .pillars { width: 100%; border-collapse: collapse; font-size: 13px; }
   .pillars td, .pillars th { padding: 7px 9px; }
   .pillars td:first-child { white-space: nowrap; font-weight: 700; }
+  .hero-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .hero-brand img { width: 54px; height: 54px; border-radius: 14px; flex: 0 0 auto; box-shadow: var(--shadow); }
+  .hero-brand .eyebrow { margin: 0; }
+  .figure { margin: 16px 0; }
+  .figure img {
+    display: block;
+    width: 100%;
+    max-width: 310px;
+    height: auto;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    background: #0b141a;
+  }
+  .figure img.tall { max-width: 320px; }
+  .figcaption {
+    max-width: 380px;
+    margin: 8px auto 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .diagram { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 14px 0 6px; }
+  .diagram-node {
+    flex: 1 1 150px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+  .diagram-node b { display: block; margin-bottom: 3px; font-size: 13px; }
+  .diagram-node span { color: var(--muted); font-size: 12px; line-height: 1.45; display: block; }
+  .diagram-arrow { align-self: center; color: var(--accent); font-weight: 800; font-size: 18px; }
+  .diagram-ai {
+    flex: 1 1 100%;
+    margin-top: 2px;
+    padding: 9px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .diagram-ai strong { color: var(--text); }
+  @media (max-width: 640px) {
+    .diagram { flex-direction: column; }
+    .diagram-arrow { transform: rotate(90deg); align-self: center; }
+  }
   footer.page-foot { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; text-align: center; }
   @media (max-width: 900px) {
     .layout { display: block; padding: 14px 12px 45px; }
@@ -358,14 +407,14 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">S</div>
+    <img class="logo" src="guide/logo.svg" width="34" height="34" alt="" aria-hidden="true" />
     <div>
       <b>Buku Panduan Stacker</b>
       <small>Dari setup awal sampai explorer fitur</small>
     </div>
   </div>
   <div class="top-actions">
-    <span class="badge on">v2.52.34</span>
+    <span class="badge on">v2.52.35</span>
     <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
     <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
     <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
@@ -419,7 +468,10 @@
     </details>
 
     <section class="hero">
-      <p class="eyebrow">Buku Panduan Pengguna · v2.52.34</p>
+      <div class="hero-brand">
+        <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
+        <p class="eyebrow">Buku Panduan Pengguna · v2.52.35</p>
+      </div>
       <h1>Belajar Stacker dari nol sampai explorer</h1>
       <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
       <div class="chips">
@@ -471,6 +523,17 @@
         <div class="card"><h4>Chat untuk mencatat</h4><p class="small">Ketik perintah natural; parser lokal mengenali nominal, arah, kategori, akun, dan tanggal.</p></div>
         <div class="card"><h4>Menu untuk mengelola</h4><p class="small">Tombol ☰ membuka Info: Akun, Kategori, Anggaran, Target, Utang, Zakat &amp; rekap, Tema, Backup, dan lainnya.</p></div>
       </div>
+      <div class="diagram" role="img" aria-label="Alur data Stacker: chat dan menu diproses parser lokal, disimpan di SQLite dan OPFS di perangkat, lalu ditampilkan sebagai ringkasan dan laporan.">
+        <div class="diagram-node"><b>1 · Chat &amp; menu</b><span>Perintah, transaksi, pengaturan</span></div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+        <div class="diagram-node"><b>2 · Parser lokal</b><span>Nominal, arah, kategori, akun, pratinjau</span></div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+        <div class="diagram-node"><b>3 · SQLite + OPFS</b><span>Data tersimpan di perangkat Anda</span></div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+        <div class="diagram-node"><b>4 · Ringkasan &amp; laporan</b><span>Skor, grafik, zakat, ekspor</span></div>
+        <div class="diagram-ai"><strong>AI opsional (default mati):</strong> hanya dipakai untuk input ambigu bila Anda mengisi konfigurasi sendiri.</div>
+      </div>
+      <p class="figcaption">Gambar 2.1 — Alur data lokal-first Stacker. Tidak ada server yang menyimpan data keuangan Anda.</p>
       <div class="warn"><strong>Penting:</strong> buka hanya <strong>satu tab Stacker</strong> dalam satu waktu. Penyimpanan OPFS hanya mengizinkan satu tab membuka database; tab kedua akan gagal membuka database. Tutup tab lama sebelum membuka tab baru.</div>
       <p class="small muted">Karena data tersimpan per browser, profil, dan perangkat, gunakan <strong>Backup</strong> untuk pindah perangkat atau menyimpan cadangan. AI bersifat opsional dan default-nya mati; tanpa konfigurasi AI, tidak ada data yang dikirim ke pihak ketiga.</p>
     </section>
@@ -568,6 +631,10 @@ kategori ubah Sedekah | sedekah, donasi, infak</code></pre></div>
 gaji 5jt
 gopay makan 50rb
 makan 50rb @bca</code></pre></div>
+      <figure class="figure">
+        <img src="guide/main-parse.webp" width="780" height="1688" loading="lazy" alt="Layar utama Stacker menampilkan kartu transaksi, tombol akses cepat, dan bar pratinjau parse di atas input berisi nominal, kategori, akun, dan arah." />
+        <figcaption>Gambar 5.1 — Layar utama: bar pratinjau parse muncul di atas input sebelum transaksi dikirim.</figcaption>
+      </figure>
       <div class="grid grid-2">
         <div class="card">
           <h4>Format yang dikenali</h4>
@@ -684,6 +751,10 @@ patungan makan 100rb @bsi budi 35rb, andi 25rb</code></pre></div>
       </div>
       <h3>Panel Zakat &amp; rekap</h3>
       <p>Buka <strong>☰ → Zakat &amp; rekap</strong>. Panel menampilkan navigasi tahun, kartu total Zakat, Sedekah, Total, dan jumlah transaksi, rincian 12 bulan (bulan kosong = <code>Rp0</code>), serta kalkulator 2,5%.</p>
+      <figure class="figure">
+        <img class="tall" src="guide/zakat-rekap.webp" width="780" height="1960" loading="lazy" alt="Panel Zakat dan rekap Stacker: kartu Zakat, Sedekah, Total, Transaksi, rincian 12 bulan Januari sampai Desember, dan kalkulator zakat 2,5 persen." />
+        <figcaption>Gambar 9.1 — Panel Zakat &amp; rekap: 12 bulan selalu tampil; bulan kosong ditunjukkan sebagai Rp0 dan kalkulator tidak mencatat transaksi.</figcaption>
+      </figure>
       <div class="warn"><strong>Catatan zakat:</strong> kalkulator 2,5% adalah estimasi nominal, bukan penetapan nisab/haul. Stacker tidak melacak emas atau aset lain. Rekap hanya menghitung transaksi yang berkategori Zakat/Sedekah; transaksi lama di kategori <strong>Lainnya</strong> tidak otomatis dihitung — reklasifikasi manual bila perlu. Sedekah masuk (diterima) tidak dihitung sebagai zakat yang dibayarkan.</div>
       <h3>THR/bonus tidak mengaburkan angka rutin</h3>
       <ul class="steps">
@@ -721,6 +792,10 @@ patungan makan 100rb @bsi budi 35rb, andi 25rb</code></pre></div>
       </div>
       <p>Komponen kosong tidak dinilai dan bobotnya dialihkan proporsional ke komponen aktif. Bobot efektif tiap pilar ditampilkan dan totalnya 100%. Label skor: <strong>Sangat Sehat</strong> 80+, <strong>Sehat</strong> 60–79, <strong>Perlu Perhatian</strong> 40–59, <strong>Waspada</strong> &lt;40, <strong>Menunggu Data</strong> saat kosong.</p>
       <p>Ketuk tiap pilar untuk melihat detail perhitungan dan aksi cepat (Atur anggaran, Atur target, Catat transaksi/pembayaran). Tombol <strong>Langkah berikutnya</strong> memberi satu rekomendasi paling berdampak.</p>
+      <figure class="figure">
+        <img src="guide/ringkasan-kesehatan.webp" width="780" height="1688" loading="lazy" alt="Kartu Kesehatan finansial Stacker: skor 88 Sangat Sehat dengan badge Data Matang, ringkasan otomatis, pilar arus kas, anggaran, utang, cadangan, dan tombol langkah berikutnya." />
+        <figcaption>Gambar 10.1 — Kartu Kesehatan finansial yang bisa diketuk per pilar, dengan bobot efektif dan langkah berikutnya.</figcaption>
+      </figure>
       <h3>Laporan &amp; grafik</h3>
       <div class="code"><pre><code>laporan
 laporan tahunan 2026
@@ -827,7 +902,7 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
       <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
       <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
       <footer class="page-foot">
-        Buku Panduan Stacker v2.52.34 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Buku Panduan Stacker v2.52.35 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
         Dokumen lokal-first; tidak mengirim data ke mana pun.
       </footer>
     </section>

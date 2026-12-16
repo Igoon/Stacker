@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.35]
+- **Visual Guide Book**: logo resmi Stacker, diagram alur lokal-first, 3 screenshot UI terkini WebP (parse preview, Ringkasan/Kesehatan, Zakat).
+- **Aksesibilitas & ukuran**: alt text, figcaption, bingkai mengikuti tema, diagram responsif; gambar 41–47 KB, logo SVG 4,6 KB.
+- **Tes**: e2e logo & 3 gambar termuat + diagram 4 node; dokumen v2.52.35. Tanpa perubahan data.
+
 ## [2.52.34]
 - **Buku Panduan Stacker (public/guidebook.html)**: panduan web mandiri 14 bab — setup, transaksi pertama, explorer, referensi, FAQ; TOC mobile/desktop, checklist progres, salin, tema, cetak/PDF.
 - **Akses dari aplikasi & presentasi (index.html, style.css, presentasi.html)**: menu Info > Buku panduan (tab baru) + tautan di cover presentasi; dokumen v2.52.34.
