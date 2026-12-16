@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.39]
+- **Rolling number saldo header (src/main.ts)**: angka saldo bergulir 320 ms saat transaksi/undo/redo mengubah total atau saat sensor saldo dibuka; animasi diganti mulus bila ada perubahan cepat.
+- **Privasi & aksesibilitas**: tersamar langsung tanpa angka di DOM; aria-hidden selama animasi; prefers-reduced-motion langsung final.
+- **Tes**: e2e rolling selesai, sensor tidak membocorkan angka, reduced-motion final; Guide Book diperbarui. Dokumen v2.52.39.
+
 ## [2.52.38]
 - **Kalender heatmap di Ringkasan**: grid bulanan pengeluaran hidup, 5 level coral, ketuk tanggal untuk detail, hari ini outline, empty state.
 - **Data harian worker (analytics.ts)**: `dashboardData` menyertakan `dailySpending` (keluar tanpa transfer & Masa Depan, total, jumlah transaksi, kategori teratas) bulan terpilih.

@@ -894,6 +894,52 @@ let saldoRevealed = false;
 let lastSaldoNum = NaN;
 let lastMasuk = 0;
 let lastKeluar = 0;
+let saldoRaf = 0;
+let saldoWasHidden = true;
+let saldoInitialized = false;
+let shownSaldoNum: number | null = null;
+
+function stopSaldoAnim(): void {
+  if (saldoRaf) {
+    cancelAnimationFrame(saldoRaf);
+    saldoRaf = 0;
+  }
+  saldoTotEl.removeAttribute("aria-hidden");
+}
+
+function setSaldoNumText(n: number): void {
+  saldoTotEl.textContent = "Saldo " + fmtShortRp(n);
+  shownSaldoNum = n;
+}
+
+function animateSaldo(from: number, to: number): void {
+  const reduce =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !Number.isFinite(from) || !Number.isFinite(to) || from === to) {
+    stopSaldoAnim();
+    setSaldoNumText(to);
+    return;
+  }
+  stopSaldoAnim();
+  const start = performance.now();
+  const duration = 320;
+  saldoTotEl.setAttribute("aria-hidden", "true");
+  setSaldoNumText(from);
+  const tick = (now: number): void => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    setSaldoNumText(t < 1 ? Math.round(from + (to - from) * eased) : to);
+    if (t < 1) {
+      saldoRaf = requestAnimationFrame(tick);
+    } else {
+      saldoRaf = 0;
+      shownSaldoNum = to;
+      saldoTotEl.removeAttribute("aria-hidden");
+    }
+  };
+  saldoRaf = requestAnimationFrame(tick);
+}
 
 function toggleSaldo(): void {
   if (!hideSaldo) return;
@@ -903,7 +949,21 @@ function toggleSaldo(): void {
 function renderSaldo(): void {
   const hidden = hideSaldo && !saldoRevealed;
   const delta = lastMasuk - lastKeluar;
-  saldoTotEl.textContent = "Saldo " + (hidden ? "••••" : fmtShortRp(lastSaldoNum));
+  const target = Number.isFinite(lastSaldoNum) ? lastSaldoNum : 0;
+  if (hidden) {
+    stopSaldoAnim();
+    shownSaldoNum = null;
+    saldoTotEl.textContent = "Saldo ••••";
+  } else if (!saldoInitialized) {
+    stopSaldoAnim();
+    setSaldoNumText(target);
+  } else if (saldoWasHidden) {
+    animateSaldo(0, target);
+  } else {
+    animateSaldo(shownSaldoNum ?? target, target);
+  }
+  saldoInitialized = true;
+  saldoWasHidden = hidden;
   saldoIoEl.classList.remove("up", "down", "saldo-delta");
   if (hidden) {
     saldoIoEl.textContent = "•••• bulan ini";

@@ -767,6 +767,32 @@ test("prefers-reduced-motion: animasi & transisi dinonaktifkan", async ({ page }
   expect(ms).toBeLessThan(1);
 });
 
+test("saldo header: rolling selesai & tersamar tidak bocor", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
+  await chat(page, "gaji 10jt");
+  await expect(page.locator("#saldoTot")).toHaveText(/^Saldo /);
+  const masked = await page.locator("#saldoTot").innerText();
+  expect(masked).not.toMatch(/Rp|\d/);
+  await page.locator("#saldo").click();
+  await expect(page.locator("#saldoTot")).toHaveText("Saldo Rp10jt");
+  await expect(page.locator("#saldoTot")).not.toHaveAttribute("aria-hidden", "true");
+  await chat(page, "gaji 10jt");
+  await expect(page.locator("#saldoTot")).toHaveText("Saldo Rp20jt");
+  await expect(page.locator("#saldoTot")).not.toHaveAttribute("aria-hidden", "true");
+  await page.locator("#saldo").click();
+  const hiddenAgain = await page.locator("#saldoTot").innerText();
+  expect(hiddenAgain).not.toMatch(/Rp|\d/);
+});
+
+test("prefers-reduced-motion: saldo header langsung final", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await boot(page);
+  await chat(page, "kopi 15rb");
+  await expect(page.locator("#saldoTot")).toHaveText("Saldo -Rp15rb");
+  await expect(page.locator("#saldoTot")).not.toHaveAttribute("aria-hidden", "true");
+});
+
 test("saldo tersamar default & ketuk untuk lihat", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#sub")).toHaveText(/^v\d/, { timeout: 60_000 });
