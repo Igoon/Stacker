@@ -1544,6 +1544,17 @@ test("Ringkasan: kalender heatmap pengeluaran bulanan", async ({ page }) => {
   await expect(page.locator("#heatEmpty")).toContainText("Belum ada pengeluaran hidup");
 });
 
+test("tunjangan dikenali sebagai pemasukan Gaji", async ({ page }) => {
+  await boot(page);
+  await chat(page, "tunjangan 500rb");
+  await expect(page.locator("#chat .tx").last()).toContainText("Gaji");
+  await expect(page.locator("#chat .tx").last()).toContainText("+Rp500.000");
+  await chat(page, "tunjangan transport 300rb");
+  await expect(page.locator("#chat .tx").last()).toContainText("Gaji");
+  await chat(page, "tunjangan hari raya 2jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("THR & Bonus");
+});
+
 test("perintah grafik heatmap tahunan", async ({ page }) => {
   await boot(page);
   const y = await page.evaluate(() => new Date().getFullYear() - 1);

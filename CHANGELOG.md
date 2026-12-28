@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.42]
+- **Tunjangan dikenali sebagai Gaji (db.ts, parser.ts)**: keyword `tunjangan` masuk Gaji + arah pemasukan; frasa `tunjangan transport/makan/...` ikut Gaji; `tunjangan hari raya` ke THR & Bonus.
+- **Migrasi DB lama**: menambah keyword tunjangan ke kategori Gaji & THR & Bonus yang ada tanpa duplikasi; Guide Book & tes diperbarui.
+- **Tes**: smoke 112 (parsing tunjangan, frasa, THR, migrasi); e2e 94 (input tunjangan -> Gaji pemasukan); dokumen v2.52.42.
+
 ## [2.52.41]
 - **Guide Book: heatmap tahunan (public/guidebook.html, public/guide/heatmap-tahunan.webp)**: screenshot contoh `grafik heatmap` di bab 10, entri referensi perintah, dan FAQ kalender bulanan vs heatmap tahunan.
 - **Dokumen & tes**: Gambar 10.2 lazy-loaded dengan alt/caption; e2e jumlah gambar panduan 4 & termuat; versi dokumen 2.52.41.

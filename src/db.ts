@@ -24,8 +24,8 @@ const DEFAULT_CATEGORIES: { nama: string; keywords: string[]; tipe: string }[] =
   { nama: "Tagihan", keywords: ["listrik", "air", "internet", "pulsa", "kuota", "tagihan", "token", "wifi", "bpjs", "cicilan", "sewa", "kos"], tipe: "keluar" },
   { nama: "Kesehatan", keywords: ["obat", "dokter", "klinik", "rumah sakit", "vitamin", "apotek"], tipe: "keluar" },
   { nama: "Hiburan", keywords: ["nonton", "bioskop", "game", "topup", "spotify", "netflix", "liburan", "jalan"], tipe: "keluar" },
-  { nama: "Gaji", keywords: ["gaji", "upah", "honor"], tipe: "masuk" },
-  { nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif"], tipe: "masuk" },
+  { nama: "Gaji", keywords: ["gaji", "upah", "honor", "tunjangan"], tipe: "masuk" },
+  { nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif", "tunjangan hari raya"], tipe: "masuk" },
   { nama: "Zakat", keywords: ["zakat", "fitrah", "mal"], tipe: "keluar" },
   { nama: "Sedekah", keywords: ["sedekah", "donasi", "infak", "infaq", "shadaqah"], tipe: "keduanya" },
 ];
@@ -207,7 +207,11 @@ CREATE INDEX IF NOT EXISTS idx_rec_account ON recurring(account_id);
       if (!existsCat.get(c.nama)) insNew.run(c.nama, JSON.stringify(c.keywords), c.tipe);
     };
     if (catCount > 0) {
-      addIfMissing({ nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif"], tipe: "masuk" });
+      addIfMissing({
+        nama: "THR & Bonus",
+        keywords: ["thr", "bonus", "insentif", "tunjangan hari raya"],
+        tipe: "masuk",
+      });
       addIfMissing({ nama: "Zakat", keywords: ["zakat", "fitrah", "mal"], tipe: "keluar" });
       addIfMissing({
         nama: "Sedekah",
@@ -234,6 +238,43 @@ CREATE INDEX IF NOT EXISTS idx_rec_account ON recurring(account_id);
       }
     }
     setSetting("_migr_kategori_2026", "1");
+  }
+
+  // Migrasi satu kali: tunjangan masuk sebagai pemasukan Gaji; tunjangan hari
+  // raya masuk THR & Bonus. Hanya menambah keyword yang belum ada.
+  if (!getSetting("_migr_tunjangan_2026")) {
+    const addKw = (nama: string, kata: string[]): void => {
+      const row = db
+        .prepare(`SELECT id, keywords FROM categories WHERE lower(nama) = lower(?)`)
+        .get(nama) as { id: number; keywords: string } | undefined;
+      if (!row) return;
+      let kws: string[] = [];
+      try {
+        kws = JSON.parse(row.keywords) as string[];
+      } catch {
+        kws = [];
+      }
+      const have = new Set(kws.map((k) => k.toLowerCase().trim()));
+      let changed = false;
+      for (const k of kata) {
+        const key = k.toLowerCase().trim();
+        if (!have.has(key)) {
+          kws.push(k);
+          have.add(key);
+          changed = true;
+        }
+      }
+      if (changed) {
+        db.prepare(`UPDATE categories SET keywords = ? WHERE id = ?`).run(
+          JSON.stringify(kws),
+          row.id
+        );
+      }
+    };
+    addKw("Gaji", ["tunjangan"]);
+    addKw("THR & Bonus", ["tunjangan hari raya"]);
+    addKw("THR/Bonus", ["tunjangan hari raya"]);
+    setSetting("_migr_tunjangan_2026", "1");
   }
 }
 

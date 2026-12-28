@@ -1618,7 +1618,7 @@ await check("kategori 2026: default & migrasi keyword Gaji", async () => {
   assert(dbmod.getCategoryByName("Zakat"), "migrasi menambah Zakat");
   assert(dbmod.getCategoryByName("THR & Bonus"), "migrasi menambah THR & Bonus");
   const gaji2 = dbmod.getCategoryByName("Gaji")!;
-  assert.deepEqual(gaji2.keywords, ["gaji", "upah", "honor"], "keyword Gaji bersih");
+  assert.deepEqual(gaji2.keywords, ["gaji", "upah", "honor", "tunjangan"], "keyword Gaji bersih");
   initDb(mini);
   assert.equal(
     dbmod.listCategories().filter((c) => c.nama.toLowerCase() === "zakat").length,
@@ -1831,6 +1831,44 @@ await check("grafik heatmap tahunan (SVG + data)", async () => {
   assert((empty.svg!.match(/class="hm-cell hm-0"/g) ?? []).length === 365, "tahun kosong sel level 0");
   const bad = await handleMessage("grafik heatmap abc");
   assert(bad.text.includes("Format:"), "format invalid ditolak");
+});
+
+await check("tunjangan dikenali sebagai Gaji & migrasi keyword", async () => {
+  const p = parseLocal("tunjangan 500rb")!;
+  assert.equal(p.result.tipe, "masuk", "tunjangan = pemasukan");
+  assert.equal(p.result.kategori, "Gaji", "tunjangan -> Gaji");
+  assert.equal(p.confidence, "high", "tunjangan yakin tinggi");
+  const pt = parseLocal("tunjangan transport 300rb")!;
+  assert.equal(pt.result.tipe, "masuk", "tunjangan transport masuk");
+  assert.equal(pt.result.kategori, "Gaji", "tunjangan transport -> Gaji");
+  assert.equal(pt.confidence, "high", "tunjangan transport yakin tinggi");
+  const pr = parseLocal("tunjangan hari raya 2jt")!;
+  assert.equal(pr.result.tipe, "masuk", "tunjangan hari raya masuk");
+  assert.equal(pr.result.kategori, "THR & Bonus", "tunjangan hari raya -> THR & Bonus");
+  const tx = last(await handleMessage("tunjangan 500rb"));
+  assert.equal(tx?.tipe, "masuk", "handler tunjangan masuk");
+  assert.equal(tx?.kategori, "Gaji", "handler tunjangan -> Gaji");
+
+  const gaji = dbmod.getCategoryByName("Gaji")!;
+  dbmod.updateCategoryKeywords(
+    gaji.id,
+    gaji.keywords.filter((k) => k.toLowerCase() !== "tunjangan")
+  );
+  const thr = dbmod.getCategoryByName("THR & Bonus")!;
+  dbmod.updateCategoryKeywords(
+    thr.id,
+    thr.keywords.filter((k) => k.toLowerCase() !== "tunjangan hari raya")
+  );
+  dbmod.setSetting("_migr_tunjangan_2026", null);
+  initDb(mini);
+  assert(
+    dbmod.getCategoryByName("Gaji")!.keywords.includes("tunjangan"),
+    "migrasi menambah tunjangan ke Gaji"
+  );
+  assert(
+    dbmod.getCategoryByName("THR & Bonus")!.keywords.includes("tunjangan hari raya"),
+    "migrasi menambah tunjangan hari raya ke THR & Bonus"
+  );
 });
 
 console.log(`\n${pass} ok, ${fail} fail`);
