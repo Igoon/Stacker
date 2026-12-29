@@ -28,7 +28,29 @@ const DEFAULT_CATEGORIES: { nama: string; keywords: string[]; tipe: string }[] =
   { nama: "THR & Bonus", keywords: ["thr", "bonus", "insentif", "tunjangan hari raya"], tipe: "masuk" },
   { nama: "Zakat", keywords: ["zakat", "fitrah", "mal"], tipe: "keluar" },
   { nama: "Sedekah", keywords: ["sedekah", "donasi", "infak", "infaq", "shadaqah"], tipe: "keduanya" },
+  {
+    nama: "Pengembalian Honor",
+    keywords: [
+      "pengembalian honor", "pengembalian kelebihan honor", "koreksi honor",
+      "kelebihan honor", "honor dikembalikan", "pengembalian tunjangan",
+      "tunjangan dikembalikan", "kelebihan tunjangan", "pengembalian gaji",
+      "gaji dikembalikan", "kelebihan gaji", "pengembalian upah",
+      "upah dikembalikan", "kelebihan upah",
+    ],
+    tipe: "keluar",
+  },
 ];
+
+const HONOR_RETURN_RE =
+  /(?:pengembalian|koreksi|kelebihan|pengurang)\s+(?:kelebihan\s+)?(?:honor|tunjangan|gaji|upah)|(?:honor|tunjangan|gaji|upah)\s+(?:yang\s+)?dikembalikan/i;
+
+export function isHonorReturnCategory(nama: string): boolean {
+  return HONOR_RETURN_RE.test(nama.toLowerCase().trim());
+}
+
+export function isHonorReturnText(text: string): boolean {
+  return HONOR_RETURN_RE.test(text.toLowerCase());
+}
 
 export function initDb(mini: MiniDb): void {
   db = mini;
@@ -275,6 +297,24 @@ CREATE INDEX IF NOT EXISTS idx_rec_account ON recurring(account_id);
     addKw("THR & Bonus", ["tunjangan hari raya"]);
     addKw("THR/Bonus", ["tunjangan hari raya"]);
     setSetting("_migr_tunjangan_2026", "1");
+  }
+
+  // Migrasi satu kali: kategori kontra-pemasukan untuk honor/tunjangan yang
+  // dikembalikan. Hanya ditambahkan bila pengguna masih punya kategori lain.
+  if (!getSetting("_migr_kontra_honor_2026")) {
+    const catCount = (db.prepare(`SELECT COUNT(*) AS n FROM categories`).get() as { n: number }).n;
+    const exists = db
+      .prepare(`SELECT 1 AS ok FROM categories WHERE lower(nama) = lower(?)`)
+      .get("Pengembalian Honor");
+    if (catCount > 0 && !exists) {
+      const c = DEFAULT_CATEGORIES.find((x) => x.nama === "Pengembalian Honor")!;
+      db.prepare(`INSERT INTO categories (nama, keywords, tipe) VALUES (?, ?, ?)`).run(
+        c.nama,
+        JSON.stringify(c.keywords),
+        c.tipe
+      );
+    }
+    setSetting("_migr_kontra_honor_2026", "1");
   }
 }
 
@@ -905,6 +945,49 @@ export function saldoAsOf(isoDate: string): number {
   return row.s + flow.s;
 }
 
+// Ringkasan per tipe+kategori dengan pengembalian honor sebagai kontra-pemasukan:
+// baris pengembalian tidak masuk keluar, melainkan mengurangi pemasukan Gaji
+// (atau kategori pemasukan utama lain bila Gaji tidak ada).
+function ringkasDenganKontra(rows: { tipe: string; kategori: string; total: number }[]) {
+  let kontra = 0;
+  const base: { tipe: string; kategori: string; total: number }[] = [];
+  for (const r of rows) {
+    if (isHonorReturnCategory(r.kategori)) kontra += r.total;
+    else base.push({ ...r });
+  }
+  if (kontra <= 0) return base;
+
+  let target = "";
+  try {
+    const cats = listCategories();
+    const gaji = cats.find((c) => c.nama.toLowerCase().trim() === "gaji");
+    if (gaji) target = gaji.nama;
+    else {
+      const inc = cats.find(
+        (c) =>
+          c.tipe !== "keluar" &&
+          !isHonorReturnCategory(c.nama) &&
+          c.keywords.some((k) => /^(gaji|upah|honor|tunjangan|tunjangan hari raya)$/i.test(k.trim()))
+      );
+      if (inc) target = inc.nama;
+    }
+  } catch {
+    target = "";
+  }
+  if (!target) {
+    target =
+      base
+        .filter((r) => r.tipe === "masuk")
+        .sort((a, b) => b.total - a.total)[0]?.kategori ?? "Pengembalian Honor";
+  }
+
+  const low = target.toLowerCase().trim();
+  const row = base.find((r) => r.tipe === "masuk" && r.kategori.toLowerCase().trim() === low);
+  if (row) row.total -= kontra;
+  else base.push({ tipe: "masuk", kategori: target, total: -kontra });
+  return base;
+}
+
 export function ringkasRange(
   from: string,
   to: string,
@@ -918,7 +1001,7 @@ export function ringkasRange(
     where.push(`account_id = ?`);
     args.push(accountId);
   }
-  return db
+  const rows = db
     .prepare(
       `SELECT tipe, kategori, SUM(jumlah) AS total
          FROM transactions
@@ -927,6 +1010,7 @@ export function ringkasRange(
         ORDER BY total DESC`
     )
     .all(...args) as { tipe: string; kategori: string; total: number }[];
+  return ringkasDenganKontra(rows);
 }
 
 export function transferRange(
@@ -965,17 +1049,22 @@ export function dailySeries(
     where.push(`account_id = ?`);
     args.push(accountId);
   }
-  return db
+  const rows = db
     .prepare(
-      `SELECT tanggal,
-              COALESCE(SUM(CASE WHEN tipe='masuk'  THEN jumlah ELSE 0 END), 0) AS masuk,
-              COALESCE(SUM(CASE WHEN tipe='keluar' THEN jumlah ELSE 0 END), 0) AS keluar
+      `SELECT tanggal, tipe, kategori, jumlah
          FROM transactions
-        WHERE ${where.join(" AND ")}
-        GROUP BY tanggal
-        ORDER BY tanggal ASC`
+        WHERE ${where.join(" AND ")}`
     )
-    .all(...args) as { tanggal: string; masuk: number; keluar: number }[];
+    .all(...args) as { tanggal: string; tipe: string; kategori: string; jumlah: number }[];
+  const byDay = new Map<string, { tanggal: string; masuk: number; keluar: number }>();
+  for (const r of rows) {
+    const e = byDay.get(r.tanggal) ?? { tanggal: r.tanggal, masuk: 0, keluar: 0 };
+    if (isHonorReturnCategory(r.kategori)) e.masuk -= r.jumlah;
+    else if (r.tipe === "masuk") e.masuk += r.jumlah;
+    else e.keluar += r.jumlah;
+    byDay.set(r.tanggal, e);
+  }
+  return [...byDay.values()].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
 }
 
 export const rupiah = (n: number) => "Rp" + Math.abs(n).toLocaleString("id-ID");

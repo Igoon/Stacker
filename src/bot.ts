@@ -34,6 +34,7 @@ import {
   deleteGoal,
   getSetting,
   getTx,
+  isHonorReturnCategory,
   listAccounts,
   listAll,
   listBudgets,
@@ -1303,7 +1304,7 @@ async function handleMessageInner(input: string): Promise<Reply> {
         .join("\n");
       const topIn = rep.masukCats
         .slice(0, 5)
-        .map((c) => `  ${c.kategori}: ${rupiah(c.total)}`)
+        .map((c) => `  ${c.kategori}: ${c.total < 0 ? "-" : ""}${rupiah(c.total)}`)
         .join("\n");
       return {
         text:
@@ -1418,7 +1419,13 @@ async function handleMessageInner(input: string): Promise<Reply> {
       const per = perParsed ?? parsePeriod("");
       if (!per) return { text: "Periode tidak dikenali." };
       const rows = listRange(per.from, per.to)
-        .filter((t) => t.tipe === "keluar" && !t.transfer_id && (!account || t.account_id === account.id))
+        .filter(
+          (t) =>
+            t.tipe === "keluar" &&
+            !t.transfer_id &&
+            !isHonorReturnCategory(t.kategori) &&
+            (!account || t.account_id === account.id)
+        )
         .sort((a, b) => b.jumlah - a.jumlah)
         .slice(0, n);
       if (rows.length === 0) return { text: `Belum ada pengeluaran ${per.label}.` };
@@ -1450,7 +1457,10 @@ async function handleMessageInner(input: string): Promise<Reply> {
       const keluar = rows.filter((r) => r.tipe === "keluar");
       const tMasuk = masuk.reduce((a, b) => a + b.total, 0);
       const tKeluar = keluar.reduce((a, b) => a + b.total, 0);
-      const fmt = (rs: typeof rows) => rs.map((r) => `  ${r.kategori}: ${rupiah(r.total)}`).join("\n");
+      const fmt = (rs: typeof rows) =>
+        rs
+          .map((r) => `  ${r.kategori}: ${r.total < 0 ? "-" : ""}${rupiah(r.total)}`)
+          .join("\n");
       const saldoNow = accountBalances().find((a) => a.id === account.id)?.saldo ?? 0;
       return {
         text:
@@ -1477,7 +1487,10 @@ async function handleMessageInner(input: string): Promise<Reply> {
     if (rows.length === 0) return { text: `Belum ada transaksi ${label}.` };
     const masuk = rows.filter((r) => r.tipe === "masuk");
     const keluar = rows.filter((r) => r.tipe === "keluar");
-    const fmt = (rs: typeof rows) => rs.map((r) => `  ${r.kategori}: ${rupiah(r.total)}`).join("\n");
+    const fmt = (rs: typeof rows) =>
+      rs
+        .map((r) => `  ${r.kategori}: ${r.total < 0 ? "-" : ""}${rupiah(r.total)}`)
+        .join("\n");
     const tMasuk = masuk.reduce((a, b) => a + b.total, 0);
     const tKeluar = keluar.reduce((a, b) => a + b.total, 0);
     const tr = transferRange(per.from, per.to, account?.id);
@@ -1503,7 +1516,8 @@ async function handleMessageInner(input: string): Promise<Reply> {
       for (const tg of tags) {
         const cur = tagMap.get(tg) ?? { count: 0, masuk: 0, keluar: 0 };
         cur.count += 1;
-        if (t.tipe === "masuk") cur.masuk += t.jumlah;
+        if (isHonorReturnCategory(t.kategori)) cur.masuk -= t.jumlah;
+        else if (t.tipe === "masuk") cur.masuk += t.jumlah;
         else cur.keluar += t.jumlah;
         tagMap.set(tg, cur);
       }
@@ -1518,6 +1532,7 @@ async function handleMessageInner(input: string): Promise<Reply> {
         const parts: string[] = [];
         if (v.keluar > 0) parts.push(`-${rupiah(v.keluar)}`);
         if (v.masuk > 0) parts.push(`+${rupiah(v.masuk)}`);
+        else if (v.masuk < 0) parts.push(`koreksi -${rupiah(v.masuk)}`);
         return `  ${tg} (${v.count}×): ${parts.join(" · ") || "Rp0"}`;
       });
     return {
@@ -1533,10 +1548,18 @@ Lihat detail: \`tag #nama\``,
     const re = new RegExp(`(?<![a-zA-Z0-9_-])${escapeRe(tag)}(?![a-zA-Z0-9_-])`, "i");
     const matched = listAll().filter((t) => !t.transfer_id && t.catatan && re.test(t.catatan));
     if (!matched.length) return { text: `Tidak ada transaksi dengan tag ${tag}.` };
-    const masuk = matched.filter((t) => t.tipe === "masuk").reduce((a, t) => a + t.jumlah, 0);
-    const keluar = matched.filter((t) => t.tipe === "keluar").reduce((a, t) => a + t.jumlah, 0);
+    const kontra = matched
+      .filter((t) => isHonorReturnCategory(t.kategori))
+      .reduce((a, t) => a + t.jumlah, 0);
+    const masuk =
+      matched.filter((t) => t.tipe === "masuk").reduce((a, t) => a + t.jumlah, 0) - kontra;
+    const keluar = matched
+      .filter((t) => t.tipe === "keluar" && !isHonorReturnCategory(t.kategori))
+      .reduce((a, t) => a + t.jumlah, 0);
     const byCat = new Map<string, number>();
-    for (const t of matched.filter((x) => x.tipe === "keluar")) {
+    for (const t of matched.filter(
+      (x) => x.tipe === "keluar" && !isHonorReturnCategory(x.kategori)
+    )) {
       byCat.set(t.kategori, (byCat.get(t.kategori) ?? 0) + t.jumlah);
     }
     const catLines = [...byCat.entries()]
@@ -1547,7 +1570,7 @@ Lihat detail: \`tag #nama\``,
       text:
         `Tag ${tag} (${matched.length} transaksi)
 ` +
-        `Masuk: ${rupiah(masuk)} · Keluar: ${rupiah(keluar)} · Net: ${rupiahSigned(masuk - keluar)}` +
+        `Masuk: ${masuk < 0 ? "-" : ""}${rupiah(masuk)} · Keluar: ${rupiah(keluar)} · Net: ${rupiahSigned(masuk - keluar)}` +
         (catLines.length ? `
 
 Keluar per kategori:
@@ -2844,7 +2867,11 @@ const daysDiff = (a: string, b: string): number =>
 // dengan kata (vendor) yang sama. Hasil = saran untuk dijadikan `berulang`.
 export function detectSubscriptions(): SubCandidate[] {
   const rows = searchTx("", { limit: 1000 }).filter(
-    (t) => t.tipe === "keluar" && !t.transfer_id && t.kategori !== "Transfer"
+    (t) =>
+      t.tipe === "keluar" &&
+      !t.transfer_id &&
+      t.kategori !== "Transfer" &&
+      !isHonorReturnCategory(t.kategori)
   );
   const byAmount = new Map<number, Tx[]>();
   for (const t of rows) {

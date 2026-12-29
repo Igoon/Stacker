@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.43]
+- **Pengembalian Honor = kontra-pemasukan (db.ts, parser.ts, analytics.ts)**: kategori default baru; `pengembalian honor`/`koreksi honor`/`tunjangan dikembalikan` dikenali keluar khusus; mengurangi Gaji neto, bukan pengeluaran, anggaran, skor, atau heatmap; saldo tetap terpotong.
+- **Grafik & laporan**: `ringkasRange` & `dailySeries` memisahkan kontra; `grafik`, Ringkasan, laporan bulanan/tahunan, alokasi, arus kas, langganan, tag konsisten; Gaji negatif ditandai pengurang tanpa NaN; migrasi DB lama idempoten.
+- **Tes & dokumen**: smoke 113, e2e 95; Guide Book & presentasi v2.52.43.
+
 ## [2.52.42]
 - **Tunjangan dikenali sebagai Gaji (db.ts, parser.ts)**: keyword `tunjangan` masuk Gaji + arah pemasukan; frasa `tunjangan transport/makan/...` ikut Gaji; `tunjangan hari raya` ke THR & Bonus.
 - **Migrasi DB lama**: menambah keyword tunjangan ke kategori Gaji & THR & Bonus yang ada tanpa duplikasi; Guide Book & tes diperbarui.

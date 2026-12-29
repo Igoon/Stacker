@@ -63,17 +63,27 @@ function bar(value: number, total: number, width: number): string {
 function catSection(title: string, cats: CatAgg[], barWidth: number, maxCats: number): string[] {
   if (cats.length === 0) return [];
   const sorted = [...cats].sort((a, b) => b.total - a.total);
-  const total = sorted.reduce((a, c) => a + c.total, 0);
-  const top = sorted.slice(0, maxCats);
-  const restSum = sorted.slice(maxCats).reduce((a, c) => a + c.total, 0);
+  const positives = sorted.filter((c) => c.total > 0);
+  const negatives = sorted.filter((c) => c.total < 0);
+  if (positives.length === 0 && negatives.length === 0) return [];
+
+  const totalPos = positives.reduce((a, c) => a + c.total, 0);
+  const netTotal = totalPos + negatives.reduce((a, c) => a + c.total, 0);
+  const top = positives.slice(0, maxCats);
+  const restSum = positives.slice(maxCats).reduce((a, c) => a + c.total, 0);
   if (restSum > 0) top.push({ kategori: "Lainnya", total: restSum });
 
-  const labelW = Math.min(9, Math.max(...top.map((c) => c.kategori.length)));
-  const lines = [`${title}  ${shortRp(total)}`];
+  const all = [...top, ...negatives];
+  const labelW = Math.min(9, Math.max(...all.map((c) => c.kategori.length)));
+  const lines = [`${title}  ${shortRpSigned(netTotal)}`];
   for (const c of top) {
-    const pct = total > 0 ? Math.round((c.total / total) * 100) : 0;
+    const pct = totalPos > 0 ? Math.round((c.total / totalPos) * 100) : 0;
     const name = c.kategori.length > labelW ? c.kategori.slice(0, labelW) : c.kategori.padEnd(labelW);
-    lines.push(`${name}  ${bar(c.total, total, barWidth)} ${shortRp(c.total)} ${pct}%`);
+    lines.push(`${name}  ${bar(c.total, totalPos, barWidth)} ${shortRp(c.total)} ${pct}%`);
+  }
+  for (const c of negatives) {
+    const name = c.kategori.length > labelW ? c.kategori.slice(0, labelW) : c.kategori.padEnd(labelW);
+    lines.push(`${name}  ${bar(0, 1, barWidth)} -${shortRp(c.total)} (pengurang)`);
   }
   return lines;
 }
@@ -107,8 +117,8 @@ export function buildGrafik(g: GrafikInput): string {
 
   out.push(`📊 ${g.label}`);
   out.push("");
-  out.push(`Masuk   ${shortRp(g.masuk)}`);
-  out.push(`Keluar  ${shortRp(g.keluar)}`);
+  out.push(`Masuk   ${shortRpSigned(g.masuk)}`);
+  out.push(`Keluar  ${shortRpSigned(g.keluar)}`);
   const sisa = g.masuk - g.keluar;
   out.push(`Sisa   ${sisa < 0 ? "-" : "+"}${shortRp(sisa)}`);
   out.push("");
@@ -337,8 +347,8 @@ export function buildTrendSvg(months: TrendMonth[]): string {
   const bw = Math.min(13, slot * 0.32);
   months.forEach((m, i) => {
     const cx = padL + slot * i + slot / 2;
-    const hMasuk = (m.masuk / max) * plotH;
-    const hKeluar = (m.keluar / max) * plotH;
+    const hMasuk = Math.max(0, (m.masuk / max) * plotH);
+    const hKeluar = Math.max(0, (m.keluar / max) * plotH);
     const x1 = cx - bw - 1.5;
     const x2 = cx + 1.5;
     parts.push(

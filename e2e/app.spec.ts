@@ -1555,6 +1555,27 @@ test("tunjangan dikenali sebagai pemasukan Gaji", async ({ page }) => {
   await expect(page.locator("#chat .tx").last()).toContainText("THR & Bonus");
 });
 
+test("pengembalian honor mengurangi Gaji di grafik per kategori", async ({ page }) => {
+  await boot(page);
+  await chat(page, "honor 5jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("Gaji");
+  await expect(page.locator("#chat .tx").last()).toContainText("+Rp5.000.000");
+  await chat(page, "pengembalian honor 1jt");
+  await expect(page.locator("#chat .tx").last()).toContainText("Pengembalian Honor");
+  await expect(page.locator("#chat .tx").last()).toContainText("-Rp1.000.000");
+  await chat(page, "grafik");
+  const chartBubble = page.locator("#chat .bubble").filter({ hasText: "Masuk per kategori" }).last();
+  await expect(chartBubble).toContainText("Masuk   4jt");
+  await expect(chartBubble).toContainText("Keluar  0");
+  await expect(chartBubble).toContainText("Gaji");
+  await expect(chartBubble).toContainText("4jt");
+  await expect(chartBubble).not.toContainText("Keluar per kategori");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#dashBody")).toContainText("Rp4.000.000");
+  await page.locator("#dashBack").click();
+});
+
 test("perintah grafik heatmap tahunan", async ({ page }) => {
   await boot(page);
   const y = await page.evaluate(() => new Date().getFullYear() - 1);

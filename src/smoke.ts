@@ -1072,7 +1072,7 @@ await check("reset akun/kategori/semua + backup", async () => {
   await handleMessage("makan 5rb");
   const rs = await handleMessage("reset semua");
   assert(rs.file, "reset semua menyertakan backup");
-  assert.equal(dbmod.listCategories().length, 10, "kategori default kembali");
+  assert.equal(dbmod.listCategories().length, 11, "kategori default kembali");
   assert.equal(dbmod.listAccounts().length, 8, "akun default kembali");
   assert.equal(count(), 0, "transaksi kosong");
   assert.equal(dbmod.getSetting("cmd_aliases"), null, "settings direset");
@@ -1868,6 +1868,86 @@ await check("tunjangan dikenali sebagai Gaji & migrasi keyword", async () => {
   assert(
     dbmod.getCategoryByName("THR & Bonus")!.keywords.includes("tunjangan hari raya"),
     "migrasi menambah tunjangan hari raya ke THR & Bonus"
+  );
+});
+
+await check("pengembalian honor: kontra-pemasukan, bukan pengeluaran", async () => {
+  for (const teks of [
+    "pengembalian honor 1jt",
+    "koreksi honor 1jt",
+    "kelebihan honor 1jt",
+    "honor dikembalikan 1jt",
+    "tunjangan dikembalikan 1jt",
+    "pengembalian tunjangan 1jt",
+  ]) {
+    const p = parseLocal(teks)!;
+    assert.equal(p.result.tipe, "keluar", `${teks}: arah keluar (kontra)`);
+    assert.equal(p.result.kategori, "Pengembalian Honor", `${teks}: kategori kontra`);
+    assert.equal(p.confidence, "high", `${teks}: yakin tinggi`);
+  }
+
+  const saldoAwal = dbmod.saldo();
+  const h = await handleMessage("2015-05-10 honor 5jt");
+  assert.equal(last(h)?.tipe, "masuk", "honor bruto masuk");
+  assert.equal(last(h)?.kategori, "Gaji", "honor -> Gaji");
+  const r = await handleMessage("2015-05-10 pengembalian honor 1jt");
+  assert.equal(last(r)?.tipe, "keluar", "pengembalian tercatat keluar untuk saldo");
+  assert.equal(last(r)?.kategori, "Pengembalian Honor", "kategori pengembalian");
+  assert.equal(dbmod.saldo() - saldoAwal, 4_000_000, "saldo turun neto 4jt");
+
+  const rr = dbmod.ringkasRange("2015-05-01", "2015-05-31");
+  const gaji = rr.find((x) => x.tipe === "masuk" && x.kategori === "Gaji");
+  assert.equal(gaji?.total, 4_000_000, "ringkasan: Gaji neto 4jt");
+  assert(!rr.some((x) => x.tipe === "keluar" && x.kategori === "Pengembalian Honor"), "bukan keluar");
+  assert(!rr.some((x) => x.tipe === "keluar" && x.total > 0), "pengembalian tidak jadi pengeluaran");
+
+  const d = dashboardData("2015-05");
+  assert.equal(d.masuk, 4_000_000, "dashboard masuk neto 4jt");
+  assert.equal(d.keluar, 0, "dashboard keluar 0");
+  assert.equal(d.net, 4_000_000, "dashboard net 4jt");
+  assert.equal(d.dailySpending.length, 0, "heatmap harian tidak menghitung pengembalian");
+  assert.equal(d.alloc.income, 4_000_000, "alokasi memakai pemasukan neto");
+  assert.equal(d.alloc.wants, 0, "pengembalian bukan keinginan");
+  const cf = d.health.factors.find((f) => f.key === "cashflow")!;
+  assert(cf.detail.includes("Rp4.000.000"), "arus kas memakai pemasukan neto");
+
+  const gr = await handleMessage("grafik mei 2015");
+  assert(gr.text.includes("Masuk   4jt"), "grafik masuk neto 4jt");
+  assert(gr.text.includes("Keluar  0"), "grafik keluar 0");
+  const gajiLine = gr.text.split("\n").find((l) => l.startsWith("Gaji"));
+  assert(gajiLine?.includes("4jt"), "grafik per kategori: Gaji neto 4jt");
+  assert(!gr.text.includes("Pengembalian"), "pengembalian tidak tampil sebagai kategori keluar");
+
+  const lap = await handleMessage("laporan mei 2015");
+  assert(lap.text.includes("Gaji: Rp4.000.000"), "laporan: Gaji neto");
+  assert(!lap.text.includes("Pengembalian Honor"), "laporan: tanpa kategori keluar pengembalian");
+
+  const ar = annualReport(2015);
+  assert.equal(ar.masukCats.find((c) => c.kategori === "Gaji")?.total, 4_000_000, "tahunan: Gaji neto");
+  assert(!ar.keluarCats.some((c) => c.kategori === "Pengembalian Honor"), "tahunan: bukan pengeluaran");
+
+  // Pengembalian tanpa honor bruto di periode itu: pemasukan boleh negatif,
+  // tetapi tidak boleh muncul NaN atau masuk sebagai pengeluaran.
+  await handleMessage("2014-07-01 pengembalian honor 2jt");
+  const dEdge = dashboardData("2014-07");
+  assert.equal(dEdge.masuk, -2_000_000, "edge: masuk negatif");
+  assert.equal(dEdge.keluar, 0, "edge: keluar 0");
+  assert.equal(dEdge.dailySpending.length, 0, "edge: bukan pengeluaran hidup");
+  const grEdge = await handleMessage("grafik juli 2014");
+  assert(!grEdge.text.includes("NaN"), "edge: grafik tanpa NaN");
+  assert(grEdge.text.includes("pengurang"), "edge: baris negatif ditandai pengurang");
+
+  // Migrasi DB lama: kategori kontra ditambahkan sekali, idempoten.
+  const kontra = dbmod.getCategoryByName("Pengembalian Honor")!;
+  dbmod.deleteCategory(kontra.id);
+  dbmod.setSetting("_migr_kontra_honor_2026", null);
+  initDb(mini);
+  assert(dbmod.getCategoryByName("Pengembalian Honor"), "migrasi menambah Pengembalian Honor");
+  initDb(mini);
+  assert.equal(
+    dbmod.listCategories().filter((c) => c.nama.toLowerCase() === "pengembalian honor").length,
+    1,
+    "migrasi kontra idempoten"
   );
 });
 

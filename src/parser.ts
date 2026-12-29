@@ -1,5 +1,5 @@
 import { extractDate } from "./dates";
-import { listAccounts, listCategories } from "./db";
+import { isHonorReturnText, listAccounts, listCategories } from "./db";
 
 export interface ParseResult {
   jumlah: number;
@@ -209,6 +209,10 @@ export function parseLocal(text: string): LocalParse | null {
   if (KELUAR_WORDS.some((w) => kwMatchDir(dirLow, w))) {
     tipe = "keluar";
     explicitTipe = true;
+  } else if (isHonorReturnText(dirLow)) {
+    // Pengembalian honor/tunjangan selalu kontra-pemasukan (uang keluar),
+    // meski kata "pengembalian" juga ada di daftar pemasukan.
+    tipe = "keluar";
   } else if (MASUK_EXTRA.some((w) => kwMatchDir(dirLow, w))) {
     tipe = "masuk";
     explicitTipe = true;

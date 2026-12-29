@@ -5,6 +5,7 @@ import {
   getBudget,
   getGoalByName,
   getSetting,
+  isHonorReturnCategory,
   listAccounts,
   listAll,
   listBudgets,
@@ -763,7 +764,7 @@ function collectDailyLiving(from: string, to: string): DailySpendingDay[] {
     { total: number; count: number; cats: Map<string, number> }
   >();
   for (const t of listRange(from, to)) {
-    if (t.transfer_id || t.tipe !== "keluar") continue;
+    if (t.transfer_id || t.tipe !== "keluar" || isHonorReturnCategory(t.kategori)) continue;
     if (catGroup(t.kategori, groupMap) === "savings") continue;
     const day = t.tanggal.slice(0, 10);
     if (!day) continue;
@@ -872,9 +873,15 @@ export function dashboardData(periodArg = ""): {
   const txsToday = tFrom
     ? searchTx("", { from: tFrom, to: tFrom, limit: 500 }).filter((t) => !t.transfer_id)
     : [];
+  const todayKontra = txsToday
+    .filter((t) => isHonorReturnCategory(t.kategori))
+    .reduce((a, t) => a + t.jumlah, 0);
   const today = {
-    keluar: txsToday.filter((t) => t.tipe === "keluar").reduce((a, t) => a + t.jumlah, 0),
-    masuk: txsToday.filter((t) => t.tipe === "masuk").reduce((a, t) => a + t.jumlah, 0),
+    keluar: txsToday
+      .filter((t) => t.tipe === "keluar" && !isHonorReturnCategory(t.kategori))
+      .reduce((a, t) => a + t.jumlah, 0),
+    masuk:
+      txsToday.filter((t) => t.tipe === "masuk").reduce((a, t) => a + t.jumlah, 0) - todayKontra,
     count: txsToday.length,
   };
 
@@ -947,7 +954,7 @@ export function dashboardData(periodArg = ""): {
 }
 
 export function budgetWarn(t: Tx): string | null {
-  if (t.tipe !== "keluar") return null;
+  if (t.tipe !== "keluar" || isHonorReturnCategory(t.kategori)) return null;
   const b = getBudget(t.kategori);
   if (!b) return null;
   const carry = budgetCarry(b);
