@@ -2102,3 +2102,15 @@ test("autocomplete #tag & filter #tag di modal Cari", async ({ page }) => {
   await expect(page.locator("#searchList")).not.toContainText("#kerja");
   await page.locator("#searchBack").click();
 });
+
+test("dokumen v2.52.44: presentasi kontra honor & catatan zakat", async ({ page }) => {
+  await page.goto("/presentasi.html");
+  await expect(page.locator("body")).toContainText("v2.52.44");
+  await expect(page.locator("body")).toContainText("Pengembalian Honor = kontra-pemasukan");
+  await expect(page.locator("body")).toContainText("pengembalian honor 1jt");
+  await expect(page.locator("body")).toContainText("tunjangan dikembalikan 1jt");
+  await page.goto("/guidebook.html");
+  await expect(page.locator("body")).toContainText("v2.52.44");
+  await expect(page.locator("body")).toContainText("Rekap tidak menghitung dasar pemasukan");
+  await expect(page.locator("body")).toContainText("kontra honor tidak mengubah angka rekap zakat");
+});

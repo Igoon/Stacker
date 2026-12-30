@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.52.44]
+- **Presentasi: kontra-pemasukan dijelaskan (public/presentasi.html)**: slide Kategori menyebut `pengembalian honor 1jt`/`tunjangan dikembalikan 1jt` mengurangi Gaji neto & saldo tanpa menjadi pengeluaran/anggaran/heatmap; salinan desktop disinkronkan.
+- **Guide Book: catatan zakat eksplisit**: rekap zakat hanya menghitung transaksi Zakat/Sedekah, tidak menghitung dasar pemasukan; kalkulator memakai nominal manual sehingga kontra honor tidak mengubah rekap.
+- **Tes & dokumen**: e2e 96 (uji dokumen kontra & catatan zakat v2.52.44); temuan review v2.52.43 ditutup.
+
 ## [2.52.43]
 - **Pengembalian Honor = kontra-pemasukan (db.ts, parser.ts, analytics.ts)**: kategori default baru; `pengembalian honor`/`koreksi honor`/`tunjangan dikembalikan` dikenali keluar khusus; mengurangi Gaji neto, bukan pengeluaran, anggaran, skor, atau heatmap; saldo tetap terpotong.
 - **Grafik & laporan**: `ringkasRange` & `dailySeries` memisahkan kontra; `grafik`, Ringkasan, laporan bulanan/tahunan, alokasi, arus kas, langganan, tag konsisten; Gaji negatif ditandai pengurang tanpa NaN; migrasi DB lama idempoten.
