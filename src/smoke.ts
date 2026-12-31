@@ -202,6 +202,8 @@ await check("akun berspasi: saldo awal & sesuaikan", async () => {
   assert.equal(dbmod.accountBalance(acc.id), 500_000, "saldo awal kebaca");
   await handleMessage("sesuaikan Temp Multi 1jt");
   assert.equal(dbmod.accountBalance(acc.id), 1_000_000, "sesuaikan kebaca");
+  await handleMessage("rekonsiliasi Temp Multi 1,5jt");
+  assert.equal(dbmod.accountBalance(acc.id), 1_500_000, "rekonsiliasi kebaca");
   const r = await handleMessage("akun hapus Temp Multi");
   assert(r.text.includes("dihapus"), "akun spasi bisa dihapus");
 });

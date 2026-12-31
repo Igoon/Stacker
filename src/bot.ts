@@ -1307,8 +1307,8 @@ async function handleMessageInner(input: string): Promise<Reply> {
     return { text: `Saldo awal ${found.acc.nama} = ${rupiahSigned(nominal)}.` };
   }
 
-  if (/^(?:sesuaikan|betulkan)\b/.test(low)) {
-    const rest = text.replace(/^(?:sesuaikan|betulkan)\s+(?:saldo\s+)?/i, "").trim();
+  if (/^(?:sesuaikan|betulkan|rekonsiliasi)\b/.test(low)) {
+    const rest = text.replace(/^(?:sesuaikan|betulkan|rekonsiliasi)\s+(?:saldo\s+)?/i, "").trim();
     const found = accountPrefix(rest);
     if (!found) {
       return { text: "Format: `sesuaikan <akun> <nominal>`. Contoh: `sesuaikan bsi 100jt`" };

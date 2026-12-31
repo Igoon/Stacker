@@ -181,7 +181,9 @@ test("bantuan dipecah per seksi agar mudah dibaca", async ({ page }) => {
   // Seksi muncul sebagai bubble terpisah, bukan satu blok rapat.
   await expect(page.locator("#chat .bubble").filter({ hasText: /^Catat transaksi:/ })).toBeVisible();
   await expect(page.locator("#chat .bubble").filter({ hasText: /^Transfer:/ })).toBeVisible();
-  const sections = page.locator("#chat .bubble").filter({ hasText: /^(Catat transaksi|Transfer|Saldo|Akun):/ });
+  await expect(page.locator("#chat .bubble").filter({ hasText: /^Rekonsiliasi saldo:/ })).toBeVisible();
+  await expect(page.locator("#chat .bubble").filter({ hasText: /tutup 2026-11 konfirmasi/ })).toBeVisible();
+  const sections = page.locator("#chat .bubble").filter({ hasText: /^(Catat transaksi|Transfer|Saldo|Rekonsiliasi saldo|Akun):/ });
   expect(await sections.count()).toBeGreaterThan(2);
 });
 
@@ -2224,14 +2226,14 @@ test("tutup buku tahunan: backup otomatis, kunci 12 bulan, laporan tetap", async
   await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2024-06" }).last()).toBeVisible();
 });
 
-test("dokumen v2.53.1: presentasi kontra honor & catatan zakat", async ({ page }) => {
+test("dokumen v2.53.2: presentasi kontra honor & catatan zakat", async ({ page }) => {
   await page.goto("/presentasi.html");
-  await expect(page.locator("body")).toContainText("v2.53.1");
+  await expect(page.locator("body")).toContainText("v2.53.2");
   await expect(page.locator("body")).toContainText("Pengembalian Honor = kontra-pemasukan");
   await expect(page.locator("body")).toContainText("pengembalian honor 1jt");
   await expect(page.locator("body")).toContainText("tunjangan dikembalikan 1jt");
   await page.goto("/guidebook.html");
-  await expect(page.locator("body")).toContainText("v2.53.1");
+  await expect(page.locator("body")).toContainText("v2.53.2");
   await expect(page.locator("body")).toContainText("Rekap tidak menghitung dasar pemasukan");
   await expect(page.locator("body")).toContainText("kontra honor tidak mengubah angka rekap zakat");
 });

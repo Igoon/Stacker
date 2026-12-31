@@ -22,13 +22,15 @@ export const HELP =
   "Saldo:\n" +
   "  saldo                       (total + semua akun)\n" +
   "  saldo bsi                   (satu akun)\n\n" +
+  "Rekonsiliasi saldo:\n" +
+  "  rekonsiliasi bsi 100jt      (paksa saldo ke nilai nyata; alias: sesuaikan / betulkan)\n" +
+  "  sesuaikan bsi 100jt\n\n" +
   "Akun:\n" +
   "  akun\n" +
   "  akun tambah seabank bank saldo 1jt\n" +
   "  akun ubah seabank jadi bankjago\n" +
   "  akun hapus seabank\n" +
   "  saldo awal bsi 45.001.889\n" +
-  "  sesuaikan bsi 100jt         (paksa saldo ke nilai nyata)\n" +
   "  ubah 1 akun bsi             (pindah tx ke akun)\n\n" +
   "Kategori:\n" +
   "  (arah: terima/masuk/dapat/gaji/bunga = masuk; lain = keluar)\n" +

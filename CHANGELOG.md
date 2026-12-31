@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.53.2]
+- **Perintah rekonsiliasi**: `rekonsiliasi <akun> <nominal>` sebagai alias `sesuaikan`/`betulkan`, masuk daftar perintah resmi sehingga tidak lagi berisiko tercatat sebagai transaksi biasa.
+- **Bantuan terbaru**: `help` memuat seksi **Rekonsiliasi saldo** serta perintah tutup buku (`tutup`, `tutup ... konfirmasi`, `koreksi #ID`, `buka ... konfirmasi`, `tutup riwayat`, tahunan arsip/roll-forward). Guide Book & presentasi v2.53.2.
+- **Tes**: smoke 116 (assert `rekonsiliasi`), e2e 101 (seksi bantuan & dokumen v2.53.2).
+
 ## [2.53.1]
 - **Tutup buku: validasi & label**: bulan berjalan/masa depan ditolak; pratinjau membedakan arus periode, saldo historis per akhir bulan, dan saldo dompet saat ini; pengingat bulan lalu belum ditutup muncul sekali per bulan; `tutup riwayat` + tabel `period_audit`.
 - **Koreksi berjejak & buka aman**: `koreksi #12 jadi 200rb` / `koreksi #12 hapus` membuat entri kategori Koreksi di bulan berjalan + audit tanpa mengubah tx terkunci; `buka YYYY-MM` kini pratinjau dan `buka YYYY-MM konfirmasi` membuka + audit; audit ikut backup/restore/reset.
