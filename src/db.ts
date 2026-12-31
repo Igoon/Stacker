@@ -145,6 +145,14 @@ CREATE TABLE IF NOT EXISTS annual_snapshots (
   snapshot_json TEXT NOT NULL,
   backup_name   TEXT
 );
+
+CREATE TABLE IF NOT EXISTS period_audit (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  at     TEXT NOT NULL,
+  period TEXT NOT NULL,
+  aksi   TEXT NOT NULL,
+  detail TEXT
+);
 `);
 
   // Index untuk kueri laporan/riwayat pada data besar.
@@ -377,7 +385,7 @@ export class PeriodLockedError extends Error {
   period: string;
   constructor(period: string) {
     super(
-      `Periode ${period} sudah ditutup (tutup buku). Buka kunci dulu dengan \`buka ${period}\` untuk revisi.`
+      `Periode ${period} sudah ditutup (tutup buku). Buka kunci dulu dengan \`buka ${period} konfirmasi\` untuk revisi, atau catat koreksi berjejak di bulan berjalan: \`koreksi #ID jadi <nominal>\` / \`koreksi #ID hapus\`.`
     );
     this.name = "PeriodLockedError";
     this.period = period;
@@ -398,6 +406,41 @@ export interface AnnualSnapshot {
   closed_at: string;
   snapshot_json: string;
   backup_name: string | null;
+}
+
+export interface PeriodAudit {
+  id: number;
+  at: string;
+  period: string;
+  aksi: string;
+  detail: string | null;
+}
+
+export function addPeriodAudit(period: string, aksi: string, detail?: unknown): PeriodAudit {
+  const at = new Date().toISOString();
+  const detailStr = detail === undefined ? null : JSON.stringify(detail);
+  const info = db
+    .prepare(`INSERT INTO period_audit (at, period, aksi, detail) VALUES (?, ?, ?, ?)`)
+    .run(at, periodOf(period), aksi, detailStr);
+  return {
+    id: Number(info.lastInsertRowid),
+    at,
+    period: periodOf(period),
+    aksi,
+    detail: detailStr,
+  };
+}
+
+export function listPeriodAudit(limit = 50): PeriodAudit[] {
+  return db
+    .prepare(`SELECT * FROM period_audit ORDER BY id DESC LIMIT ?`)
+    .all(Math.min(Math.max(1, limit), 500)) as PeriodAudit[];
+}
+
+export function listPeriodAuditFor(period: string, limit = 50): PeriodAudit[] {
+  return db
+    .prepare(`SELECT * FROM period_audit WHERE period = ? ORDER BY id DESC LIMIT ?`)
+    .all(periodOf(period), Math.min(Math.max(1, limit), 500)) as PeriodAudit[];
 }
 
 const periodOf = (tanggalOrPeriod: string): string => tanggalOrPeriod.slice(0, 7);
@@ -873,6 +916,7 @@ export function resetAll(): void {
       "settings",
       "period_locks",
       "annual_snapshots",
+      "period_audit",
     ]) {
       db.prepare(`DELETE FROM ${t}`).run();
     }
@@ -1696,6 +1740,7 @@ export function exportAll(): string {
     settings,
     period_locks: listPeriodLocks(),
     annual_snapshots: listAnnualSnapshots(),
+    period_audit: db.prepare(`SELECT * FROM period_audit ORDER BY id ASC`).all() as unknown[],
   };
   return JSON.stringify({ version: 2, exported_at: new Date().toISOString(), tables });
 }
@@ -1737,6 +1782,7 @@ export function inspectBackup(json: string): BackupInspect {
     "settings",
     "period_locks",
     "annual_snapshots",
+    "period_audit",
   ];
   for (const k of tableKeys) {
     if (t[k] !== undefined && !Array.isArray(t[k])) {
@@ -1799,6 +1845,7 @@ export function importAll(
     "settings",
     "period_locks",
     "annual_snapshots",
+    "period_audit",
   ];
   for (const k of tableKeys) {
     if (t[k] !== undefined && !Array.isArray(t[k])) {
@@ -1842,7 +1889,7 @@ export function importAll(
       `DELETE FROM transactions; DELETE FROM recurring; DELETE FROM accounts;
        DELETE FROM categories; DELETE FROM budgets; DELETE FROM debts;
        DELETE FROM goals; DELETE FROM settings; DELETE FROM period_locks;
-       DELETE FROM annual_snapshots;`
+       DELETE FROM annual_snapshots; DELETE FROM period_audit;`
     );
 
     const insAcc = db.prepare(
@@ -1997,6 +2044,19 @@ export function importAll(
         x.closed_at ?? new Date().toISOString(),
         typeof x.snapshot_json === "string" ? x.snapshot_json : JSON.stringify(x.snapshot_json ?? {}),
         x.backup_name ?? null
+      );
+    }
+    const insAudit = db.prepare(
+      `INSERT INTO period_audit (at, period, aksi, detail) VALUES (?, ?, ?, ?)`
+    );
+    for (const r of t.period_audit ?? []) {
+      const x = r as PeriodAudit;
+      if (!x || typeof x.period !== "string" || typeof x.aksi !== "string") continue;
+      insAudit.run(
+        x.at ?? new Date().toISOString(),
+        periodOf(x.period),
+        x.aksi,
+        x.detail ?? null
       );
     }
   });

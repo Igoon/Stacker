@@ -72,7 +72,9 @@ export const HELP =
   "  hapus 3\n" +
   "  tutup 2026-11 | tutup bulan lalu      (pratinjau tutup buku bulanan)\n" +
   "  tutup 2026-11 konfirmasi              (kunci periode; catat/ubah/hapus ditolak)\n" +
-  "  buka 2026-11                          (buka kunci periode untuk revisi)\n" +
+  "  koreksi #12 jadi 200rb | koreksi #12 hapus (koreksi berjejak di bulan berjalan)\n" +
+  "  buka 2026-11                          (pratinjau) · buka 2026-11 konfirmasi\n" +
+  "  tutup riwayat                         (riwayat audit tutup/buka/koreksi)\n" +
   "  tutup 2026 | tutup 2026 arsip         (tahunan: arsip tetap data / roll-forward + backup)\n" +
   "  tutup 2026 konfirmasi                 (kunci 12 bulan + backup JSON otomatis)\n" +
   "  hapus 24 25                 (beberapa sekaligus, boleh #24)\n" +

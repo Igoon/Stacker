@@ -16,6 +16,8 @@ import {
   accountBalances,
   getSetting,
   setSetting,
+  getPeriodLock,
+  listRange,
   listCategories,
   checkIntegrity,
   recurringDue,
@@ -54,7 +56,7 @@ import { toCSV } from "./csv";
 import { decryptJson, encryptJson, isEncrypted } from "./crypto";
 import { changePin, checkPin, removePin, setPin } from "./pin";
 import { APP_VERSION } from "./version";
-import { isoLocal, parsePeriod } from "./dates";
+import { isoLocal, parsePeriod, previousMonthPeriod } from "./dates";
 import { parseLocal } from "./parser";
 
 interface ChatMsg {
@@ -393,6 +395,26 @@ function state() {
       notices.push(`🎯 Target mendekati tempo: ${gSum}.`);
     }
     upcomingNoticeShown = true;
+  }
+
+  // Pengingat tutup buku bulan lalu (sekali per bulan, hanya bila ada transaksi
+  // dan belum dikunci).
+  {
+    const curPer = parsePeriod("");
+    const prevPer = curPer ? previousMonthPeriod(curPer) : null;
+    const prevYm = prevPer?.from.slice(0, 7) ?? "";
+    if (
+      prevPer &&
+      prevYm &&
+      !getPeriodLock(prevYm) &&
+      getSetting("close_reminder_ym") !== prevYm &&
+      listRange(prevPer.from, prevPer.to).length > 0
+    ) {
+      notices.push(
+        `Tutup buku ${prevYm} belum dilakukan. Ketik \`tutup ${prevYm}\` untuk pratinjau rekonsiliasi.`
+      );
+      setSetting("close_reminder_ym", prevYm);
+    }
   }
 
   // Pengingat backup bertingkat: 7 hari (lembut), 30 hari (tegas) + jumlah

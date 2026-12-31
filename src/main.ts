@@ -1085,7 +1085,8 @@ function setSub(text: string): void {
 
 function applyTxToCard(el: HTMLElement, tx: Tx): void {
   const sign = tx.tipe === "masuk" ? "+" : "-";
-  const full = sign + (tx.rupiah ?? fmtRp(tx.jumlah));
+  const full = sign + fmtRp(tx.jumlah);
+  (el as HTMLElement & { _tx?: Tx })._tx = tx;
   const catEl = el.querySelector(".tx-cat");
   const amtEl = el.querySelector<HTMLElement>(".tx-amt");
   const metaEl = el.querySelector(".tx-meta");
@@ -1737,7 +1738,10 @@ document.getElementById("export")!.onclick = async () => {
   const r = await call({ type: "export" });
   saveFile(`stacker-backup-${todayStr()}.json`, r.json as string);
   lastBackupAt = todayStr();
-  void call({ type: "markbackup", tanggal: lastBackupAt });
+  await call({ type: "markbackup", tanggal: lastBackupAt });
+  await refreshStorageText();
+  renderInfo();
+  showToast("Backup JSON siap disimpan.");
 };
 
 document.getElementById("exportCsvAll")!.onclick = async () => {

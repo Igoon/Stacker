@@ -1,12 +1,16 @@
 ﻿import {
+  accountBalances,
   accountBalancesAsOf,
+  addPeriodAudit,
+  addTx,
   checkIntegrity,
   findDuplicateGroups,
   getAnnualSnapshot,
   getPeriodLock,
-  listAccounts,
+  getTx,
   listAnnualSnapshots,
   listBudgets,
+  listPeriodAudit,
   listPeriodLocks,
   listRange,
   lockPeriods,
@@ -18,10 +22,10 @@
   unlockPeriod,
   rupiah,
   rupiahSigned,
-  type PeriodLock,
+  type Tx,
 } from "./db";
 import { exportJson } from "./backup";
-import { parsePeriod, type Period } from "./dates";
+import { isoLocal, parsePeriod, type Period } from "./dates";
 import {
   annualReport,
   computeHealth,
@@ -40,6 +44,8 @@ export interface PeriodSnapshot {
   net: number;
   saldo_akhir: { akun: string; saldo: number }[];
   total_saldo: number;
+  saldo_dompet: { akun: string; saldo: number }[];
+  total_saldo_dompet: number;
   skor: number | null;
   tier: string;
   readiness: string;
@@ -78,6 +84,7 @@ export function buildPeriodSnapshot(ym: string): PeriodSnapshot {
   const masuk = rows.filter((r) => r.tipe === "masuk").reduce((a, b) => a + b.total, 0);
   const keluar = rows.filter((r) => r.tipe === "keluar").reduce((a, b) => a + b.total, 0);
   const accs = accountBalancesAsOf(per.to);
+  const currentAccs = accountBalances();
   const h = computeHealth(ym);
   const dup = findDuplicateGroups().filter((g) => g.tanggal >= per.from && g.tanggal <= per.to).length;
   const pending = pendingRecurring(per.to).length;
@@ -93,6 +100,8 @@ export function buildPeriodSnapshot(ym: string): PeriodSnapshot {
     net: masuk - keluar,
     saldo_akhir: accs.map((a) => ({ akun: a.nama, saldo: a.saldo ?? 0 })),
     total_saldo: accs.reduce((a, x) => a + (x.saldo ?? 0), 0),
+    saldo_dompet: currentAccs.map((a) => ({ akun: a.nama, saldo: a.saldo ?? 0 })),
+    total_saldo_dompet: currentAccs.reduce((a, x) => a + (x.saldo ?? 0), 0),
     skor: h.score,
     tier: h.tier,
     readiness: h.readinessLabel,
@@ -104,10 +113,22 @@ export function buildPeriodSnapshot(ym: string): PeriodSnapshot {
   };
 }
 
-function listNonZero(snapshot: PeriodSnapshot): string[] {
-  const nz = snapshot.saldo_akhir.filter((a) => a.saldo !== 0);
+function listNonZero(rows: { akun: string; saldo: number }[]): string[] {
+  const nz = rows.filter((a) => a.saldo !== 0);
   if (!nz.length) return ["  (semua akun Rp0)"];
   return nz.map((a) => `  ${a.akun}: ${rupiahSigned(a.saldo)}`);
+}
+
+function assertClosableMonth(ym: string): void {
+  const curYm = isoLocal().slice(0, 7);
+  if (ym > curYm) {
+    throw new Error(`Tidak bisa menutup bulan masa depan (${ym}).`);
+  }
+  if (ym === curYm) {
+    throw new Error(
+      `Bulan berjalan (${ym}) belum selesai. Tunggu bulan berikutnya atau gunakan \`tutup bulan lalu\`.`
+    );
+  }
 }
 
 export function previewMonthClose(ym: string): string {
@@ -116,6 +137,7 @@ export function previewMonthClose(ym: string): string {
   if (lock) {
     return `Periode ${ym} (${per.label}) sudah ditutup pada ${lock.closed_at}. Buka dulu dengan \`buka ${ym}\` bila perlu revisi.`;
   }
+  assertClosableMonth(ym);
   const s = buildPeriodSnapshot(ym);
   const checks = [
     `  ${s.duplikat === 0 ? "OK" : "!"} Duplikat: ${s.duplikat} grup`,
@@ -126,11 +148,13 @@ export function previewMonthClose(ym: string): string {
   return [
     `Tutup buku ${ym} (${per.label}) — soft close`,
     "",
-    `Transaksi: ${s.transaksi}`,
-    `Masuk: ${rupiah(s.masuk)} · Keluar: ${rupiah(s.keluar)} · Selisih: ${rupiahSigned(s.net)}`,
-    "Saldo akhir per akun:",
-    ...listNonZero(s),
-    `Total saldo: ${rupiahSigned(s.total_saldo)}`,
+    `Arus periode: ${s.transaksi} transaksi · Masuk ${rupiah(s.masuk)} · Keluar ${rupiah(s.keluar)} · Selisih ${rupiahSigned(s.net)}`,
+    `Saldo akhir akun per ${per.to} (historis):`,
+    ...listNonZero(s.saldo_akhir),
+    `Total saldo historis per ${per.to}: ${rupiahSigned(s.total_saldo)}`,
+    `Saldo dompet saat ini (${isoLocal()}):`,
+    ...listNonZero(s.saldo_dompet),
+    `Total saldo dompet saat ini: ${rupiahSigned(s.total_saldo_dompet)}`,
     `Skor kesehatan: ${s.skor == null ? "—" : `${s.skor}/100`} (${s.tier} · ${s.readiness})`,
     "",
     "Validasi:",
@@ -145,14 +169,22 @@ export function confirmMonthClose(ym: string): { text: string; noUndo: true } {
   const per = periodOrThrow(ym);
   const lock = getPeriodLock(ym);
   if (lock) return { text: `Periode ${ym} sudah ditutup pada ${lock.closed_at}.`, noUndo: true };
+  assertClosableMonth(ym);
   const snapshot = buildPeriodSnapshot(ym);
   const closedAt = new Date().toISOString();
   lockPeriods([{ period: ym, snapshot: { ...snapshot, closed_at: closedAt }, catatan: null }], closedAt);
+  addPeriodAudit(ym, "tutup", {
+    masuk: snapshot.masuk,
+    keluar: snapshot.keluar,
+    net: snapshot.net,
+    total_saldo: snapshot.total_saldo,
+    skor: snapshot.skor,
+  });
   return {
     text:
       `Tutup buku ${ym} (${per.label}) berhasil. Periode terkunci (soft close).\n` +
       `Masuk ${rupiah(snapshot.masuk)} · Keluar ${rupiah(snapshot.keluar)} · Net ${rupiahSigned(snapshot.net)}\n` +
-      `Total saldo ${rupiahSigned(snapshot.total_saldo)} · Skor ${snapshot.skor ?? "—"}.\n` +
+      `Saldo historis per ${per.to} ${rupiahSigned(snapshot.total_saldo)} · Saldo dompet saat ini ${rupiahSigned(snapshot.total_saldo_dompet)} · Skor ${snapshot.skor ?? "—"}.\n` +
       "Undo dikosongkan untuk menjaga integritas periode. Gunakan `buka " + ym + "` untuk revisi.",
     noUndo: true,
   };
@@ -167,6 +199,9 @@ export function previewYearClose(year: number, mode: "arsip" | "mulai-baru"): st
   if (year > now.getFullYear()) {
     return `Tahun ${year} belum berjalan. Maksimal tahun ${now.getFullYear()}.`;
   }
+  if (year === now.getFullYear() && now.getMonth() < 11) {
+    return `Tahun ${year} belum selesai; tutup tahunan bisa dilakukan mulai Desember atau setelah 31 Desember.`;
+  }
   if (existing && existing.mode === "mulai-baru") {
     return `Tahun ${year} sudah ditutup mode mulai baru (roll-forward); transaksi lama sudah ada di backup.`;
   }
@@ -178,6 +213,7 @@ export function previewYearClose(year: number, mode: "arsip" | "mulai-baru"): st
   const pending = pendingRecurring(yearEnd).length;
   const selisih = accountBalancesAsOf(yearEnd).reduce((a, x) => a + (x.saldo ?? 0), 0) - saldoAsOf(yearEnd);
   const issues = checkIntegrity();
+  const closedMonths = listPeriodLocks().filter((l) => l.period.startsWith(`${year}-`)).length;
   const modeLabel = mode === "arsip" ? "ARSIP (transaksi tetap disimpan)" : "MULAI BARU / ROLL-FORWARD (transaksi tahun lama dibersihkan setelah backup)";
   const warnMonth = year === now.getFullYear() && now.getMonth() < 11 ? "\nCatatan: tahun berjalan belum selesai; tutup tahun sebaiknya setelah 31 Desember." : "";
   return [
@@ -193,6 +229,7 @@ export function previewYearClose(year: number, mode: "arsip" | "mulai-baru"): st
     `  ${issues.length === 0 ? "OK" : "!"} Integritas data: ${issues.length ? issues.join("; ") : "OK"}`,
     `  ${dup === 0 ? "OK" : "!"} Duplikat: ${dup} grup`,
     `  ${pending === 0 ? "OK" : "!"} Berulang belum tercatat: ${pending} item`,
+    `  i Periode tertutup: ${closedMonths}/12 bulan`,
     `  OK Backup JSON otomatis akan dibuat sebelum penguncian (file dikembalikan saat konfirmasi).`,
     "",
     mode === "mulai-baru"
@@ -219,6 +256,11 @@ export function confirmYearClose(
       `Tahun ${year} sudah ditutup mode mulai baru (roll-forward); transaksi lama sudah ada di backup.`
     );
   }
+  const now = new Date();
+  if (year > now.getFullYear()) throw new Error(`Tahun ${year} belum berjalan.`);
+  if (year === now.getFullYear() && now.getMonth() < 11) {
+    throw new Error(`Tahun ${year} belum selesai; tutup tahunan bisa dilakukan mulai Desember.`);
+  }
   const yearEnd = `${year}-12-31`;
   const closedAt = new Date().toISOString();
   const stamp = closedAt.replace(/[:.]/g, "-").slice(0, 19);
@@ -242,6 +284,13 @@ export function confirmYearClose(
   };
   saveAnnualSnapshot({ year, mode, snapshot: data, backupName, closedAt });
   lockPeriods(monthSnapshots, closedAt);
+  addPeriodAudit(`${year}`, mode === "mulai-baru" ? "tutup-tahunan-rollforward" : "tutup-tahunan-arsip", {
+    year,
+    backup: backupName,
+    duplikat: data.duplikat,
+    berulang_tertunda: data.berulang_tertunda,
+    zakat: data.zakat,
+  });
   let deleted = 0;
   if (mode === "mulai-baru") {
     deleted = rollForwardYear(year);
@@ -263,20 +312,118 @@ export function confirmYearClose(
   };
 }
 
-export function unlockMonth(ym: string): { text: string; noUndo: true } {
+export function unlockMonth(ym: string, confirm = false): { text: string; noUndo?: boolean } {
   const per = periodOrThrow(ym);
   const lock = getPeriodLock(ym);
-  if (!lock) return { text: `Periode ${ym} (${per.label}) tidak terkunci.`, noUndo: true };
+  if (!lock) return { text: `Periode ${ym} (${per.label}) tidak terkunci.` };
+  if (!confirm) {
+    return {
+      text:
+        `Buka kunci ${ym} (${per.label})? Revisi transaksi bulan ini akan diizinkan dan tercatat di riwayat audit.\n` +
+        `Ketik \`buka ${ym} konfirmasi\` untuk melanjutkan.`,
+    };
+  }
   unlockPeriod(ym);
+  addPeriodAudit(ym, "buka", { closed_at: lock.closed_at });
   const annual = getAnnualSnapshot(Number(ym.slice(0, 4)));
   const warn =
     annual?.mode === "mulai-baru"
       ? `\nCatatan: tahun ${annual.year} ditutup mode mulai baru; transaksi lama sudah diarsipkan di backup, jadi membuka kunci hanya mengizinkan perubahan pada data yang tersisa.`
       : "";
   return {
-    text: `Kunci periode ${ym} (${per.label}) dibuka. Revisi transaksi bulan ini diizinkan kembali.${warn}`,
+    text: `Kunci periode ${ym} (${per.label}) dibuka. Revisi transaksi bulan ini diizinkan kembali; aksi tercatat di riwayat audit.${warn}`,
     noUndo: true,
   };
+}
+
+export function correctLockedTx(
+  id: number,
+  mode: "jadi" | "hapus",
+  jumlah?: number
+): { text: string; txs?: Tx[] } {
+  const tx = getTx(id);
+  if (!tx) throw new Error(`Transaksi #${id} tidak ada.`);
+  if (tx.transfer_id) {
+    throw new Error(
+      `Koreksi transfer #${id} belum didukung entri otomatis. Buka kunci periode dengan \`buka ${tx.tanggal.slice(0, 7)}\` lalu edit/hapus.`
+    );
+  }
+  const lock = getPeriodLock(tx.tanggal);
+  if (!lock) {
+    throw new Error(
+      `Transaksi #${id} ada di periode terbuka; gunakan \`ubah #${id} ...\` atau \`hapus #${id}\`, bukan koreksi.`
+    );
+  }
+  const curYm = isoLocal().slice(0, 7);
+  if (getPeriodLock(curYm)) {
+    throw new Error(
+      `Bulan berjalan ${curYm} terkunci; buka dulu dengan \`buka ${curYm} konfirmasi\` sebelum mencatat koreksi.`
+    );
+  }
+  const target = mode === "hapus" ? 0 : Number(jumlah);
+  if (!Number.isFinite(target) || target < 0) throw new Error("Nominal koreksi tidak valid.");
+  if (target === tx.jumlah) throw new Error(`Nominal koreksi sama dengan transaksi #${id}; tidak ada perubahan.`);
+  const delta = target - tx.jumlah;
+  const tipeAdj: "masuk" | "keluar" =
+    delta > 0 ? tx.tipe : tx.tipe === "masuk" ? "keluar" : "masuk";
+  const amount = Math.abs(delta);
+  const label =
+    target === 0
+      ? `Koreksi #${id} hapus (${tx.tanggal} ${tx.kategori} ${rupiah(tx.jumlah)})`
+      : `Koreksi #${id} (${tx.tanggal} ${tx.kategori} ${rupiah(tx.jumlah)} → ${rupiah(target)})`;
+  const adj = addTx({
+    jumlah: amount,
+    tipe: tipeAdj,
+    kategori: "Koreksi",
+    catatan: label,
+    tanggal: isoLocal(),
+    account_id: tx.account_id ?? null,
+  });
+  addPeriodAudit(tx.tanggal.slice(0, 7), "koreksi", {
+    tx_id: id,
+    tanggal: tx.tanggal,
+    kategori: tx.kategori,
+    jumlah_lama: tx.jumlah,
+    jumlah_baru: target,
+    hapus: target === 0,
+    adj_id: adj.id,
+    adj_tipe: tipeAdj,
+    adj_jumlah: amount,
+    adj_tanggal: adj.tanggal,
+  });
+  const withRp: Tx = { ...adj, rupiah: rupiah(adj.jumlah) };
+  return {
+    text:
+      `Transaksi #${id} di periode ${tx.tanggal.slice(0, 7)} (terkunci) tidak diubah.\n` +
+      `Entri koreksi #${adj.id} dicatat di ${adj.tanggal}: ${tipeAdj === "masuk" ? "+" : "-"}${rupiah(amount)} (kategori Koreksi).\n` +
+      `Audit: ${label}.`,
+    txs: [withRp],
+  };
+}
+
+export function listAuditSummary(limit = 20): string {
+  const locks = listPeriodLocks();
+  const audits = listPeriodAudit(limit);
+  const lines = [
+    `Periode terkunci: ${locks.length ? locks.map((l) => l.period).join(", ") : "-"}`,
+    "",
+    "Riwayat audit tutup buku:",
+  ];
+  if (!audits.length) lines.push("  (belum ada)");
+  for (const a of audits) {
+    let extra = "";
+    if (a.detail) {
+      try {
+        const d = JSON.parse(a.detail) as Record<string, unknown>;
+        if (a.aksi === "koreksi") extra = ` · tx #${d.tx_id} → #${d.adj_id}`;
+        else if (a.aksi.startsWith("tutup-tahunan")) extra = ` · ${String(d.backup ?? "")}`;
+      } catch {
+        extra = "";
+      }
+    }
+    lines.push(`  ${a.at} · ${a.period} · ${a.aksi}${extra}`);
+  }
+  return lines.join("\n");
 }
 
 export function listLocksSummary(): string {

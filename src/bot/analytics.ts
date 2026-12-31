@@ -93,6 +93,34 @@ const ALLOC_SAVINGS = new Set([
 
 const WINDFALL_WORDS = new Set(["thr", "bonus", "insentif"]);
 
+// Bulan selesai dianggap layak untuk Data Matang hanya jika sampel pengeluaran
+// hidupnya cukup (bukan sekadar 1 transaksi kecil yang menggelembungkan skor).
+export const MIN_COMPLETE_MONTH_TX = 5;
+export const MIN_COMPLETE_MONTH_DAYS = 3;
+
+function livingMonthStats(
+  per: Period,
+  groupMap = buildGroupMap()
+): { total: number; count: number; days: number; ok: boolean } {
+  const rows = listRange(per.from, per.to).filter(
+    (t) =>
+      !t.transfer_id &&
+      t.tipe === "keluar" &&
+      catGroup(t.kategori, groupMap) !== "savings"
+  );
+  const total = rows.reduce((a, t) => a + t.jumlah, 0);
+  const days = new Set(rows.map((t) => t.tanggal.slice(0, 10)).filter(Boolean)).size;
+  return {
+    total,
+    count: rows.length,
+    days,
+    ok:
+      rows.length >= MIN_COMPLETE_MONTH_TX &&
+      days >= MIN_COMPLETE_MONTH_DAYS &&
+      total > 0,
+  };
+}
+
 // THR/bonus = pemasukan sekali waktu; dipisahkan dari rata-rata pemasukan rutin.
 export function isWindfallCategory(nama: string): boolean {
   const n = nama.toLowerCase().trim();
@@ -160,12 +188,9 @@ export function emergencyFund(): EmergencyFund {
   const groupMap = buildGroupMap();
   const living = lastMonths(4)
     .slice(0, 3)
-    .map((p) =>
-      ringkasRange(p.from, p.to)
-        .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
-        .reduce((a, b) => a + b.total, 0)
-    )
-    .filter((v) => v > 0);
+    .map((p) => livingMonthStats(p, groupMap))
+    .filter((s) => s.ok)
+    .map((s) => s.total);
   const avgMonthly = living.length ? living.reduce((a, b) => a + b, 0) / living.length : 0;
   const months = Math.min(
     24,
@@ -278,7 +303,8 @@ export function healthReadiness(
   hasCategories: boolean
 ): HealthReadiness {
   if (totalTx < 3 || !hasAccounts || !hasCategories) return "empty";
-  if (completedLivingMonths >= 1 && (totalTx >= 15 || activeMonths >= 2)) return "mature";
+  // Data Matang butuh volume minimum + bulan selesai yang sampelnya memadai.
+  if (completedLivingMonths >= 1 && totalTx >= 15) return "mature";
   return "early";
 }
 
@@ -313,15 +339,11 @@ export function computeHealth(periodArg = ""): Health {
   const activeMonths = new Set(
     allTx.map((t) => (t.tanggal ?? "").slice(0, 7)).filter(Boolean)
   ).size;
-  const livingIn = (p: Period): number =>
-    ringkasRange(p.from, p.to)
-      .filter((r) => r.tipe === "keluar" && catGroup(r.kategori, groupMap) !== "savings")
-      .reduce((a, b) => a + b.total, 0);
-  // Bulan selesai = tiga bulan sebelum bulan berjalan (bukan bulan berjalan).
+  // Bulan selesai = tiga bulan sebelum bulan berjalan (bukan bulan berjalan),
+  // dan hanya bulan dengan sampel pengeluaran hidup memadai.
   const completedLivingMonths = lastMonths(4)
     .slice(0, 3)
-    .map(livingIn)
-    .filter((x) => x > 0).length;
+    .filter((p) => livingMonthStats(p, groupMap).ok).length;
   const accounts = listAccounts();
   const categories = listCategories();
   const hasAccounts = accounts.length > 0;
@@ -628,7 +650,11 @@ export function computeHealth(periodArg = ""): Health {
       label: "Atur anggaran/target",
       done: budgets.length > 0 || goals.length > 0,
     },
-    { label: "Selesaikan 1 bulan pengeluaran", done: completedLivingMonths >= 1 },
+    {
+      label: "Selesaikan 1 bulan pengeluaran",
+      done: completedLivingMonths >= 1,
+      hint: `min ${MIN_COMPLETE_MONTH_TX} tx/${MIN_COMPLETE_MONTH_DAYS} hari`,
+    },
     {
       label: "Catat ≥ 15 transaksi atau 2 bulan",
       done: totalTx >= 15 || activeMonths >= 2,

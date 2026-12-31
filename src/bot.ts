@@ -108,6 +108,8 @@ import {
   previewYearClose,
   confirmYearClose,
   unlockMonth,
+  correctLockedTx,
+  listAuditSummary,
 } from "./closing";
 import { HELP } from "./bot/help";
 import {
@@ -740,12 +742,33 @@ async function handleMessageInner(input: string): Promise<Reply> {
 
   if (["versi", "version", "v"].includes(low)) return { text: `Stacker v${APP_VERSION}` };
 
+  if (/^koreksi\s+#?\d+\b/i.test(text)) {
+    try {
+      const hit = text.match(/^koreksi\s+#?(\d+)\s+(?:jadi|menjadi|=)\s*(.+)$/i);
+      if (hit) {
+        const p = parseLocal(hit[2]);
+        if (!p) return { text: "Nominal koreksi tidak kebaca. Contoh: `koreksi #12 jadi 200rb`." };
+        return correctLockedTx(Number(hit[1]), "jadi", p.result.jumlah);
+      }
+      const del = text.match(/^koreksi\s+#?(\d+)\s+(?:hapus|batal|batalkan)$/i);
+      if (del) return correctLockedTx(Number(del[1]), "hapus");
+      return {
+        text: "Format koreksi: `koreksi #12 jadi 200rb` atau `koreksi #12 hapus` (entri koreksi di bulan berjalan).",
+      };
+    } catch (e) {
+      return { text: (e as Error).message };
+    }
+  }
+
   if (/^(tutup|buka)\b/i.test(text)) {
     try {
+      if (/^tutup\s+riwayat\b/i.test(text)) {
+        return { text: listAuditSummary(), pre: true };
+      }
       if (/^buka\b/i.test(text)) {
-        const bm = text.match(/^buka\s+(\d{4})-(\d{1,2})$/i);
-        if (!bm) return { text: "Format: `buka 2026-11`." };
-        return unlockMonth(`${bm[1]}-${bm[2].padStart(2, "0")}`);
+        const bm = text.match(/^buka\s+(\d{4})-(\d{1,2})(?:\s+(konfirmasi))?$/i);
+        if (!bm) return { text: "Format: `buka 2026-11` (pratinjau) atau `buka 2026-11 konfirmasi`." };
+        return unlockMonth(`${bm[1]}-${bm[2].padStart(2, "0")}`, !!bm[3]);
       }
       const confirm = /\s+konfirmasi\s*$/i.test(text);
       let base = confirm ? text.replace(/\s+konfirmasi\s*$/i, "").trim() : text.trim();

@@ -66,7 +66,8 @@ await check("kesehatan: menunggu data saat kosong & ambang kesiapan", async () =
   assert.equal(healthReadiness(3, 2, 0, true, true), "early");
   assert.equal(healthReadiness(15, 2, 0, false, true), "empty");
   assert.equal(healthReadiness(15, 1, 1, true, true), "mature");
-  assert.equal(healthReadiness(3, 2, 1, true, true), "mature");
+  assert.equal(healthReadiness(3, 2, 1, true, true), "early");
+  assert.equal(healthReadiness(53, 2, 0, true, true), "early");
 });
 
 await check("pendapatan gaji masuk ke BSI", async () => {
@@ -1957,9 +1958,19 @@ await check("tutup buku bulanan: pratinjau, kunci, proteksi, buka", async () => 
   const makanId = last(tMakan)!.id;
   assert(last(tGaji)?.kategori === "Gaji", "gaji 2011 tercatat");
 
+  const now = new Date();
+  const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const fut = await handleMessage("tutup 2099-01");
+  assert(fut.text.includes("bulan masa depan"), "tutup bulan masa depan ditolak");
+  const cur = await handleMessage(`tutup ${curYm}`);
+  assert(cur.text.includes("belum selesai"), "tutup bulan berjalan ditolak");
+
   const pv = await handleMessage("tutup 2011-03");
   assert(pv.text.includes("Tutup buku 2011-03"), "pratinjau tutup bulanan");
   assert(pv.text.includes("Validasi:"), "pratinjau memuat validasi");
+  assert(pv.text.includes("Arus periode:"), "label arus periode");
+  assert(pv.text.includes("Saldo akhir akun per"), "label saldo historis");
+  assert(pv.text.includes("Saldo dompet saat ini"), "label saldo dompet saat ini");
   assert(pv.text.includes("tutup 2011-03 konfirmasi"), "perintah konfirmasi ditampilkan");
   assert(!dbmod.getPeriodLock("2011-03"), "pratinjau belum mengunci");
 
@@ -1991,9 +2002,32 @@ await check("tutup buku bulanan: pratinjau, kunci, proteksi, buka", async () => 
   assert(blockedDel.text.includes("sudah ditutup"), "hapus tx terkunci ditolak");
   assert(dbmod.getTx(makanId), "tx terkunci masih ada");
 
-  const buka = await handleMessage("buka 2011-03");
+  // Jalur koreksi berjejak di bulan berjalan, tanpa mengubah tx terkunci.
+  const corr = await handleMessage(`koreksi #${makanId} jadi 150rb`);
+  assert(corr.text.includes("Entri koreksi"), "koreksi membuat entri baru");
+  const adj = corr.txs?.[0] as { kategori?: string; tipe?: string; jumlah?: number } | undefined;
+  assert.equal(adj?.kategori, "Koreksi", "kategori koreksi");
+  assert.equal(adj?.tipe, "keluar", "koreksi tambahan pengeluaran");
+  assert.equal(adj?.jumlah, 50_000, "selisih koreksi 50rb");
+  assert.equal(dbmod.getTx(makanId)!.jumlah, 100_000, "tx asli terkunci tidak berubah");
+  assert(
+    dbmod.listPeriodAuditFor("2011-03").some((a) => a.aksi === "koreksi"),
+    "audit koreksi tercatat"
+  );
+  const riwayat = await handleMessage("tutup riwayat");
+  assert(riwayat.text.includes("Riwayat audit") && riwayat.text.includes("koreksi"), "riwayat audit tampil");
+
+  const bukaPreview = await handleMessage("buka 2011-03");
+  assert(bukaPreview.text.includes("Buka kunci 2011-03"), "buka minta konfirmasi");
+  assert(bukaPreview.text.includes("konfirmasi"), "contoh konfirmasi buka");
+  assert(dbmod.getPeriodLock("2011-03"), "belum terbuka sebelum konfirmasi");
+  const buka = await handleMessage("buka 2011-03 konfirmasi");
   assert(buka.text.includes("dibuka"), "buka kunci berhasil");
   assert(!dbmod.getPeriodLock("2011-03"), "kunci terhapus");
+  assert(
+    dbmod.listPeriodAuditFor("2011-03").some((a) => a.aksi === "buka"),
+    "audit buka tercatat"
+  );
   const editOk = await handleMessage(`ubah #${makanId} jadi 200rb`);
   assert(last(editOk), "edit setelah buka berhasil");
   assert.equal(dbmod.getTx(makanId)!.jumlah, 200_000, "nominal tx ter-update");
@@ -2013,6 +2047,7 @@ await check("tutup buku tahunan: arsip (data tetap) & backup", async () => {
   const backupTables = JSON.parse(cf.file!.content).tables;
   assert(Array.isArray(backupTables.period_locks), "backup memuat tabel period_locks");
   assert(Array.isArray(backupTables.annual_snapshots), "backup memuat tabel annual_snapshots");
+  assert(Array.isArray(backupTables.period_audit), "backup memuat tabel period_audit");
   const ann = dbmod.getAnnualSnapshot(2011);
   assert(ann && ann.mode === "arsip", "snapshot tahunan mode arsip");
   assert.equal(dbmod.listPeriodLocks().filter((l) => l.period.startsWith("2011-")).length, 12, "12 bulan terkunci");
@@ -2046,7 +2081,9 @@ await check("tutup buku tahunan: roll-forward (mulai baru) + fallback tahunan", 
   assert(blocked.text.includes("sudah ditutup"), "catat ke tahun roll-forward ditolak");
   const resetBlocked = await handleMessage("reset transaksi");
   assert(resetBlocked.text.includes("Masih ada periode terkunci"), "reset ditolak saat ada kunci");
-  const reopen = await handleMessage("buka 2010-06");
+  const reopenPreview = await handleMessage("buka 2010-06");
+  assert(reopenPreview.text.includes("Buka kunci 2010-06"), "pratinjau buka roll-forward");
+  const reopen = await handleMessage("buka 2010-06 konfirmasi");
   assert(reopen.text.includes("dibuka"), "buka bulan tahun roll-forward");
   assert(reopen.text.includes("roll-forward") || reopen.text.includes("mulai baru") || reopen.text.includes("backup"), "peringatan arsip roll-forward");
 });

@@ -374,6 +374,7 @@ test("ekspor backup JSON lewat menu penyimpanan", async ({ page }) => {
   await page.locator("#export").click();
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/^stacker-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  await expect(page.locator("#storeLines")).not.toContainText("Backup terakhir: belum pernah");
 
   const path = await file.path();
   expect(path).toBeTruthy();
@@ -1676,7 +1677,18 @@ test("Kesehatan finansial: Data Awal lalu Data Matang & pilar interaktif", async
 
   await page.locator("#dashBack").click();
   await page.locator("#infoClose").click();
-  await chat(page, `${iso(1)} makan 1jt`);
+  const prevDay = (day: number): string => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 1, day);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  };
+  for (const [day, amt] of [
+    [10, "200rb"], [10, "200rb"], [11, "200rb"], [12, "200rb"], [12, "200rb"],
+  ] as [number, string][]) {
+    await chat(page, `${prevDay(day)} makan ${amt}`);
+  }
   await page.locator("#info").click();
   await page.locator("#openDash").click();
   await expect(page.locator("#healthBadge")).toHaveText("Data Matang");
@@ -1684,17 +1696,58 @@ test("Kesehatan finansial: Data Awal lalu Data Matang & pilar interaktif", async
   await expect(page.locator("#healthChecklist")).toHaveCount(0);
 });
 
+test("bulan dengan 1 transaksi kecil tidak mematangkan skor", async ({ page }) => {
+  await boot(page);
+  await chat(page, "gaji 10jt");
+  await chat(page, "makan 2jt");
+  await chat(page, "transport 500rb");
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#healthScore")).toHaveText("75");
+  await page.locator("#dashBack").click();
+  await page.locator("#infoClose").click();
+  const d = new Date();
+  d.setMonth(d.getMonth() - 1, 10);
+  const thinDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-10`;
+  await chat(page, `${thinDate} makan 10rb`);
+  await page.locator("#info").click();
+  await page.locator("#openDash").click();
+  await expect(page.locator("#healthBadge")).toHaveText("Data Awal");
+  await expect(page.locator("#healthNote")).toContainText("Skor awal (estimasi)");
+  await expect(page.locator("#healthScore")).not.toHaveText("100");
+  await expect(page.locator("#healthScore")).toHaveText("75");
+});
+
+test("pengingat tutup buku bulan lalu muncul sekali per bulan", async ({ page }) => {
+  await boot(page);
+  const d = new Date();
+  d.setMonth(d.getMonth() - 1, 10);
+  const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const tgl = `${ym}-10`;
+  await chat(page, `${tgl} makan 50rb`);
+  const notice = page.locator("#chat .bubble").filter({ hasText: `Tutup buku ${ym} belum dilakukan` });
+  await expect(notice.last()).toBeVisible();
+  await chat(page, "cls");
+  await chat(page, "saldo");
+  await expect(page.locator("#chat .bubble").filter({ hasText: `Tutup buku ${ym} belum dilakukan` })).toHaveCount(0);
+});
+
 test("dana darurat: aktif, isi, dan tampil di Ringkasan", async ({ page }) => {
   await boot(page);
-  const iso = (monthsAgo: number): string => {
+  const isoDay = (monthsAgo: number, day: number): string => {
     const d = new Date();
-    d.setMonth(d.getMonth() - monthsAgo, 10);
+    d.setMonth(d.getMonth() - monthsAgo, day);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
       d.getDate()
     ).padStart(2, "0")}`;
   };
-  await chat(page, `${iso(2)} makan 1jt`);
-  await chat(page, `${iso(1)} makan 1jt`);
+  for (const monthsAgo of [2, 1]) {
+    for (const [day, amt] of [
+      [10, "200rb"], [10, "200rb"], [11, "200rb"], [12, "200rb"], [12, "200rb"],
+    ] as [number, string][]) {
+      await chat(page, `${isoDay(monthsAgo, day)} makan ${amt}`);
+    }
+  }
   await chat(page, "darurat aktif");
   await expect(
     page.locator("#chat .bubble").filter({ hasText: "Dana darurat aktif" })
@@ -2105,11 +2158,14 @@ test("autocomplete #tag & filter #tag di modal Cari", async ({ page }) => {
 
 test("tutup buku bulanan: pratinjau, kunci, tolak transaksi, buka", async ({ page }) => {
   await boot(page);
+  await chat(page, "tutup 2099-01");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "bulan masa depan" }).last()).toBeVisible();
   await chat(page, "2025-11-10 makan 100rb");
   await expect(page.locator("#chat .tx").last()).toContainText("Makanan");
   await chat(page, "tutup 2025-11");
   const preview = page.locator("#chat .bubble").filter({ hasText: "Tutup buku 2025-11" }).last();
   await expect(preview).toContainText("Validasi:");
+  await expect(preview).toContainText("Saldo dompet saat ini");
   await expect(preview).toContainText("tutup 2025-11 konfirmasi");
   await chat(page, "tutup 2025-11 konfirmasi");
   await expect(
@@ -2119,9 +2175,26 @@ test("tutup buku bulanan: pratinjau, kunci, tolak transaksi, buka", async ({ pag
   await expect(page.locator("#chat .bubble").filter({ hasText: "sudah ditutup" }).last()).toBeVisible();
   await expect(page.locator("#chat .tx")).toHaveCount(1);
   await chat(page, "buka 2025-11");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Buka kunci 2025-11" }).last()).toBeVisible();
+  await chat(page, "buka 2025-11 konfirmasi");
   await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2025-11" }).last()).toBeVisible();
   await chat(page, "2025-11-20 makan 50rb");
   await expect(page.locator("#chat .tx")).toHaveCount(2);
+});
+
+test("koreksi berjejak di bulan berjalan untuk transaksi terkunci", async ({ page }) => {
+  await boot(page);
+  await chat(page, "2025-10-10 makan 100rb");
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+  await chat(page, "tutup 2025-10 konfirmasi");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "berhasil" }).last()).toBeVisible();
+  await chat(page, "koreksi #1 jadi 150rb");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Entri koreksi" }).last()).toBeVisible();
+  await expect(page.locator("#chat .tx")).toHaveCount(2);
+  await expect(page.locator("#chat .tx").last()).toContainText("Koreksi");
+  await expect(page.locator("#chat .tx").first()).toContainText("Rp100.000");
+  await chat(page, "tutup riwayat");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Riwayat audit" }).last()).toContainText("koreksi");
 });
 
 test("tutup buku tahunan: backup otomatis, kunci 12 bulan, laporan tetap", async ({ page }) => {
@@ -2146,17 +2219,19 @@ test("tutup buku tahunan: backup otomatis, kunci 12 bulan, laporan tetap", async
     page.locator("#chat .bubble").filter({ hasText: "Laporan Tahunan 2024" }).last()
   ).toContainText("Gaji: Rp2.000.000");
   await chat(page, "buka 2024-06");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Buka kunci 2024-06" }).last()).toBeVisible();
+  await chat(page, "buka 2024-06 konfirmasi");
   await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2024-06" }).last()).toBeVisible();
 });
 
-test("dokumen v2.53.0: presentasi kontra honor & catatan zakat", async ({ page }) => {
+test("dokumen v2.53.1: presentasi kontra honor & catatan zakat", async ({ page }) => {
   await page.goto("/presentasi.html");
-  await expect(page.locator("body")).toContainText("v2.53.0");
+  await expect(page.locator("body")).toContainText("v2.53.1");
   await expect(page.locator("body")).toContainText("Pengembalian Honor = kontra-pemasukan");
   await expect(page.locator("body")).toContainText("pengembalian honor 1jt");
   await expect(page.locator("body")).toContainText("tunjangan dikembalikan 1jt");
   await page.goto("/guidebook.html");
-  await expect(page.locator("body")).toContainText("v2.53.0");
+  await expect(page.locator("body")).toContainText("v2.53.1");
   await expect(page.locator("body")).toContainText("Rekap tidak menghitung dasar pemasukan");
   await expect(page.locator("body")).toContainText("kontra honor tidak mengubah angka rekap zakat");
 });

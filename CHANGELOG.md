@@ -3,6 +3,12 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.53.1]
+- **Tutup buku: validasi & label**: bulan berjalan/masa depan ditolak; pratinjau membedakan arus periode, saldo historis per akhir bulan, dan saldo dompet saat ini; pengingat bulan lalu belum ditutup muncul sekali per bulan; `tutup riwayat` + tabel `period_audit`.
+- **Koreksi berjejak & buka aman**: `koreksi #12 jadi 200rb` / `koreksi #12 hapus` membuat entri kategori Koreksi di bulan berjalan + audit tanpa mengubah tx terkunci; `buka YYYY-MM` kini pratinjau dan `buka YYYY-MM konfirmasi` membuka + audit; audit ikut backup/restore/reset.
+- **Skor & Data Matang**: bulan selesai harus ≥5 tx pengeluaran hidup di ≥3 hari berbeda; Data Matang butuh ≥15 tx + bulan valid; rata-rata dana darurat mengabaikan bulan tipis.
+- **Perbaikan UI & tes**: panel backup langsung ter-update setelah ekspor; nominal kartu transaksi dirender ulang dari jumlah terbaru setelah edit. Smoke 116, e2e 101; dokumen v2.53.1.
+
 ## [2.53.0]
 - **Tutup buku bulanan (soft close)**: tabel `period_locks`; `tutup 2026-11` / `tutup bulan lalu` menampilkan pratinjau rekonsiliasi + validasi duplikat, berulang, rollover anggaran, integritas, saldo, dan skor; `tutup 2026-11 konfirmasi` mengunci. Catat/ubah/hapus transaksi bertanggal periode terkunci ditolak; `buka 2026-11` untuk revisi; undo dikosongkan saat kunci.
 - **Tutup buku tahunan & arsip**: tabel `annual_snapshots`; `tutup 2026` = mode arsip (12 bulan terkunci, snapshot, backup JSON otomatis, transaksi tetap), `tutup 2026 arsip` = roll-forward (backup + snapshot, saldo akhir dipindah ke dasar berikutnya, transaksi tahun dibersihkan; laporan tahunan memakai snapshot). Backup/restore & reset mencakup tabel baru; UI mengunduh backup otomatis.
