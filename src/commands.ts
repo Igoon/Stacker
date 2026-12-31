@@ -7,6 +7,7 @@ export const COMMAND_WORDS: readonly string[] = [
   "anggaran", "berulang", "utang", "piutang", "hutang", "bayar", "patungan", "split", "target", "darurat", "tag", "alokasi", "skor", "laporan",
   "ringkasan", "report", "grafik", "chart", "dashboard", "csv", "export",
   "cari", "duplikat", "lihat", "riwayat", "history", "list", "ai", "versi", "version",
+  "tutup", "buka",
   "help", "bantuan", "cls", "clear", "bersihkan",
 ];
 

@@ -42,8 +42,10 @@ import {
   listDebts,
   listRange,
   listRecurring,
+  listPeriodLocks,
   listTx,
   payDebt,
+  PeriodLockedError,
   ringkasRange,
   reconcileAccount,
   renameAccount,
@@ -100,6 +102,13 @@ import { exportJson, importJson } from "./backup";
 import { encryptJson } from "./crypto";
 import { aiEnabled, aiResetUsage, aiStats, parseGemini } from "./ai";
 import { APP_VERSION } from "./version";
+import {
+  previewMonthClose,
+  confirmMonthClose,
+  previewYearClose,
+  confirmYearClose,
+  unlockMonth,
+} from "./closing";
 import { HELP } from "./bot/help";
 import {
   annualReport,
@@ -149,6 +158,8 @@ export interface Reply {
   lock?: boolean;
   svg?: string;
   help?: boolean;
+  noUndo?: boolean;
+  autoSaveFile?: boolean;
 }
 
 const TIPE_AKUN = ["bank", "ewallet", "cash"];
@@ -681,8 +692,20 @@ export async function handleMessage(input: string): Promise<Reply> {
 
   const before = currentState();
   const beforeChanges = totalChanges();
-  const r = await handleMessageInner(text);
+  let r: Reply;
+  try {
+    r = await handleMessageInner(text);
+  } catch (e) {
+    if (e instanceof PeriodLockedError) return { text: e.message };
+    throw e;
+  }
   // Perintah baca tidak mengubah totalChanges: tidak perlu export snapshot.
+  if (r.noUndo) {
+    undoStack.length = 0;
+    redoStack.length = 0;
+    rememberSnapshot(exportJson());
+    return r;
+  }
   if (totalChanges() !== beforeChanges) {
     const after = exportJson();
     if (after !== before) pushUndo(before, actionLabel(text));
@@ -716,6 +739,41 @@ async function handleMessageInner(input: string): Promise<Reply> {
   }
 
   if (["versi", "version", "v"].includes(low)) return { text: `Stacker v${APP_VERSION}` };
+
+  if (/^(tutup|buka)\b/i.test(text)) {
+    try {
+      if (/^buka\b/i.test(text)) {
+        const bm = text.match(/^buka\s+(\d{4})-(\d{1,2})$/i);
+        if (!bm) return { text: "Format: `buka 2026-11`." };
+        return unlockMonth(`${bm[1]}-${bm[2].padStart(2, "0")}`);
+      }
+      const confirm = /\s+konfirmasi\s*$/i.test(text);
+      let base = confirm ? text.replace(/\s+konfirmasi\s*$/i, "").trim() : text.trim();
+      if (/^tutup\s+bulan\s+(?:lalu|kemarin)$/i.test(base)) {
+        const prev = parsePeriod("bulan lalu");
+        if (prev) base = `tutup ${prev.from.slice(0, 7)}`;
+      }
+      const mm = base.match(/^tutup\s+(\d{4})-(\d{1,2})$/i);
+      if (mm) {
+        const ym = `${mm[1]}-${mm[2].padStart(2, "0")}`;
+        if (confirm) return confirmMonthClose(ym);
+        return { text: previewMonthClose(ym) };
+      }
+      const my = base.match(/^tutup\s+(\d{4})(?:\s+(arsip))?$/i);
+      if (my) {
+        const year = Number(my[1]);
+        const mode = my[2] ? "mulai-baru" : "arsip";
+        if (confirm) return confirmYearClose(year, mode);
+        return { text: previewYearClose(year, mode) };
+      }
+      return {
+        text:
+          "Format: `tutup 2026-11`, `tutup bulan lalu`, `tutup 2026`, `tutup 2026 arsip`, atau `buka 2026-11`.",
+      };
+    } catch (e) {
+      return { text: (e as Error).message };
+    }
+  }
 
   if (low === "alias" || /^alias\s+(?:list|daftar)$/i.test(text)) {
     return { text: aliasesText() };
@@ -844,6 +902,14 @@ async function handleMessageInner(input: string): Promise<Reply> {
     const rm = text.match(/^reset\s+(transaksi|laporan|semua|kategori|akun)$/i);
     if (rm) {
       const kind = rm[1].toLowerCase();
+      const locks = listPeriodLocks();
+      if (locks.length && kind !== "semua" && kind !== "kategori") {
+        return {
+          text:
+            `Masih ada periode terkunci (${locks.map((l) => l.period).join(", ")}). ` +
+            "Buka kunci dengan `buka YYYY-MM` sebelum reset data. Reset total (`reset semua`) tetap menghapus kunci.",
+        };
+      }
       const back = {
         name: `backup-pre-reset-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
         content: exportJson(),

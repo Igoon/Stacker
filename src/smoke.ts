@@ -1951,5 +1951,105 @@ await check("pengembalian honor: kontra-pemasukan, bukan pengeluaran", async () 
   );
 });
 
+await check("tutup buku bulanan: pratinjau, kunci, proteksi, buka", async () => {
+  const tMakan = await handleMessage("2011-03-10 makan 100rb bsi");
+  const tGaji = await handleMessage("2011-03-15 gaji 1jt bsi");
+  const makanId = last(tMakan)!.id;
+  assert(last(tGaji)?.kategori === "Gaji", "gaji 2011 tercatat");
+
+  const pv = await handleMessage("tutup 2011-03");
+  assert(pv.text.includes("Tutup buku 2011-03"), "pratinjau tutup bulanan");
+  assert(pv.text.includes("Validasi:"), "pratinjau memuat validasi");
+  assert(pv.text.includes("tutup 2011-03 konfirmasi"), "perintah konfirmasi ditampilkan");
+  assert(!dbmod.getPeriodLock("2011-03"), "pratinjau belum mengunci");
+
+  const cf = await handleMessage("tutup 2011-03 konfirmasi");
+  assert(cf.text.includes("berhasil"), "konfirmasi tutup berhasil");
+  const lock = dbmod.getPeriodLock("2011-03");
+  assert(lock && lock.status === "closed", "periode terkunci");
+  const snap = JSON.parse(lock!.snapshot_json) as {
+    masuk: number; keluar: number; net: number;
+    saldo_akhir: { akun: string; saldo: number }[];
+    skor: number | null; transaksi: number;
+  };
+  assert.equal(snap.masuk, 1_000_000, "snapshot masuk");
+  assert.equal(snap.keluar, 100_000, "snapshot keluar");
+  assert.equal(snap.net, 900_000, "snapshot net");
+  assert.equal(snap.saldo_akhir.find((a) => a.akun === "BSI")?.saldo, 900_000, "snapshot saldo BSI");
+  assert.equal(snap.saldo_akhir.reduce((a, x) => a + x.saldo, 0), 900_000, "snapshot total akun");
+  assert.equal(snap.transaksi, 2, "snapshot jumlah transaksi");
+  assert.equal(undoLabel(), null, "undo dikosongkan setelah kunci");
+
+  const beforeCount = count();
+  const blockedAdd = await handleMessage("2011-03-20 makan 50rb bsi");
+  assert(blockedAdd.text.includes("sudah ditutup"), "catat tanggal terkunci ditolak");
+  assert.equal(count(), beforeCount, "tidak ada tx bertambah");
+  const blockedEdit = await handleMessage(`ubah #${makanId} jadi 200rb`);
+  assert(blockedEdit.text.includes("sudah ditutup"), "ubah tx terkunci ditolak");
+  assert.equal(dbmod.getTx(makanId)!.jumlah, 100_000, "nominal tx terkunci tetap");
+  const blockedDel = await handleMessage(`hapus #${makanId}`);
+  assert(blockedDel.text.includes("sudah ditutup"), "hapus tx terkunci ditolak");
+  assert(dbmod.getTx(makanId), "tx terkunci masih ada");
+
+  const buka = await handleMessage("buka 2011-03");
+  assert(buka.text.includes("dibuka"), "buka kunci berhasil");
+  assert(!dbmod.getPeriodLock("2011-03"), "kunci terhapus");
+  const editOk = await handleMessage(`ubah #${makanId} jadi 200rb`);
+  assert(last(editOk), "edit setelah buka berhasil");
+  assert.equal(dbmod.getTx(makanId)!.jumlah, 200_000, "nominal tx ter-update");
+  assert.equal(undoLabel(), "ubah #" + makanId + " jadi 200rb", "undo kembali tersedia setelah edit");
+});
+
+await check("tutup buku tahunan: arsip (data tetap) & backup", async () => {
+  const pv = await handleMessage("tutup 2011");
+  assert(pv.text.includes("Tutup tahun 2011"), "pratinjau tahunan");
+  assert(pv.text.includes("ARSIP"), "mode arsip default");
+  assert(pv.text.includes("Checklist akhir tahun"), "checklist ada");
+  assert(pv.text.includes("Rekap zakat 2011"), "rekap zakat ada");
+  const cf = await handleMessage("tutup 2011 konfirmasi");
+  assert(cf.text.includes("Tutup tahun 2011 berhasil"), "konfirmasi tahunan berhasil");
+  assert(cf.file?.name.startsWith("backup-sebelum-tutup-2011-"), "backup otomatis dibuat");
+  assert(cf.autoSaveFile === true, "backup ditandai auto-save");
+  const backupTables = JSON.parse(cf.file!.content).tables;
+  assert(Array.isArray(backupTables.period_locks), "backup memuat tabel period_locks");
+  assert(Array.isArray(backupTables.annual_snapshots), "backup memuat tabel annual_snapshots");
+  const ann = dbmod.getAnnualSnapshot(2011);
+  assert(ann && ann.mode === "arsip", "snapshot tahunan mode arsip");
+  assert.equal(dbmod.listPeriodLocks().filter((l) => l.period.startsWith("2011-")).length, 12, "12 bulan terkunci");
+  assert(dbmod.listAll().some((t) => t.tanggal.startsWith("2011-03")), "transaksi arsip tetap ada");
+  assert.equal(annualReport(2011).masuk, 1_000_000, "laporan tahunan tetap jalan");
+  assert((await handleMessage("2011-03-21 makan 10rb bsi")).text.includes("sudah ditutup"), "bulan dalam tahun terkunci");
+  assert.equal(undoLabel(), null, "undo kosong setelah tutup tahun");
+});
+
+await check("tutup buku tahunan: roll-forward (mulai baru) + fallback tahunan", async () => {
+  await handleMessage("2010-06-10 gaji 2jt bsi");
+  await handleMessage("2010-06-15 makan 500rb bsi");
+  const saldoBefore = dbmod.saldo();
+  const bsiBefore = dbmod.accountBalances().find((a) => a.nama === "BSI")!.saldo;
+  const pv = await handleMessage("tutup 2010 arsip");
+  assert(pv.text.includes("MULAI BARU"), "pratinjau roll-forward");
+  const cf = await handleMessage("tutup 2010 arsip konfirmasi");
+  assert(cf.text.includes("Tutup tahun 2010 berhasil"), "konfirmasi roll-forward berhasil");
+  assert(cf.file?.name.startsWith("backup-sebelum-tutup-2010-"), "backup roll-forward ada");
+  assert.equal(dbmod.getAnnualSnapshot(2010)?.mode, "mulai-baru", "snapshot mode mulai-baru");
+  assert.equal(dbmod.listAll().filter((t) => t.tanggal.startsWith("2010-")).length, 0, "tx 2010 dibersihkan");
+  assert.equal(dbmod.saldo(), saldoBefore, "saldo total tidak berubah");
+  assert.equal(dbmod.accountBalances().find((a) => a.nama === "BSI")!.saldo, bsiBefore, "saldo BSI tidak berubah");
+  const rep = annualReport(2010);
+  assert.equal(rep.masuk, 2_000_000, "fallback tahunan: masuk");
+  assert.equal(rep.keluar, 500_000, "fallback tahunan: keluar");
+  assert.equal(rep.net, 1_500_000, "fallback tahunan: net");
+  assert.equal(rep.masukCats.find((c) => c.kategori === "Gaji")?.total, 2_000_000, "fallback kategori");
+  assert.equal(dbmod.listPeriodLocks().filter((l) => l.period.startsWith("2010-")).length, 12, "12 bulan 2010 terkunci");
+  const blocked = await handleMessage("2010-06-20 makan 10rb bsi");
+  assert(blocked.text.includes("sudah ditutup"), "catat ke tahun roll-forward ditolak");
+  const resetBlocked = await handleMessage("reset transaksi");
+  assert(resetBlocked.text.includes("Masih ada periode terkunci"), "reset ditolak saat ada kunci");
+  const reopen = await handleMessage("buka 2010-06");
+  assert(reopen.text.includes("dibuka"), "buka bulan tahun roll-forward");
+  assert(reopen.text.includes("roll-forward") || reopen.text.includes("mulai baru") || reopen.text.includes("backup"), "peringatan arsip roll-forward");
+});
+
 console.log(`\n${pass} ok, ${fail} fail`);
 if (fail > 0) process.exit(1);

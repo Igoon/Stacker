@@ -129,6 +129,22 @@ CREATE TABLE IF NOT EXISTS goals (
   tenggat    TEXT,
   created_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS period_locks (
+  period        TEXT PRIMARY KEY,
+  status        TEXT NOT NULL DEFAULT 'closed',
+  closed_at     TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  catatan       TEXT
+);
+
+CREATE TABLE IF NOT EXISTS annual_snapshots (
+  year          INTEGER PRIMARY KEY,
+  mode          TEXT NOT NULL,
+  closed_at     TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  backup_name   TEXT
+);
 `);
 
   // Index untuk kueri laporan/riwayat pada data besar.
@@ -357,6 +373,155 @@ export interface Tx {
 
 const today = () => isoLocal();
 
+export class PeriodLockedError extends Error {
+  period: string;
+  constructor(period: string) {
+    super(
+      `Periode ${period} sudah ditutup (tutup buku). Buka kunci dulu dengan \`buka ${period}\` untuk revisi.`
+    );
+    this.name = "PeriodLockedError";
+    this.period = period;
+  }
+}
+
+export interface PeriodLock {
+  period: string;
+  status: string;
+  closed_at: string;
+  snapshot_json: string;
+  catatan: string | null;
+}
+
+export interface AnnualSnapshot {
+  year: number;
+  mode: string;
+  closed_at: string;
+  snapshot_json: string;
+  backup_name: string | null;
+}
+
+const periodOf = (tanggalOrPeriod: string): string => tanggalOrPeriod.slice(0, 7);
+
+export function getPeriodLock(period: string): PeriodLock | undefined {
+  return db
+    .prepare(`SELECT * FROM period_locks WHERE period = ?`)
+    .get(periodOf(period)) as PeriodLock | undefined;
+}
+
+export function listPeriodLocks(): PeriodLock[] {
+  return db.prepare(`SELECT * FROM period_locks ORDER BY period ASC`).all() as PeriodLock[];
+}
+
+export function isPeriodLocked(tanggalOrPeriod: string): boolean {
+  return !!getPeriodLock(tanggalOrPeriod);
+}
+
+export function assertPeriodOpen(tanggalOrPeriod: string): void {
+  const p = periodOf(tanggalOrPeriod);
+  if (p && getPeriodLock(p)) throw new PeriodLockedError(p);
+}
+
+export function lockPeriods(
+  items: { period: string; snapshot: unknown; catatan?: string | null }[],
+  closedAt = new Date().toISOString()
+): void {
+  const stmt = db.prepare(
+    `INSERT INTO period_locks (period, status, closed_at, snapshot_json, catatan)
+     VALUES (?, 'closed', ?, ?, ?)
+     ON CONFLICT(period) DO UPDATE SET
+       status = 'closed', closed_at = excluded.closed_at,
+       snapshot_json = excluded.snapshot_json, catatan = excluded.catatan`
+  );
+  db.transaction(() => {
+    for (const it of items) {
+      const p = periodOf(it.period);
+      if (!/^\d{4}-\d{2}$/.test(p)) throw new Error(`Periode tidak valid: ${it.period}`);
+      stmt.run(p, closedAt, JSON.stringify(it.snapshot ?? {}), it.catatan ?? null);
+    }
+  });
+}
+
+export function unlockPeriod(period: string): boolean {
+  return db.prepare(`DELETE FROM period_locks WHERE period = ?`).run(periodOf(period)).changes > 0;
+}
+
+export function getAnnualSnapshot(year: number): AnnualSnapshot | undefined {
+  return db
+    .prepare(`SELECT * FROM annual_snapshots WHERE year = ?`)
+    .get(year) as AnnualSnapshot | undefined;
+}
+
+export function listAnnualSnapshots(): AnnualSnapshot[] {
+  return db.prepare(`SELECT * FROM annual_snapshots ORDER BY year ASC`).all() as AnnualSnapshot[];
+}
+
+export function saveAnnualSnapshot(input: {
+  year: number;
+  mode: string;
+  snapshot: unknown;
+  backupName?: string | null;
+  closedAt?: string;
+}): void {
+  db.prepare(
+    `INSERT INTO annual_snapshots (year, mode, closed_at, snapshot_json, backup_name)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(year) DO UPDATE SET
+       mode = excluded.mode, closed_at = excluded.closed_at,
+       snapshot_json = excluded.snapshot_json, backup_name = excluded.backup_name`
+  ).run(
+    input.year,
+    input.mode,
+    input.closedAt ?? new Date().toISOString(),
+    JSON.stringify(input.snapshot ?? {}),
+    input.backupName ?? null
+  );
+}
+
+// Roll-forward: saldo tahun ditutup dipertahankan dengan menambah net flow tahun
+// ke saldo_awal akun, lalu transaksi tahun itu dibersihkan (sudah ada di backup).
+export function rollForwardYear(year: number): number {
+  const from = `${year}-01-01`;
+  const to = `${year}-12-31`;
+  return db.transaction(() => {
+    const flows = db
+      .prepare(
+        `SELECT account_id,
+                COALESCE(SUM(CASE WHEN tipe='masuk' THEN jumlah ELSE -jumlah END), 0) AS net
+           FROM transactions
+          WHERE tanggal >= ? AND tanggal <= ? AND account_id IS NOT NULL
+          GROUP BY account_id`
+      )
+      .all(from, to) as { account_id: number; net: number }[];
+    const upd = db.prepare(`UPDATE accounts SET saldo_awal = saldo_awal + ? WHERE id = ?`);
+    for (const f of flows) upd.run(f.net, f.account_id);
+    const del = db
+      .prepare(`DELETE FROM transactions WHERE tanggal >= ? AND tanggal <= ?`)
+      .run(from, to).changes;
+    return del;
+  });
+}
+
+export function accountBalanceAsOf(id: number, isoDate: string): number {
+  const acc = db.prepare(`SELECT saldo_awal FROM accounts WHERE id = ?`).get(id) as
+    | { saldo_awal: number }
+    | undefined;
+  if (!acc) return 0;
+  const flow = db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN tipe='masuk' THEN jumlah ELSE -jumlah END), 0) AS s
+         FROM transactions WHERE account_id = ? AND tanggal <= ?`
+    )
+    .get(id, isoDate) as { s: number };
+  return acc.saldo_awal + flow.s;
+}
+
+export function accountBalancesAsOf(isoDate: string): Account[] {
+  return listAccounts().map((a) => {
+    const saldo = accountBalanceAsOf(a.id, isoDate);
+    return { ...a, saldo, rupiah: rupiahSigned(saldo) };
+  });
+}
+
 const TX_SELECT = `
   SELECT t.*, a.nama AS akun, c.ikon AS ikon
     FROM transactions t
@@ -372,6 +537,7 @@ export function addTx(input: {
   account_id?: number | null;
   transfer_id?: string | null;
 }): Tx {
+  assertPeriodOpen(input.tanggal ?? today());
   const info = db
     .prepare(
       `INSERT INTO transactions (tanggal, jumlah, tipe, kategori, catatan, account_id, transfer_id)
@@ -551,6 +717,8 @@ export function updateTx(
 ): Tx | undefined {
   const cur = getTx(id);
   if (!cur) return undefined;
+  assertPeriodOpen(cur.tanggal);
+  if (fields.tanggal) assertPeriodOpen(fields.tanggal);
   const next = { ...cur, ...fields };
   db.prepare(
     `UPDATE transactions
@@ -565,6 +733,7 @@ export function updateTx(
 export function updateTransferAmount(id: number, jumlah: number): Tx[] | null {
   const tx = getTx(id);
   if (!tx?.transfer_id) return null;
+  assertPeriodOpen(tx.tanggal);
   const rows = db
     .prepare(`SELECT id FROM transactions WHERE transfer_id = ? ORDER BY id ASC`)
     .all(tx.transfer_id) as { id: number }[];
@@ -580,6 +749,8 @@ export function updateTransferAmount(id: number, jumlah: number): Tx[] | null {
 export function updateTransferDate(id: number, tanggal: string): Tx[] | null {
   const tx = getTx(id);
   if (!tx?.transfer_id) return null;
+  assertPeriodOpen(tx.tanggal);
+  assertPeriodOpen(tanggal);
   const rows = db
     .prepare(`SELECT id FROM transactions WHERE transfer_id = ? ORDER BY id ASC`)
     .all(tx.transfer_id) as { id: number }[];
@@ -594,6 +765,7 @@ export function updateTransferDate(id: number, tanggal: string): Tx[] | null {
 export function deleteTxWithIds(id: number): { removed: number; ids: number[] } {
   const tx = getTx(id);
   if (!tx) return { removed: 0, ids: [] };
+  assertPeriodOpen(tx.tanggal);
   if (tx.transfer_id) {
     const rows = db
       .prepare(`SELECT id FROM transactions WHERE transfer_id = ?`)
@@ -610,6 +782,11 @@ export function deleteTx(id: number): number {
 }
 
 export function deleteAllTx(): number {
+  if (listPeriodLocks().length > 0) {
+    throw new Error(
+      "Masih ada periode terkunci (tutup buku). Buka kuncinya dengan `buka YYYY-MM` sebelum reset transaksi."
+    );
+  }
   return db.prepare(`DELETE FROM transactions`).run().changes;
 }
 
@@ -694,6 +871,8 @@ export function resetAll(): void {
       "categories",
       "accounts",
       "settings",
+      "period_locks",
+      "annual_snapshots",
     ]) {
       db.prepare(`DELETE FROM ${t}`).run();
     }
@@ -1246,6 +1425,14 @@ export function runRecurring(today = isoLocal()): { created: number; entries: st
       const day = Math.min(rec.hari, daysInMonth(y, m));
       const tanggal = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       if (tanggal > today) break;
+      if (isPeriodLocked(tanggal)) {
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+        continue;
+      }
 
       addTx({
         jumlah: rec.jumlah,
@@ -1289,10 +1476,51 @@ export function recurringDue(today = isoLocal()): boolean {
       const day = Math.min(rec.hari, daysInMonth(y, m));
       const tanggal = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       if (tanggal > today) break;
+      if (isPeriodLocked(tanggal)) {
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+        continue;
+      }
       return true;
     }
   }
   return false;
+}
+
+export function pendingRecurring(today = isoLocal()): string[] {
+  const t = today.split("-").map(Number);
+  const ty = t[0];
+  const tm = t[1];
+  const out: string[] = [];
+  for (const rec of listRecurring().filter((r) => r.aktif)) {
+    const anchor = rec.terakhir ?? rec.mulai;
+    const a = anchor.split("-").map(Number);
+    if (a.length < 2 || !a[0] || !a[1]) continue;
+    let y = a[0];
+    let m = a[1] + (rec.terakhir ? 1 : 0);
+    while (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+    let guard = 0;
+    while ((y < ty || (y === ty && m <= tm)) && guard++ < 24) {
+      const day = Math.min(rec.hari, daysInMonth(y, m));
+      const tanggal = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      if (tanggal > today) break;
+      if (!isPeriodLocked(tanggal)) {
+        out.push(`${rec.catatan} ${rupiah(rec.jumlah)} (${tanggal})`);
+      }
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+    }
+  }
+  return out;
 }
 
 // ---------- Utang / piutang (ledger terpisah, tidak mengubah saldo) ----------
@@ -1466,6 +1694,8 @@ export function exportAll(): string {
     debts: listDebts(false),
     goals: listGoals(),
     settings,
+    period_locks: listPeriodLocks(),
+    annual_snapshots: listAnnualSnapshots(),
   };
   return JSON.stringify({ version: 2, exported_at: new Date().toISOString(), tables });
 }
@@ -1505,6 +1735,8 @@ export function inspectBackup(json: string): BackupInspect {
     "debts",
     "goals",
     "settings",
+    "period_locks",
+    "annual_snapshots",
   ];
   for (const k of tableKeys) {
     if (t[k] !== undefined && !Array.isArray(t[k])) {
@@ -1556,7 +1788,18 @@ export function importAll(
     throw new Error("Format backup tidak dikenali.");
   }
   const t = parsed.tables as Record<string, unknown[]>;
-  const tableKeys = ["accounts", "transactions", "categories", "budgets", "recurring", "debts", "goals", "settings"];
+  const tableKeys = [
+    "accounts",
+    "transactions",
+    "categories",
+    "budgets",
+    "recurring",
+    "debts",
+    "goals",
+    "settings",
+    "period_locks",
+    "annual_snapshots",
+  ];
   for (const k of tableKeys) {
     if (t[k] !== undefined && !Array.isArray(t[k])) {
       throw new Error(`Struktur backup rusak: tabel "${k}" tidak valid.`);
@@ -1598,7 +1841,8 @@ export function importAll(
     db.exec(
       `DELETE FROM transactions; DELETE FROM recurring; DELETE FROM accounts;
        DELETE FROM categories; DELETE FROM budgets; DELETE FROM debts;
-       DELETE FROM goals; DELETE FROM settings;`
+       DELETE FROM goals; DELETE FROM settings; DELETE FROM period_locks;
+       DELETE FROM annual_snapshots;`
     );
 
     const insAcc = db.prepare(
@@ -1723,6 +1967,37 @@ export function importAll(
       insSetting.run("pin_hash", localPin.hash);
       insSetting.run("pin_salt", localPin.salt);
       insSetting.run("pin_iter", localPin.iter ?? "120000");
+    }
+
+    const insLock = db.prepare(
+      `INSERT INTO period_locks (period, status, closed_at, snapshot_json, catatan)
+       VALUES (?, ?, ?, ?, ?)`
+    );
+    for (const r of t.period_locks ?? []) {
+      const x = r as PeriodLock;
+      if (!x || typeof x.period !== "string") continue;
+      insLock.run(
+        periodOf(x.period),
+        x.status === "closed" ? "closed" : String(x.status ?? "closed"),
+        x.closed_at ?? new Date().toISOString(),
+        typeof x.snapshot_json === "string" ? x.snapshot_json : JSON.stringify(x.snapshot_json ?? {}),
+        x.catatan ?? null
+      );
+    }
+    const insAnnual = db.prepare(
+      `INSERT INTO annual_snapshots (year, mode, closed_at, snapshot_json, backup_name)
+       VALUES (?, ?, ?, ?, ?)`
+    );
+    for (const r of t.annual_snapshots ?? []) {
+      const x = r as AnnualSnapshot;
+      if (!x || !Number.isInteger(Number(x.year))) continue;
+      insAnnual.run(
+        Number(x.year),
+        String(x.mode ?? "arsip"),
+        x.closed_at ?? new Date().toISOString(),
+        typeof x.snapshot_json === "string" ? x.snapshot_json : JSON.stringify(x.snapshot_json ?? {}),
+        x.backup_name ?? null
+      );
     }
   });
   // Backup baru membawa exported_at. Adopsi bila lebih baru dari metadata lokal
@@ -1907,6 +2182,7 @@ export function bulkUpdateTx(
     for (const id of uniq) {
       const cur = getTx(id);
       if (!cur) continue;
+      assertPeriodOpen(cur.tanggal);
       if (cur.transfer_id && (patch.kategori !== undefined || patch.account_id !== undefined)) {
         skippedTransfers++;
         continue;

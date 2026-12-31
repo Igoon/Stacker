@@ -1641,6 +1641,13 @@ async function send(): Promise<void> {
       const f = r.file as { name: string; content: string };
       saveFile(f.name, f.content);
     }
+    if (r.autoSaveFile && r.file) {
+      const f = r.file as { name: string; content: string };
+      saveFile(f.name, f.content);
+      lastBackupAt = todayStr();
+      void call({ type: "markbackup", tanggal: lastBackupAt });
+      showToast("Backup tutup buku otomatis diunduh.");
+    }
     if (/^reset\s+(transaksi|laporan|semua|akun)$/i.test(text)) {
       clearTxRows();
     } else if (Array.isArray(r.removedIds)) {
@@ -5355,6 +5362,10 @@ async function runSearch(): Promise<void> {
     del.onclick = async () => {
       if (!(await askConfirm(`Hapus transaksi #${t.id} (${t.kategori} ${fmtRp(t.jumlah)})?`, { title: "Hapus transaksi", okText: "Hapus" }))) return;
       const res = await call({ type: "delete", txId: t.id });
+      if (!res.ok) {
+        showToast(String(res.error ?? "Gagal menghapus transaksi."));
+        return;
+      }
       const ids = Array.isArray(res.ids) ? (res.ids as number[]) : [t.id];
       removeTxRows(ids);
       showToast(
@@ -5442,6 +5453,10 @@ async function runDuplicatesReview(): Promise<void> {
       del.onclick = async () => {
         if (!(await askConfirm(`Hapus transaksi #${t.id}?`, { title: "Hapus duplikat", okText: "Hapus" }))) return;
         const res = await call({ type: "delete", txId: t.id });
+        if (!res.ok) {
+          showToast(String(res.error ?? "Gagal menghapus transaksi."));
+          return;
+        }
         const ids = Array.isArray(res.ids) ? (res.ids as number[]) : [t.id];
         removeTxRows(ids);
         showToast(`Transaksi #${t.id} dihapus.`);

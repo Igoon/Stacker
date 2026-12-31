@@ -524,56 +524,64 @@ async function onMessage(msg: InMsg): Promise<void> {
       reply(msg.id, state());
       break;
     case "delete": {
-      const res = deleteTxWithUndo(msg.txId);
-      reply(msg.id, { ok: res.removed > 0, removed: res.removed, ids: res.ids });
+      try {
+        const res = deleteTxWithUndo(msg.txId);
+        reply(msg.id, { ok: res.removed > 0, removed: res.removed, ids: res.ids });
+      } catch (e) {
+        reply(msg.id, { ok: false, error: (e as Error).message });
+      }
       break;
     }
     case "bulktx": {
-      const ids = Array.isArray(msg.ids) ? msg.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
-      if (!ids.length) {
-        reply(msg.id, { ok: false, error: "Pilih minimal 1 transaksi." });
-        break;
-      }
-      if (msg.action === "delete") {
-        const res = bulkDeleteTxWithUndo(ids);
-        reply(msg.id, { ok: res.removed > 0, removed: res.removed, ids: res.ids });
-        break;
-      }
-      if (msg.action === "kategori") {
-        const kat = String(msg.value ?? "").trim();
-        if (!kat) {
-          reply(msg.id, { ok: false, error: "Kategori wajib dipilih." });
+      try {
+        const ids = Array.isArray(msg.ids) ? msg.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+        if (!ids.length) {
+          reply(msg.id, { ok: false, error: "Pilih minimal 1 transaksi." });
           break;
         }
-        const res = bulkUpdateTxWithUndo(ids, { kategori: kat }, `ubah massal kategori (${ids.length} tx)`);
-        reply(msg.id, { ok: true, ...res });
-        break;
-      }
-      if (msg.action === "akun") {
-        const accId = Number(msg.accountId);
-        if (!Number.isInteger(accId) || accId <= 0) {
-          reply(msg.id, { ok: false, error: "Akun wajib dipilih." });
+        if (msg.action === "delete") {
+          const res = bulkDeleteTxWithUndo(ids);
+          reply(msg.id, { ok: res.removed > 0, removed: res.removed, ids: res.ids });
           break;
         }
-        const res = bulkUpdateTxWithUndo(ids, { account_id: accId }, `ubah massal akun (${ids.length} tx)`);
-        reply(msg.id, { ok: true, ...res });
-        break;
-      }
-      if (msg.action === "addtag" || msg.action === "removetag") {
-        const tag = String(msg.value ?? "").trim().replace(/^#/, "");
-        if (!/^[a-zA-Z0-9_-]{2,30}$/.test(tag)) {
-          reply(msg.id, { ok: false, error: "Format tag tidak valid (2-30 huruf/angka)." });
+        if (msg.action === "kategori") {
+          const kat = String(msg.value ?? "").trim();
+          if (!kat) {
+            reply(msg.id, { ok: false, error: "Kategori wajib dipilih." });
+            break;
+          }
+          const res = bulkUpdateTxWithUndo(ids, { kategori: kat }, `ubah massal kategori (${ids.length} tx)`);
+          reply(msg.id, { ok: true, ...res });
           break;
         }
-        const res = bulkUpdateTxWithUndo(
-          ids,
-          msg.action === "addtag" ? { addTag: tag } : { removeTag: tag },
-          `${msg.action === "addtag" ? "tambah" : "hapus"} tag #${tag} (${ids.length} tx)`
-        );
-        reply(msg.id, { ok: true, ...res });
-        break;
+        if (msg.action === "akun") {
+          const accId = Number(msg.accountId);
+          if (!Number.isInteger(accId) || accId <= 0) {
+            reply(msg.id, { ok: false, error: "Akun wajib dipilih." });
+            break;
+          }
+          const res = bulkUpdateTxWithUndo(ids, { account_id: accId }, `ubah massal akun (${ids.length} tx)`);
+          reply(msg.id, { ok: true, ...res });
+          break;
+        }
+        if (msg.action === "addtag" || msg.action === "removetag") {
+          const tag = String(msg.value ?? "").trim().replace(/^#/, "");
+          if (!/^[a-zA-Z0-9_-]{2,30}$/.test(tag)) {
+            reply(msg.id, { ok: false, error: "Format tag tidak valid (2-30 huruf/angka)." });
+            break;
+          }
+          const res = bulkUpdateTxWithUndo(
+            ids,
+            msg.action === "addtag" ? { addTag: tag } : { removeTag: tag },
+            `${msg.action === "addtag" ? "tambah" : "hapus"} tag #${tag} (${ids.length} tx)`
+          );
+          reply(msg.id, { ok: true, ...res });
+          break;
+        }
+        reply(msg.id, { ok: false, error: "Aksi massal tidak dikenal." });
+      } catch (e) {
+        reply(msg.id, { ok: false, error: (e as Error).message });
       }
-      reply(msg.id, { ok: false, error: "Aksi massal tidak dikenal." });
       break;
     }
     case "duplicates": {

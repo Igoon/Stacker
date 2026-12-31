@@ -4,6 +4,7 @@ import {
   debtTotals,
   getBudget,
   getGoalByName,
+  getAnnualSnapshot,
   getSetting,
   isHonorReturnCategory,
   listAccounts,
@@ -1016,6 +1017,22 @@ export function annualReport(yearArg?: number): AnnualReport {
       : new Date().getFullYear();
   const prevYear = year - 1;
   const groupMap = buildGroupMap();
+
+  const annualSnap = getAnnualSnapshot(year);
+  if (annualSnap) {
+    const liveRows = ringkasRange(`${year}-01-01`, `${year}-12-31`);
+    if (liveRows.length === 0) {
+      try {
+        const saved = JSON.parse(annualSnap.snapshot_json) as AnnualReport & {
+          report?: AnnualReport;
+        };
+        if (saved?.report && saved.report.year === year) return saved.report;
+        if (saved && saved.year === year && Array.isArray(saved.months)) return saved;
+      } catch {
+        // snapshot rusak: lanjut hitung dari data aktif
+      }
+    }
+  }
 
   const rows = ringkasRange(`${year}-01-01`, `${year}-12-31`);
   const masukCats = rows

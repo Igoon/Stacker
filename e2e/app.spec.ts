@@ -2103,14 +2103,60 @@ test("autocomplete #tag & filter #tag di modal Cari", async ({ page }) => {
   await page.locator("#searchBack").click();
 });
 
-test("dokumen v2.52.44: presentasi kontra honor & catatan zakat", async ({ page }) => {
+test("tutup buku bulanan: pratinjau, kunci, tolak transaksi, buka", async ({ page }) => {
+  await boot(page);
+  await chat(page, "2025-11-10 makan 100rb");
+  await expect(page.locator("#chat .tx").last()).toContainText("Makanan");
+  await chat(page, "tutup 2025-11");
+  const preview = page.locator("#chat .bubble").filter({ hasText: "Tutup buku 2025-11" }).last();
+  await expect(preview).toContainText("Validasi:");
+  await expect(preview).toContainText("tutup 2025-11 konfirmasi");
+  await chat(page, "tutup 2025-11 konfirmasi");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Tutup buku 2025-11 (November 2025) berhasil" }).last()
+  ).toBeVisible();
+  await chat(page, "2025-11-20 makan 50rb");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "sudah ditutup" }).last()).toBeVisible();
+  await expect(page.locator("#chat .tx")).toHaveCount(1);
+  await chat(page, "buka 2025-11");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2025-11" }).last()).toBeVisible();
+  await chat(page, "2025-11-20 makan 50rb");
+  await expect(page.locator("#chat .tx")).toHaveCount(2);
+});
+
+test("tutup buku tahunan: backup otomatis, kunci 12 bulan, laporan tetap", async ({ page }) => {
+  await boot(page);
+  await chat(page, "2024-06-10 gaji 2jt bsi");
+  await expect(page.locator("#chat .tx").last()).toContainText("Gaji");
+  await chat(page, "tutup 2024");
+  const preview = page.locator("#chat .bubble").filter({ hasText: "Tutup tahun 2024" }).last();
+  await expect(preview).toContainText("Checklist akhir tahun");
+  await expect(preview).toContainText("Rekap zakat 2024");
+  const dlPromise = page.waitForEvent("download");
+  await chat(page, "tutup 2024 konfirmasi");
+  const file = await dlPromise;
+  expect(file.suggestedFilename()).toMatch(/^backup-sebelum-tutup-2024-/);
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Tutup tahun 2024 berhasil" }).last()
+  ).toBeVisible();
+  await chat(page, "2024-07-01 makan 10rb");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "sudah ditutup" }).last()).toBeVisible();
+  await chat(page, "laporan tahunan 2024");
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Laporan Tahunan 2024" }).last()
+  ).toContainText("Gaji: Rp2.000.000");
+  await chat(page, "buka 2024-06");
+  await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2024-06" }).last()).toBeVisible();
+});
+
+test("dokumen v2.53.0: presentasi kontra honor & catatan zakat", async ({ page }) => {
   await page.goto("/presentasi.html");
-  await expect(page.locator("body")).toContainText("v2.52.44");
+  await expect(page.locator("body")).toContainText("v2.53.0");
   await expect(page.locator("body")).toContainText("Pengembalian Honor = kontra-pemasukan");
   await expect(page.locator("body")).toContainText("pengembalian honor 1jt");
   await expect(page.locator("body")).toContainText("tunjangan dikembalikan 1jt");
   await page.goto("/guidebook.html");
-  await expect(page.locator("body")).toContainText("v2.52.44");
+  await expect(page.locator("body")).toContainText("v2.53.0");
   await expect(page.locator("body")).toContainText("Rekap tidak menghitung dasar pemasukan");
   await expect(page.locator("body")).toContainText("kontra honor tidak mengubah angka rekap zakat");
 });

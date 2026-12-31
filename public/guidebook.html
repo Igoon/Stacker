@@ -486,7 +486,7 @@
     </div>
   </div>
   <div class="top-actions">
-    <span class="badge on">v2.52.44</span>
+    <span class="badge on">v2.53.0</span>
     <button id="themeToggle" class="btn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
     <button id="printBtn" class="btn hide-mobile" type="button">Cetak / PDF</button>
     <a class="btn hide-mobile" href="presentasi.html">Presentasi</a>
@@ -543,7 +543,7 @@
       <div class="hero-copy">
         <div class="hero-brand">
           <img src="guide/logo.svg" width="54" height="54" alt="Logo Stacker" />
-          <p class="eyebrow">Buku Panduan Pengguna · v2.52.44</p>
+          <p class="eyebrow">Buku Panduan Pengguna · v2.53.0</p>
         </div>
         <h1>Belajar Stacker dari nol sampai explorer</h1>
         <p class="lead">Stacker adalah aplikasi pencatatan keuangan berbasis chat yang berjalan penuh di browser. Panduan ini memandu Anda dari membuka aplikasi, mencatat transaksi pertama, hingga memahami Ringkasan, zakat, THR/bonus, dan fitur lanjutan.</p>
@@ -803,6 +803,25 @@ redo</code></pre></div>
           <p class="small"><strong>Kelebihan honor dikembalikan?</strong> Catat honor bruto seperti biasa, lalu <code>pengembalian honor 1jt</code> (atau <code>tunjangan dikembalikan 1jt</code>). Pengembalian mengurangi saldo akun dan <strong>Gaji neto</strong> di Ringkasan, laporan, grafik per kategori, alokasi, dan skor kesehatan; ia tidak masuk pengeluaran, anggaran, kalender heatmap, atau deteksi langganan. Jika pengembalian terjadi di bulan lain tanpa honor bruto, Gaji bulan itu bisa negatif dan ditandai <em>pengurang</em> di grafik.</p>
         </div>
       </div>
+      <h3>Tutup buku bulanan &amp; tahunan</h3>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Soft close bulanan</h3>
+          <div class="code"><pre><code>tutup 2026-11
+tutup bulan lalu
+tutup 2026-11 konfirmasi
+buka 2026-11</code></pre></div>
+          <p class="small">Perintah <code>tutup</code> pertama menampilkan pratinjau rekonsiliasi: jumlah transaksi, masuk/keluar, saldo akhir per akun, skor, duplikat, transaksi berulang yang belum tercatat, rollover anggaran, dan integritas data. Ketik <code>tutup 2026-11 konfirmasi</code> untuk mengunci. Selama terkunci, mencatat transaksi bertanggal periode itu (termasuk tanggal mundur) serta <code>ubah</code>/<code>hapus</code> ditolak. Gunakan <code>buka 2026-11</code> untuk revisi mendesak.</p>
+        </div>
+        <div class="card">
+          <h3>Tutup tahunan</h3>
+          <div class="code"><pre><code>tutup 2026
+tutup 2026 konfirmasi
+tutup 2026 arsip
+tutup 2026 arsip konfirmasi</code></pre></div>
+          <p class="small"><strong>Mode arsip (default):</strong> 12 bulan terkunci, snapshot tahunan disimpan, backup JSON otomatis diunduh, transaksi tetap ada sehingga laporan antartahun tetap instan. <strong>Varian <code>arsip</code> (mulai baru / roll-forward):</strong> backup JSON wajib dibuat lebih dulu, saldo akhir 31 Desember dipindahkan menjadi dasar tahun berikutnya, lalu transaksi tahun lama dibersihkan; laporan tahunan memakai snapshot tersimpan. Undo dikosongkan saat penguncian. Melewati batas bulan/tahun terkunci hanya lewat <code>buka YYYY-MM</code>.</p>
+        </div>
+      </div>
       <h3>Transfer antar akun</h3>
       <div class="code"><pre><code>transfer 100rb bsi ke gopay
 transfer 100rb bsi ke gopay biaya 2,5rb</code></pre></div>
@@ -996,6 +1015,8 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
             <tr><td><code>tag</code>, <code>cari kopi</code>, <code>riwayat 30</code></td><td>Rekap tag, cari transaksi, riwayat</td></tr>
             <tr><td><code>ubah 3 jadi 60rb</code>, <code>hapus 3</code></td><td>Koreksi / hapus transaksi</td></tr>
 <tr><td><code>pengembalian honor 1jt</code></td><td>Kontra-pemasukan: kurangi Gaji, bukan pengeluaran</td></tr>
+            <tr><td><code>tutup 2026-11</code>, <code>tutup 2026-11 konfirmasi</code>, <code>buka 2026-11</code></td><td>Pratinjau / kunci / buka tutup buku bulanan</td></tr>
+            <tr><td><code>tutup 2026</code>, <code>tutup 2026 arsip</code>, <code>tutup 2026 konfirmasi</code></td><td>Tutup tahunan: arsip (default) / roll-forward + backup otomatis</td></tr>
             <tr><td><code>undo</code>, <code>redo</code></td><td>Batalkan / ulangi aksi (maks. 20)</td></tr>
             <tr><td><code>anggaran Makanan 2jt</code></td><td>Anggaran bulanan; tambah <code>mingguan</code> untuk mingguan</td></tr>
             <tr><td><code>alokasi</code></td><td>Panduan 50/30/20 dari pemasukan rutin</td></tr>
@@ -1030,7 +1051,7 @@ backup kunci sandi-rahasia-panjang</code></pre></div>
       <details class="faq"><summary>Lupa PIN?</summary><p>Data tetap ada di perangkat, tetapi tidak bisa dibuka dari aplikasi ini. Pulihkan dengan restore backup di perangkat lain atau setelah instal ulang PWA. PIN tidak disertakan dalam file backup.</p></details>
       <details class="faq"><summary>Bagaimana cara ekspor data ke spreadsheet?</summary><p>Ketik <code>csv</code> (atau <code>csv september</code>, <code>csv gopay</code>) atau gunakan menu ekspor di aplikasi. File CSV berisi transaksi sesuai filter.</p></details>
       <footer class="page-foot">
-        Buku Panduan Stacker v2.52.44 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
+        Buku Panduan Stacker v2.53.0 · <a href="presentasi.html">Presentasi</a> · <a href="./">Buka aplikasi</a><br />
         Dokumen lokal-first; tidak mengirim data ke mana pun.
       </footer>
     </section>

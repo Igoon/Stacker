@@ -3,6 +3,11 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.53.0]
+- **Tutup buku bulanan (soft close)**: tabel `period_locks`; `tutup 2026-11` / `tutup bulan lalu` menampilkan pratinjau rekonsiliasi + validasi duplikat, berulang, rollover anggaran, integritas, saldo, dan skor; `tutup 2026-11 konfirmasi` mengunci. Catat/ubah/hapus transaksi bertanggal periode terkunci ditolak; `buka 2026-11` untuk revisi; undo dikosongkan saat kunci.
+- **Tutup buku tahunan & arsip**: tabel `annual_snapshots`; `tutup 2026` = mode arsip (12 bulan terkunci, snapshot, backup JSON otomatis, transaksi tetap), `tutup 2026 arsip` = roll-forward (backup + snapshot, saldo akhir dipindah ke dasar berikutnya, transaksi tahun dibersihkan; laporan tahunan memakai snapshot). Backup/restore & reset mencakup tabel baru; UI mengunduh backup otomatis.
+- **Tes & dokumen**: smoke 116 (kunci, proteksi, buka, arsip, roll-forward, fallback tahunan, reset ditolak); e2e 98 (tutup bulanan/tahunan + dokumen v2.53.0); Guide Book, presentasi, dan bantuan diperbarui.
+
 ## [2.52.44]
 - **Presentasi: kontra-pemasukan dijelaskan (public/presentasi.html)**: slide Kategori menyebut `pengembalian honor 1jt`/`tunjangan dikembalikan 1jt` mengurangi Gaji neto & saldo tanpa menjadi pengeluaran/anggaran/heatmap; salinan desktop disinkronkan.
 - **Guide Book: catatan zakat eksplisit**: rekap zakat hanya menghitung transaksi Zakat/Sedekah, tidak menghitung dasar pemasukan; kalkulator memakai nominal manual sehingga kontra honor tidak mengubah rekap.
