@@ -75,6 +75,7 @@ test("catat transaksi, saldo akurat, undo mengembalikan", async ({ page }) => {
 
   await chat(page, "makan siang 50rb");
   await expect(page.locator("#chat .tx").last()).toContainText("Makanan");
+  await expect(page.locator("#toast")).toContainText("Transaksi tercatat");
   await expect(page.locator("#saldoTot")).toHaveText(/-Rp50rb/);
 
   await chat(page, "undo");
@@ -2191,7 +2192,10 @@ test("koreksi berjejak di bulan berjalan untuk transaksi terkunci", async ({ pag
   await chat(page, "tutup 2025-10 konfirmasi");
   await expect(page.locator("#chat .bubble").filter({ hasText: "berhasil" }).last()).toBeVisible();
   await chat(page, "koreksi #1 jadi 150rb");
-  await expect(page.locator("#chat .bubble").filter({ hasText: "Entri koreksi" }).last()).toBeVisible();
+  await expect(
+    page.locator("#chat .bubble").filter({ hasText: "Koreksi tercatat di bulan berjalan." }).last()
+  ).toBeVisible();
+  await expect(page.locator("#toast")).toContainText("Koreksi tercatat");
   await expect(page.locator("#chat .tx")).toHaveCount(2);
   await expect(page.locator("#chat .tx").last()).toContainText("Koreksi");
   await expect(page.locator("#chat .tx").first()).toContainText("Rp100.000");
@@ -2226,14 +2230,14 @@ test("tutup buku tahunan: backup otomatis, kunci 12 bulan, laporan tetap", async
   await expect(page.locator("#chat .bubble").filter({ hasText: "Kunci periode 2024-06" }).last()).toBeVisible();
 });
 
-test("dokumen v2.53.2: presentasi kontra honor & catatan zakat", async ({ page }) => {
+test("dokumen v2.53.3: presentasi kontra honor & catatan zakat", async ({ page }) => {
   await page.goto("/presentasi.html");
-  await expect(page.locator("body")).toContainText("v2.53.2");
+  await expect(page.locator("body")).toContainText("v2.53.3");
   await expect(page.locator("body")).toContainText("Pengembalian Honor = kontra-pemasukan");
   await expect(page.locator("body")).toContainText("pengembalian honor 1jt");
   await expect(page.locator("body")).toContainText("tunjangan dikembalikan 1jt");
   await page.goto("/guidebook.html");
-  await expect(page.locator("body")).toContainText("v2.53.2");
+  await expect(page.locator("body")).toContainText("v2.53.3");
   await expect(page.locator("body")).toContainText("Rekap tidak menghitung dasar pemasukan");
   await expect(page.locator("body")).toContainText("kontra honor tidak mengubah angka rekap zakat");
 });

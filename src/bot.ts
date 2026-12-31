@@ -162,6 +162,7 @@ export interface Reply {
   help?: boolean;
   noUndo?: boolean;
   autoSaveFile?: boolean;
+  toast?: string;
 }
 
 const TIPE_AKUN = ["bank", "ewallet", "cash"];
@@ -1376,6 +1377,7 @@ async function handleMessageInner(input: string): Promise<Reply> {
         `Transfer ${rupiah(nominal)}: ${from.nama} → ${to.nama}` +
         (fee && fee > 0 ? ` + biaya ${rupiah(fee)}` : ""),
       txs: out.map(withRupiah),
+      toast: "Transfer tercatat",
     };
   }
 
@@ -2796,7 +2798,11 @@ ${latest.join("\n")}`,
   const body = [usedAI ? `${head}\n(diproses AI)` : head, dateNote, sugNote, ...dupNotes, ...warns]
     .filter(Boolean)
     .join("\n");
-  return { text: body, txs: txs.map(withRupiah) };
+  return {
+    text: body,
+    txs: txs.map(withRupiah),
+    toast: txs.length > 1 ? `${txs.length} transaksi tercatat` : "Transaksi tercatat",
+  };
 }
 
 // Kata umum yang tak menandakan kategori (agar tebakan riwayat tak mengacau).

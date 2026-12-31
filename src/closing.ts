@@ -340,7 +340,7 @@ export function correctLockedTx(
   id: number,
   mode: "jadi" | "hapus",
   jumlah?: number
-): { text: string; txs?: Tx[] } {
+): { text: string; txs?: Tx[]; toast?: string } {
   const tx = getTx(id);
   if (!tx) throw new Error(`Transaksi #${id} tidak ada.`);
   if (tx.transfer_id) {
@@ -393,11 +393,9 @@ export function correctLockedTx(
   });
   const withRp: Tx = { ...adj, rupiah: rupiah(adj.jumlah) };
   return {
-    text:
-      `Transaksi #${id} di periode ${tx.tanggal.slice(0, 7)} (terkunci) tidak diubah.\n` +
-      `Entri koreksi #${adj.id} dicatat di ${adj.tanggal}: ${tipeAdj === "masuk" ? "+" : "-"}${rupiah(amount)} (kategori Koreksi).\n` +
-      `Audit: ${label}.`,
+    text: "Koreksi tercatat di bulan berjalan.",
     txs: [withRp],
+    toast: "Koreksi tercatat",
   };
 }
 

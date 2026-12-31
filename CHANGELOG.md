@@ -3,6 +3,10 @@
 Semua perubahan penting Stacker (mobile). Format berbasis [SemVer](https://semver.org/);
 versi MAJOR relatif terhadap jalur desktop.
 
+## [2.53.3]
+- **Umpan balik satu aksi**: transaksi biasa & transfer menampilkan toast singkat (`Transaksi tercatat` / `Transfer tercatat`) di samping kartu chat + haptic; koreksi berjejak disederhanakan menjadi satu bubble `Koreksi tercatat di bulan berjalan.` + kartu transaksi `Koreksi` + toast `Koreksi tercatat` (detail audit tetap di `tutup riwayat`).
+- **Tes & dokumen**: smoke 116 (assert toast koreksi); e2e 101 (toast transaksi & koreksi); Guide Book, presentasi, dan versi dokumen v2.53.3.
+
 ## [2.53.2]
 - **Perintah rekonsiliasi**: `rekonsiliasi <akun> <nominal>` sebagai alias `sesuaikan`/`betulkan`, masuk daftar perintah resmi sehingga tidak lagi berisiko tercatat sebagai transaksi biasa.
 - **Bantuan terbaru**: `help` memuat seksi **Rekonsiliasi saldo** serta perintah tutup buku (`tutup`, `tutup ... konfirmasi`, `koreksi #ID`, `buka ... konfirmasi`, `tutup riwayat`, tahunan arsip/roll-forward). Guide Book & presentasi v2.53.2.

@@ -1637,6 +1637,7 @@ async function send(): Promise<void> {
       haptic(14);
       rememberTagsFrom(text);
     }
+    if (typeof r.toast === "string" && r.toast) showToast(r.toast);
     if (/^Dibatalkan\b/.test(r.text ?? "")) haptic([10, 40, 10]);
     if (isReset && r.file) {
       const f = r.file as { name: string; content: string };

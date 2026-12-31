@@ -2006,7 +2006,8 @@ await check("tutup buku bulanan: pratinjau, kunci, proteksi, buka", async () => 
 
   // Jalur koreksi berjejak di bulan berjalan, tanpa mengubah tx terkunci.
   const corr = await handleMessage(`koreksi #${makanId} jadi 150rb`);
-  assert(corr.text.includes("Entri koreksi"), "koreksi membuat entri baru");
+  assert(corr.text.includes("Koreksi tercatat"), "koreksi membuat entri baru");
+  assert(corr.toast === "Koreksi tercatat", "koreksi punya toast umpan balik");
   const adj = corr.txs?.[0] as { kategori?: string; tipe?: string; jumlah?: number } | undefined;
   assert.equal(adj?.kategori, "Koreksi", "kategori koreksi");
   assert.equal(adj?.tipe, "keluar", "koreksi tambahan pengeluaran");
